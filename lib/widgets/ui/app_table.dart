@@ -105,6 +105,8 @@ class AppDataTable extends StatelessWidget {
           : LayoutBuilder(
               builder: (context, constraints) {
                 final table = DataTable(
+                  // Rows open on tap; there is nothing to tick.
+                  showCheckboxColumn: false,
                   headingRowColor:
                       WidgetStateProperty.all(surfaceVar),
                   headingRowHeight: headingHeight,

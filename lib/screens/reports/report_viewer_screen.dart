@@ -17,9 +17,18 @@ import '../land_lead/lead_detail_screen.dart';
 /// its KPIs on top. Nothing downloads until the user taps Download and picks
 /// PDF or Excel — and the file holds exactly what was on screen.
 class ReportViewerScreen extends StatefulWidget {
-  final ReportKind kind;
+  final ReportKind? kind;
   final List<LandLead> leads;
   final List<EmployeeProfile> employees;
+
+  /// A report that isn't a [ReportKind] (e.g. the competitor reports): its
+  /// title, file name stem and how to build it.
+  final String? title;
+  final String? fileStem;
+  final Future<ReportPreviewData> Function()? loader;
+
+  /// Opens a row's [ReportPreviewSection.rowKeys] entry.
+  final void Function(BuildContext context, String key)? onOpenRowKey;
 
   /// "Filtered: District Kanchipuram · Executive Devaraj" — shown under the
   /// title so the viewer knows the report is narrowed.
@@ -31,13 +40,32 @@ class ReportViewerScreen extends StatefulWidget {
 
   const ReportViewerScreen({
     super.key,
-    required this.kind,
+    required ReportKind this.kind,
     required this.leads,
     this.employees = const [],
     this.filterSummary,
     this.canDownload = true,
     this.debugData,
-  });
+  })  : title = null,
+        fileStem = null,
+        loader = null,
+        onOpenRowKey = null;
+
+  /// A report built by [loader] instead of the lead report catalog.
+  const ReportViewerScreen.custom({
+    super.key,
+    required String this.title,
+    required String this.fileStem,
+    required Future<ReportPreviewData> Function() this.loader,
+    this.onOpenRowKey,
+    this.filterSummary,
+    this.canDownload = true,
+    this.debugData,
+  })  : kind = null,
+        leads = const [],
+        employees = const [];
+
+  String get label => title ?? kind!.label;
 
   @override
   State<ReportViewerScreen> createState() => _ReportViewerScreenState();
@@ -61,13 +89,15 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
     }
     setState(() => _error = null);
     try {
-      final data = await ReportCatalogService.buildLivePreview(
-        kind: widget.kind,
-        leads: widget.leads,
-        employees: widget.employees,
-        // Viewing shows every row; only a PDF download is capped.
-        capForPdf: false,
-      );
+      final data = widget.loader != null
+          ? await widget.loader!()
+          : await ReportCatalogService.buildLivePreview(
+              kind: widget.kind!,
+              leads: widget.leads,
+              employees: widget.employees,
+              // Viewing shows every row; only a PDF download is capped.
+              capForPdf: false,
+            );
       if (mounted) setState(() => _data = data);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -87,7 +117,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Download ${widget.kind.label}',
+                'Download ${widget.label}',
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w800),
               ),
@@ -114,9 +144,10 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
     if (format == null || !mounted) return;
     setState(() => _downloading = true);
     try {
-      await ReportCatalogService.exportViewed(
-        kind: widget.kind,
+      await ReportCatalogService.exportData(
         data: data,
+        title: widget.label,
+        fileStem: widget.fileStem ?? widget.kind!.fileStem,
         format: format,
       );
       if (mounted) {
@@ -138,7 +169,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
-        title: Text(widget.kind.label),
+        title: Text(widget.label),
         actions: [
           if (widget.canDownload && data != null)
             Padding(
@@ -188,7 +219,8 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
                     _KpiRow(summary: data.summary),
                     const SizedBox(height: 18),
                     for (final section in data.sections) ...[
-                      _SectionView(section: section),
+                      _SectionView(
+                          section: section, onOpenRowKey: widget.onOpenRowKey),
                       const SizedBox(height: 18),
                     ],
                   ],
@@ -252,7 +284,8 @@ class _KpiRow extends StatelessWidget {
 /// (shown 50 at a time so very long reports stay quick).
 class _SectionView extends StatefulWidget {
   final ReportPreviewSection section;
-  const _SectionView({required this.section});
+  final void Function(BuildContext context, String key)? onOpenRowKey;
+  const _SectionView({required this.section, this.onOpenRowKey});
 
   @override
   State<_SectionView> createState() => _SectionViewState();
@@ -374,7 +407,11 @@ class _SectionViewState extends State<_SectionView> {
                 for (final i in visible)
                   AppTableRow(
                     cells: [for (final c in sec.rows[i]) Text(c)],
-                    onTap: i >= sec.rowLeads.length || sec.rowLeads[i].isEmpty
+                    onTap: widget.onOpenRowKey != null &&
+                            i < sec.rowKeys.length &&
+                            sec.rowKeys[i].isNotEmpty
+                        ? () => widget.onOpenRowKey!(context, sec.rowKeys[i])
+                        : i >= sec.rowLeads.length || sec.rowLeads[i].isEmpty
                         ? null
                         : () {
                             final leads = sec.rowLeads[i];
@@ -409,7 +446,16 @@ class _SectionViewState extends State<_SectionView> {
                   ),
                 ),
               ),
-            if (sec.rowLeads.isNotEmpty)
+            if (sec.rowKeys.isNotEmpty && widget.onOpenRowKey != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Tap a row to open the project.',
+                  style: TextStyle(
+                      fontSize: 12, color: context.fomraTextTertiary),
+                ),
+              )
+            else if (sec.rowLeads.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(

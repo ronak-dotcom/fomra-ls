@@ -221,6 +221,25 @@ class CompetitorService extends ChangeNotifier {
     return _reload(p.id);
   }
 
+  /// Every price check, by project (for the price change report).
+  Future<Map<String, List<CompetitorCheck>>> allChecks() async {
+    final out = <String, List<CompetitorCheck>>{};
+    const page = 1000;
+    for (var from = 0;; from += page) {
+      final rows = await _db
+          .from('competitor_checks')
+          .select()
+          .order('checked_at')
+          .range(from, from + page - 1) as List;
+      for (final r in rows) {
+        final m = Map<String, dynamic>.from(r as Map);
+        (out[m['project_id'].toString()] ??= []).add(CompetitorCheck.fromJson(m));
+      }
+      if (rows.length < page) break;
+    }
+    return out;
+  }
+
   Future<List<CompetitorCheck>> checks(String projectId) async {
     final rows = await _db
         .from('competitor_checks')
