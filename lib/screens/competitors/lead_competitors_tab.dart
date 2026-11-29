@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../../models/competitor_project.dart';
@@ -7,12 +5,10 @@ import '../../models/land_lead.dart';
 import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/competitor_service.dart';
-import '../../services/csv_saver_stub.dart'
-    if (dart.library.html) '../../services/csv_saver_web.dart'
-    if (dart.library.io) '../../services/csv_saver_io.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/competitor_analysis.dart';
+import '../../utils/competitor_reports.dart';
 import '../../utils/lead_location_parser.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
@@ -21,6 +17,7 @@ import 'competitor_detail_screen.dart';
 import 'competitor_dialogs.dart';
 import 'competitor_form_screen.dart';
 import 'competitor_map.dart';
+import 'competitor_reports_ui.dart';
 import 'competitor_widgets.dart';
 
 enum _LeadView { list, table, map }
@@ -106,18 +103,6 @@ class _LeadCompetitorsTabState extends State<LeadCompetitorsTab> {
     }
   }
 
-  Future<void> _download(List<NearbyCompetitor> rows) async {
-    try {
-      final bytes = comparisonCsv(rows,
-          title: 'Competitors near lead #${lead.leadId} ${lead.displayName} '
-              '(within ${_radius.round()} km, same village or linked)');
-      await saveCsv(Uint8List.fromList(bytes),
-          'Competitors_Lead_${lead.leadId}_${_radius.round()}km.csv');
-    } catch (e) {
-      if (mounted) AppFeedback.error(context, 'Could not download: $e');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final svc = CompetitorService.instance;
@@ -196,9 +181,11 @@ class _LeadCompetitorsTabState extends State<LeadCompetitorsTab> {
       ),
       if (isMgmt && nearby.isNotEmpty)
         OutlinedButton.icon(
-          onPressed: () => _download(nearby),
-          icon: const Icon(Icons.download_rounded, size: 18),
-          label: const Text('Excel'),
+          onPressed: () => openCompetitorReport(
+              context, CompetitorReport.leadComparison,
+              lead: lead, radiusKm: _radius),
+          icon: const Icon(Icons.summarize_outlined, size: 18),
+          label: const Text('Report (PDF / Excel)'),
         ),
     ]);
 
@@ -352,7 +339,7 @@ class _SummaryCard extends StatelessWidget {
           'plotted layout${s.used.length == 1 ? '' : 's'} within '
           '${radiusKm.round()} km / same village / linked · range '
           '${rupees(s.min)}–${rupees(s.max)}'
-          '${s.speedCount == 0 ? '' : ' · sell speed from ${s.speedCount} with launch date and sold count'}.',
+          '${s.speedCount == 0 ? '' : ' · sell speed from ${s.speedCount} selling for $minMonthsForPace+ months'}.',
           style: TextStyle(fontSize: 12.5, height: 1.4, color: context.fomraTextSecondary),
         ),
         if (plots != null && plots > 0) ...[

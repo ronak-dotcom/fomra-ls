@@ -235,10 +235,41 @@ Future<List<CompetitorProject>> pickCompetitors(
     ) ??
     const [];
 
+/// Picks one lead (tap a row).
+Future<LandLead?> pickOneLead(
+  BuildContext context, {
+  required List<LandLead> leads,
+  String title = 'Pick a lead',
+}) async =>
+    (await showFomraDialog<List<LandLead>>(
+      context: context,
+      builder: (_) => _MultiPickerDialog<LandLead>(
+        title: title,
+        hint: 'Search lead no., name or village…',
+        noun: 'lead',
+        single: true,
+        items: leads,
+        keyOf: (l) => l.leadId,
+        titleOf: (l) => '#${l.leadId} · ${l.displayName}',
+        subtitleOf: (l) => [l.village, l.taluk]
+            .where((s) => s.trim().isNotEmpty)
+            .join(', '),
+        matches: (l, q) =>
+            l.leadId.toLowerCase().contains(q) ||
+            l.displayName.toLowerCase().contains(q) ||
+            l.village.toLowerCase().contains(q) ||
+            l.taluk.toLowerCase().contains(q),
+      ),
+    ))
+        ?.firstOrNull;
+
 class _MultiPickerDialog<T> extends StatefulWidget {
   final String title;
   final String hint;
   final String noun;
+
+  /// Tap a row to pick it (no ticks, no Link button).
+  final bool single;
   final List<T> items;
   final String Function(T) keyOf;
   final String Function(T) titleOf;
@@ -250,6 +281,7 @@ class _MultiPickerDialog<T> extends StatefulWidget {
     required this.title,
     required this.hint,
     required this.noun,
+    this.single = false,
     required this.items,
     required this.keyOf,
     required this.titleOf,
@@ -304,6 +336,14 @@ class _MultiPickerDialogState<T> extends State<_MultiPickerDialog<T>> {
                       final item = shown[i];
                       final key = widget.keyOf(item);
                       final sub = widget.subtitleOf(item);
+                      if (widget.single) {
+                        return ListTile(
+                          dense: true,
+                          title: Text(widget.titleOf(item)),
+                          subtitle: sub.isEmpty ? null : Text(sub),
+                          onTap: () => Navigator.of(context).pop([item]),
+                        );
+                      }
                       return CheckboxListTile(
                         dense: true,
                         controlAffinity: ListTileControlAffinity.leading,
@@ -323,6 +363,7 @@ class _MultiPickerDialogState<T> extends State<_MultiPickerDialog<T>> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        if (!widget.single)
         FilledButton(
           onPressed: n == 0
               ? null

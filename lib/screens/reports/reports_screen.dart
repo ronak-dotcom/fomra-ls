@@ -18,6 +18,7 @@ import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/multi_select_field.dart';
 import '../land_lead/filtered_leads_screen.dart';
 import 'report_viewer_screen.dart';
+import '../competitors/competitor_reports_ui.dart';
 
 /// Management + admins can export reports, and executives can export their own
 /// (report data is already scoped to their leads via [AppStore.visibleLeads]).
@@ -479,6 +480,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
             _quickReportsSection(context),
             const SizedBox(height: 20),
             _categoriesSection(context),
+            if (AuthService.instance.isManagement) ...[
+              const SizedBox(height: 8),
+              _sectionLabel(context, 'Competitors', Icons.apartment_outlined,
+                  trailing: 'Management only'),
+              const SizedBox(height: 10),
+              const CompetitorReportCards(),
+            ],
             const SizedBox(height: 20),
             _liveSummarySection(context),
             const SizedBox(height: 20),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/competitor_project.dart';
 import '../../models/land_lead.dart';
 import '../../services/app_store.dart';
+import '../../services/auth_service.dart';
 import '../../services/competitor_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
@@ -16,6 +17,7 @@ import '../land_lead/lead_detail_screen.dart';
 import 'competitor_detail_screen.dart';
 import 'competitor_form_screen.dart';
 import 'competitor_map.dart';
+import 'competitor_reports_ui.dart';
 import 'competitor_widgets.dart';
 
 /// The Competitors menu: every nearby developer project the team tracks,
@@ -140,6 +142,14 @@ class _CompetitorsScreenState extends State<CompetitorsScreen> {
             ]),
           ),
           const SizedBox(width: 12),
+          if (AuthService.instance.isManagement) ...[
+            OutlinedButton.icon(
+              onPressed: () => showCompetitorReportsMenu(context),
+              icon: const Icon(Icons.summarize_outlined, size: 18),
+              label: const Text('Reports'),
+            ),
+            const SizedBox(width: 8),
+          ],
           if (!FomraLayout.isMobile(context))
             FilledButton.icon(
               onPressed: _add,

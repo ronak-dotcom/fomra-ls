@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
@@ -97,8 +96,13 @@ double percentile(List<double> sorted, double q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
+/// A project's sales pace counts once it has been selling this long; before
+/// that its sold count is mostly pre-launch bookings.
+const minMonthsForPace = 3;
+
 /// Plots sold per month since the project's first launch (null when the
-/// sold count or a past launch date is missing).
+/// sold count or launch date is missing, or it launched under
+/// [minMonthsForPace] months ago).
 double? plotsPerMonth(CompetitorProject p, [DateTime? now]) {
   final sold = p.totalSold;
   final launch = p.firstLaunch;
@@ -107,7 +111,8 @@ double? plotsPerMonth(CompetitorProject p, [DateTime? now]) {
     return null;
   }
   final months = today.difference(launch).inDays / 30.44;
-  return sold / math.max(1, months);
+  if (months < minMonthsForPace) return null;
+  return sold / months;
 }
 
 /// Share of a plotted layout's land that becomes saleable plots (the rest is

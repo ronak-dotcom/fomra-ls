@@ -38,11 +38,16 @@ class ReportPreviewSection {
   /// row when a given index has no entry here.
   final List<List<LandLead>> rowLeads;
 
+  /// Something each row opens (e.g. a competitor project id), same order as
+  /// [rows]; the viewer's onOpenRowKey decides what. Empty: not tappable.
+  final List<String> rowKeys;
+
   const ReportPreviewSection({
     required this.title,
     required this.headers,
     required this.rows,
     this.rowLeads = const [],
+    this.rowKeys = const [],
     this.emptyMessage = 'No data.',
   });
 
@@ -195,9 +200,19 @@ class ReportCatalogService {
     required ReportKind kind,
     required ReportPreviewData data,
     required ReportFormat format,
+  }) =>
+      exportData(
+          data: data, title: kind.label, fileStem: kind.fileStem, format: format);
+
+  /// Downloads any report data (e.g. the competitor reports) as PDF or Excel.
+  static Future<void> exportData({
+    required ReportPreviewData data,
+    required String title,
+    required String fileStem,
+    required ReportFormat format,
   }) async {
     final fileName =
-        'FomraLandIQ_${kind.fileStem}_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}'
+        'FomraLandIQ_${fileStem}_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}'
         '.${format == ReportFormat.pdf ? 'pdf' : 'csv'}';
     if (format == ReportFormat.excel || format == ReportFormat.csv) {
       await saveCsv(_excelFromPreview(data), fileName);
@@ -216,7 +231,7 @@ class ReportCatalogService {
           ),
       ],
     );
-    await savePdf(await _buildPdf(capped, kind.label), fileName);
+    await savePdf(await _buildPdf(capped, title), fileName);
   }
 
   /// Builds a preview, loading site-visit activity / legal documents when
