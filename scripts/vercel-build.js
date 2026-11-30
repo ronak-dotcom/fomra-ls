@@ -169,6 +169,16 @@ if (!fs.existsSync(index)) {
   process.exit(1);
 }
 
+// Play Store (website wrapped as an app): Android checks
+// /.well-known/assetlinks.json on the site. Copy web/.well-known across in
+// case the Flutter build skipped the hidden folder.
+const wellKnownSrc = path.join(repoRoot, 'web', '.well-known');
+if (fs.existsSync(wellKnownSrc)) {
+  fs.cpSync(wellKnownSrc, path.join(repoRoot, 'build', 'web', '.well-known'), {
+    recursive: true,
+  });
+}
+
 const versionInfo = JSON.parse(
   fs.readFileSync(path.join(repoRoot, 'build', 'web', 'version.json'), 'utf8'),
 );

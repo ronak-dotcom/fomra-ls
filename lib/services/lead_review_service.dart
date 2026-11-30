@@ -135,6 +135,26 @@ class LeadReviewService {
     }
   }
 
+  /// The signed-in executive's own reviews still waiting for approval.
+  static Future<List<LeadReview>> myPending() async {
+    final me = _me;
+    if (me.isEmpty) return const [];
+    try {
+      final rows = await _db
+          .from(_table)
+          .select()
+          .eq('status', 'pending')
+          .eq('reviewed_by_email', me)
+          .order('reviewed_at', ascending: false);
+      return [
+        for (final r in rows as List)
+          LeadReview.fromJson(Map<String, dynamic>.from(r)),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Executives' reviews waiting on the signed-in user, newest first.
   static Future<List<LeadReview>> pendingForMe() async {
     if (!canReview) return const [];
