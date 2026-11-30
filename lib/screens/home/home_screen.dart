@@ -51,6 +51,8 @@ import '../../widgets/property_review_summary.dart';
 import '../../widgets/team_performance_card.dart';
 import '../../analytics/team_performance.dart';
 import '../../widgets/ui/app_components.dart';
+import '../../services/lead_reopen_service.dart';
+import '../../models/lead_reopen_request.dart';
 import '../land_lead/property_review_dialog.dart';
 import '../../services/lead_review_service.dart';
 import '../../models/lead_review.dart';
@@ -76,6 +78,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Executives' property reviews waiting on me.
   List<LeadReview> _pendingReviews = [];
+
+  /// Executives' requests to reopen a dropped lead, waiting on me.
+  List<LeadReopenRequest> _pendingReopens = [];
   bool _loadingApprovals = false;
 
   /// Meeting history behind the management "No Future Activity" quick action.
@@ -442,8 +447,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       monthlyTargets = await MonthlyTargetSubmissionService.getPending();
     } catch (_) {/* table may not exist yet */}
     final reviews = await LeadReviewService.pendingForMe();
+    final reopens = await LeadReopenService.pendingForMe();
     if (mounted) {
       setState(() {
+        _pendingReopens = reopens;
         _pendingApprovals = visits;
         _pendingSigned = signed;
         _pendingDropApprovals = dropRequests;
@@ -468,6 +475,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _pendingReviews.where((x) => x.id != r.id).toList());
       AppFeedback.success(context,
           approve ? 'Review approved.' : 'Review rejected; ${r.reviewedBy} is told why.');
+    } catch (e) {
+      if (!mounted) return;
+      AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
+      await _loadPendingApprovals();
+    }
+  }
+
+  Future<void> _decideReopen(LeadReopenRequest r, bool approve) async {
+    String reason = '';
+    if (!approve) {
+      final why = await askReviewRejectReason(context,
+          title: 'Keep #${r.leadId} dropped?');
+      if (why == null) return;
+      reason = why;
+    }
+    try {
+      await LeadReopenService.decide(r, approve: approve, reason: reason);
+      if (!mounted) return;
+      setState(() => _pendingReopens =
+          _pendingReopens.where((x) => x.id != r.id).toList());
+      AppFeedback.success(
+          context,
+          approve
+              ? 'Lead #${r.leadId} reopened into ${r.targetStatus.label}.'
+              : 'Request rejected; ${r.requestedByName} is told why.');
     } catch (e) {
       if (!mounted) return;
       AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
@@ -982,6 +1014,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onRejectReview: (r) => wrap(() => _decideReview(r, false)),
                   onOpenReview: (r) => wrap(() => _openReview(r)),
                   onOpenLead: _openLeadById,
+                  reopenRequests: _pendingReopens,
+                  onApproveReopen: (r) => wrap(() => _decideReopen(r, true)),
+                  onRejectReopen: (r) => wrap(() => _decideReopen(r, false)),
                   leads: AppStore.instance.leads,
                   loading: _loadingApprovals,
                   onReview: (v) => wrap(() => _reviewPendingVisit(v)),
@@ -1059,7 +1094,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _pendingSigned.length +
         dropApprovalPending +
         _pendingMonthlyTargets.length +
-        _pendingReviews.length;
+        _pendingReviews.length +
+        _pendingReopens.length;
 
 
     final designation = TeamHierarchy.currentDesignation;

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models/land_lead.dart';
+import '../models/lead_reopen_request.dart';
 import '../models/lead_review.dart';
 import '../models/land_lead_signed_request.dart';
 import '../models/land_lead_site_visit.dart';
@@ -1067,6 +1068,9 @@ class PortalApprovalsSection extends StatelessWidget {
 
   /// Executives' property reviews waiting on this approver.
   final List<LeadReview> reviews;
+
+  /// Executives' requests to reopen a dropped lead.
+  final List<LeadReopenRequest> reopenRequests;
   final List<LandLead> leads;
   final bool loading;
   final Future<void> Function(LandLeadSiteVisit visit) onReview;
@@ -1088,6 +1092,8 @@ class PortalApprovalsSection extends StatelessWidget {
 
   /// Opens the lead a request is about (to refer to it before deciding).
   final void Function(String leadId)? onOpenLead;
+  final Future<void> Function(LeadReopenRequest request)? onApproveReopen;
+  final Future<void> Function(LeadReopenRequest request)? onRejectReopen;
 
   const PortalApprovalsSection({
     super.key,
@@ -1096,6 +1102,7 @@ class PortalApprovalsSection extends StatelessWidget {
     this.dropRequests = const [],
     this.monthlyTargets = const [],
     this.reviews = const [],
+    this.reopenRequests = const [],
     required this.leads,
     required this.loading,
     required this.onReview,
@@ -1112,6 +1119,8 @@ class PortalApprovalsSection extends StatelessWidget {
     this.onRejectReview,
     this.onOpenReview,
     this.onOpenLead,
+    this.onApproveReopen,
+    this.onRejectReopen,
   });
 
   VoidCallback? _open(String leadId) =>
@@ -1130,7 +1139,8 @@ class PortalApprovalsSection extends StatelessWidget {
         signedRequests.isEmpty &&
         dropRequests.isEmpty &&
         monthlyTargets.isEmpty &&
-        reviews.isEmpty;
+        reviews.isEmpty &&
+        reopenRequests.isEmpty;
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       radius: AppColors.radiusLg,
@@ -1141,7 +1151,7 @@ class PortalApprovalsSection extends StatelessWidget {
           const SectionHeader(
             title: 'Approvals',
             subtitle:
-                'Pending site visit, project signed, drop, monthly target and property review requests',
+                'Pending site visit, signed, drop, reopen, target and property review requests',
             icon: Icons.verified_outlined,
             padding: EdgeInsets.only(bottom: AppSpacing.sm),
           ),
@@ -1210,11 +1220,30 @@ class PortalApprovalsSection extends StatelessWidget {
                               : () => onRejectDrop!(dropRequests[i]),
                         ),
                       ],
-                      for (var i = 0; i < reviews.length; i++) ...[
+                      for (var i = 0; i < reopenRequests.length; i++) ...[
                         if (i > 0 ||
                             visits.isNotEmpty ||
                             signedRequests.isNotEmpty ||
                             dropRequests.isNotEmpty)
+                          const SizedBox(height: 6),
+                        _ApprovalReopenRow(
+                          request: reopenRequests[i],
+                          lead: _leadFor(reopenRequests[i].leadId),
+                          onOpenLead: _open(reopenRequests[i].leadId),
+                          onApprove: onApproveReopen == null
+                              ? null
+                              : () => onApproveReopen!(reopenRequests[i]),
+                          onReject: onRejectReopen == null
+                              ? null
+                              : () => onRejectReopen!(reopenRequests[i]),
+                        ),
+                      ],
+                      for (var i = 0; i < reviews.length; i++) ...[
+                        if (i > 0 ||
+                            visits.isNotEmpty ||
+                            signedRequests.isNotEmpty ||
+                            dropRequests.isNotEmpty ||
+                            reopenRequests.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalReviewRow(
                           onOpenLead: _open(reviews[i].leadId),
@@ -1236,6 +1265,7 @@ class PortalApprovalsSection extends StatelessWidget {
                             visits.isNotEmpty ||
                             signedRequests.isNotEmpty ||
                             dropRequests.isNotEmpty ||
+                            reopenRequests.isNotEmpty ||
                             reviews.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalMonthlyTargetRow(
@@ -1258,6 +1288,109 @@ class PortalApprovalsSection extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An executive's request to reopen a dropped lead.
+class _ApprovalReopenRow extends StatefulWidget {
+  final LeadReopenRequest request;
+  final LandLead? lead;
+  final VoidCallback? onOpenLead;
+  final Future<void> Function()? onApprove;
+  final Future<void> Function()? onReject;
+
+  const _ApprovalReopenRow({
+    required this.request,
+    required this.lead,
+    this.onOpenLead,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  @override
+  State<_ApprovalReopenRow> createState() => _ApprovalReopenRowState();
+}
+
+class _ApprovalReopenRowState extends State<_ApprovalReopenRow> {
+  bool _busy = false;
+
+  Future<void> _act(Future<void> Function()? fn) async {
+    if (fn == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await fn();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.request;
+    final title = widget.lead == null
+        ? 'Lead #${r.leadId}'
+        : '#${r.leadId} ${widget.lead!.displayName}';
+    const color = Color(0xFFB45309);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.replay_rounded, size: 16, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Reopen request · $title',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.fomraTextPrimary),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 3),
+          Text(
+            '${r.requestedByName} · ${r.requestedLabel} · into ${r.targetStatus.label}',
+            style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
+          ),
+          if (widget.onOpenLead != null)
+            _OpenLeadLink(leadId: r.leadId, onTap: widget.onOpenLead!),
+          if (r.reason.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('"${r.reason.trim()}"',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: context.fomraTextPrimary)),
+          ],
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            OutlinedButton(
+              onPressed: _busy ? null : () => _act(widget.onReject),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Reject'),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              onPressed: _busy ? null : () => _act(widget.onApprove),
+              style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Approve & reopen'),
+            ),
+          ]),
         ],
       ),
     );
