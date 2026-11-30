@@ -11,6 +11,7 @@ import '../../services/management_bi_activity_service.dart';
 import '../land_lead/add_lead_screen.dart';
 import '../../models/lead_list_filter.dart';
 import '../land_lead/filtered_leads_screen.dart';
+import '../land_lead/lead_detail_screen.dart';
 import '../land_lead/leads_map_screen.dart';
 import '../land_lead/management_visit_review_dialog.dart';
 import '../../services/approval_chain.dart';
@@ -472,6 +473,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
       await _loadPendingApprovals();
     }
+  }
+
+  /// From an approval: open the lead it is about, to refer to it.
+  void _openLeadById(String leadId) {
+    final lead =
+        AppStore.instance.leads.where((l) => l.leadId == leadId).firstOrNull;
+    if (lead == null) {
+      AppFeedback.info(context, 'Lead #$leadId is not in your list.');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => LeadDetailScreen(lead: lead),
+    ));
   }
 
   Future<void> _openReview(LeadReview r) async {
@@ -967,6 +981,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onApproveReview: (r) => wrap(() => _decideReview(r, true)),
                   onRejectReview: (r) => wrap(() => _decideReview(r, false)),
                   onOpenReview: (r) => wrap(() => _openReview(r)),
+                  onOpenLead: _openLeadById,
                   leads: AppStore.instance.leads,
                   loading: _loadingApprovals,
                   onReview: (v) => wrap(() => _reviewPendingVisit(v)),
