@@ -7,13 +7,19 @@ import '../services/lead_review_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
 
-/// Home dashboard card for reviewers (Management, Reporting Manager, Head):
+/// Home dashboard card (RM / Head for their team, an executive for their own
+/// leads):
 /// how many active properties are overdue for review, due today, due this
 /// week, never reviewed, and reviewed this week. Each tile opens the matching
 /// list. Signed / Dropped properties are left out — they need no review.
 class PropertyReviewSummary extends StatefulWidget {
   final List<LandLead> leads;
-  const PropertyReviewSummary({super.key, required this.leads});
+
+  /// Executives: their reviews waiting for approval (one tile), or null to
+  /// leave the tile out.
+  final List<LeadReview>? waiting;
+
+  const PropertyReviewSummary({super.key, required this.leads, this.waiting});
 
   /// The tiles, in the order shown.
   static const tiles = <ReviewFilter>[
@@ -96,6 +102,30 @@ class _PropertyReviewSummaryState extends State<PropertyReviewSummary> {
           spacing: gap,
           runSpacing: gap,
           children: [
+            if (widget.waiting != null)
+              SizedBox(
+                width: w,
+                child: _ReviewTile(
+                  label: 'Waiting for approval',
+                  color: AppColors.warning,
+                  icon: Icons.hourglass_top_rounded,
+                  value: '${widget.waiting!.length}',
+                  onTap: widget.waiting!.isEmpty
+                      ? null
+                      : () => FilteredLeadsScreen.openList(
+                            context,
+                            title: 'Reviews · Waiting for approval',
+                            subtitle: 'Your reviews your RM / Head / '
+                                'Management has not approved yet',
+                            leads: [
+                              for (final l in widget.leads)
+                                if (widget.waiting!
+                                    .any((r) => r.leadId == l.leadId))
+                                  l,
+                            ],
+                          ),
+                ),
+              ),
             for (final f in PropertyReviewSummary.tiles)
               SizedBox(
                 width: w,

@@ -54,15 +54,10 @@ void main() {
       'Management site visit',
       'Follow-up',
       'Legal',
-      'Deal & Risk',
-      'Signed',
-      'On Hold',
-      'Split Lead',
       'Merge Lead',
-      'Reassign',
     ];
     // The tall grid is gone: less-used actions are not on the page itself.
-    expect(find.text('Split Lead'), findsNothing);
+    expect(find.text('Merge Lead'), findsNothing);
     expect(find.text('More'), findsOneWidget);
 
     await t.tap(find.text('More'));
@@ -75,6 +70,11 @@ void main() {
       expect(find.descendant(of: sheet, matching: find.text(label)),
           findsOneWidget,
           reason: '"$label" must be reachable from More');
+    }
+    // Removed: Signed / On Hold live in Stage & Status; the rest were unused.
+    for (final gone in ['Deal & Risk', 'Split Lead', 'Reassign', 'Signed', 'On Hold']) {
+      expect(find.descendant(of: sheet, matching: find.text(gone)), findsNothing,
+          reason: '"$gone" is no longer a quick action');
     }
 
     await t.pumpWidget(const SizedBox());

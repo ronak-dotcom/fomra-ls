@@ -81,6 +81,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Executives' requests to reopen a dropped lead, waiting on me.
   List<LeadReopenRequest> _pendingReopens = [];
+
+  /// Executive: my own reviews waiting for approval.
+  List<LeadReview> _myPendingReviews = [];
+
+  Future<void> _loadMyPendingReviews() async {
+    final list = await LeadReviewService.myPending();
+    if (mounted) setState(() => _myPendingReviews = list);
+  }
   bool _loadingApprovals = false;
 
   /// Meeting history behind the management "No Future Activity" quick action.
@@ -148,6 +156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _loadMonthlyTarget();
       _loadTargetActivity();
       _loadOverdueFollowUps();
+      if (!_canApprove) _loadMyPendingReviews();
       // Re-scope the Monthly Target card when the Team / Individual toggle flips.
       ViewScope.instance.addListener(_loadMonthlyTarget);
     }
@@ -1286,17 +1295,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              // Reviewers (Management, Reporting Manager, Head) see what needs
-              // reviewing; each tile opens that list.
-              if (_canApprove && !_isManagement) ...[
+              // Reporting Manager / Head (their team) and executives (their
+              // own leads, plus their reviews waiting for approval) see review
+              // status; each tile opens that list.
+              if (!_isManagement) ...[
                 PortalFadeSection(
                   index: 1,
                   child: PortalSectionCard(
-                    title: 'Property Reviews',
+                    title: _canApprove
+                        ? 'Property Reviews'
+                        : 'Property Reviews · my leads',
                     subtitle: 'Active properties by review status · '
                         'tap a box to open the list',
                     icon: Icons.fact_check_outlined,
-                    child: PropertyReviewSummary(leads: _homeSummaryLeads),
+                    child: PropertyReviewSummary(
+                      leads: _homeSummaryLeads,
+                      waiting: _canApprove ? null : _myPendingReviews,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),

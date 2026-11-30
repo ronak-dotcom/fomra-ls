@@ -11,3 +11,8 @@ Future<void> tabSetString(String key, String value) async =>
 
 Future<void> tabRemove(String key) async =>
     (await SharedPreferences.getInstance()).remove(key);
+
+// The phone / desktop app always stays signed in (SharedPreferences persist).
+Future<bool> tabGetRemember() async => true;
+
+Future<void> tabSetRemember(bool on) async {}

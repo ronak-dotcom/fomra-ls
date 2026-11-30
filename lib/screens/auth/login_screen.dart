@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/push_service.dart';
+import '../../services/tab_session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_input.dart';
 import '../../theme/fomra_layout.dart';
@@ -21,6 +22,17 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordCtrl = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+
+  /// "Stay signed in": ticked unless the last sign-in unticked it.
+  bool _stayIn = true;
+
+  @override
+  void initState() {
+    super.initState();
+    tabGetRemember().then((v) {
+      if (mounted) setState(() => _stayIn = v);
+    });
+  }
   String? _error;
 
   @override
@@ -41,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await AuthService.instance.login(
         _emailCtrl.text.trim(),
         _passwordCtrl.text,
+        stayIn: _stayIn,
       );
       if (!mounted) return;
       // Ask for push permission now, still inside the login tap's user gesture,
@@ -430,9 +443,37 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
+            Row(children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: _loading ? null : () => setState(() => _stayIn = !_stayIn),
+                  child: Row(children: [
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Checkbox(
+                        value: _stayIn,
+                        onChanged: _loading
+                            ? null
+                            : (v) => setState(() => _stayIn = v ?? true),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'Stay signed in',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.fomraTextPrimary,
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              TextButton(
                 onPressed: _loading ? null : _forgotPassword,
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
@@ -446,7 +487,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
-            ),
+            ]),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(

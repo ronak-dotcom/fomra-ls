@@ -399,7 +399,10 @@ class AuthService {
     );
   }
 
-  Future<void> login(String email, String password) async {
+  /// [stayIn]: keep the login after the browser / app is closed ("Stay
+  /// signed in" on the login page), until Sign out.
+  Future<void> login(String email, String password, {bool stayIn = true}) async {
+    await tabSetRemember(stayIn);
     final normalized = email.trim().toLowerCase();
     // Real bug, not theoretical: mobile keyboards/autofill are prone to
     // appending a trailing space (tapping a suggestion, password-manager

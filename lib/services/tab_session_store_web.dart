@@ -16,9 +16,62 @@ import 'dart:html' as html;
 // fails, the user is still correctly logged in for this page load, they
 // just won't survive a manual reload — a much better failure mode than a
 // false "wrong password".
+// "Stay signed in" (the login page box): the login is kept in localStorage
+// instead, so it survives closing the tab, the browser or the home-screen
+// app, until Sign out. All tabs then share that one login (to use two
+// accounts side by side, sign in with the box unticked).
+const _rememberKey = 'fomrals-stay-signed-in';
+
+bool _remember() {
+  try {
+    return html.window.localStorage[_rememberKey] == '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+html.Storage get _store =>
+    _remember() ? html.window.localStorage : html.window.sessionStorage;
+
+/// Whether the last sign-in chose "Stay signed in" (the box's default).
+Future<bool> tabGetRemember() async {
+  try {
+    final v = html.window.localStorage[_rememberKey];
+    return v == null || v == '1';
+  } catch (_) {
+    return true;
+  }
+}
+
+/// Login keys a remembered sign-in leaves in localStorage (kept in step
+/// with AuthService's keys and the Supabase session key).
+const _loginKeys = [
+  'fomrals-supabase-session',
+  'login_portal',
+  'local_auth_session',
+  'login_email',
+  'login_display_name',
+  'login_at',
+];
+
+/// Called just before signing in. Unticked: nothing of the login is kept
+/// after the tab closes, and any earlier remembered login is cleared.
+Future<void> tabSetRemember(bool on) async {
+  try {
+    html.window.localStorage[_rememberKey] = on ? '1' : '0';
+    if (!on) {
+      for (final k in _loginKeys) {
+        html.window.localStorage.remove(k);
+      }
+    }
+  } catch (_) {
+    // Best-effort, like the rest of this file.
+  }
+}
+
 Future<String?> tabGetString(String key) async {
   try {
-    return html.window.sessionStorage[key];
+    return _store[key];
   } catch (_) {
     return null;
   }
@@ -26,16 +79,19 @@ Future<String?> tabGetString(String key) async {
 
 Future<void> tabSetString(String key, String value) async {
   try {
-    html.window.sessionStorage[key] = value;
+    _store[key] = value;
   } catch (_) {
     // Best-effort only — see note above.
   }
 }
 
+/// Removes the key from both stores, so a sign-out also clears a
+/// remembered login.
 Future<void> tabRemove(String key) async {
   try {
     html.window.sessionStorage.remove(key);
-  } catch (_) {
-    // Best-effort only — see note above.
-  }
+  } catch (_) {}
+  try {
+    html.window.localStorage.remove(key);
+  } catch (_) {}
 }
