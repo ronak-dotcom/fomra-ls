@@ -1,7 +1,22 @@
 import 'lead_follow_up.dart';
 
-/// One review of a lead's property by the Reporting Manager, Head or
-/// Management: who reviewed it, when, a note, and when it is due again.
+/// An executive's review waits for their RM / Head / Management; reviews by
+/// RM / Head / Management are approved when saved.
+enum ReviewStatus {
+  pending('pending', 'Waiting for approval'),
+  approved('approved', 'Approved'),
+  rejected('rejected', 'Rejected');
+
+  const ReviewStatus(this.key, this.label);
+  final String key;
+  final String label;
+
+  static ReviewStatus from(String? key) =>
+      values.firstWhere((s) => s.key == key, orElse: () => approved);
+}
+
+/// One review of a lead's property: who reviewed it, when, a note, when it is
+/// due again, and (for an executive's review) whether it was approved.
 class LeadReview {
   final String id;
   final String leadId;
@@ -16,6 +31,14 @@ class LeadReview {
   /// Date-only; null when no next review was scheduled.
   final DateTime? nextReviewDate;
 
+  final ReviewStatus status;
+
+  /// Who approved / rejected it, when, and why (rejected).
+  final String decidedBy;
+  final String decidedByEmail;
+  final DateTime? decidedAt;
+  final String rejectReason;
+
   const LeadReview({
     required this.id,
     required this.leadId,
@@ -25,7 +48,33 @@ class LeadReview {
     this.reviewerRole = '',
     this.notes = '',
     this.nextReviewDate,
+    this.status = ReviewStatus.approved,
+    this.decidedBy = '',
+    this.decidedByEmail = '',
+    this.decidedAt,
+    this.rejectReason = '',
   });
+
+  bool get isPending => status == ReviewStatus.pending;
+  bool get isApproved => status == ReviewStatus.approved;
+  bool get isRejected => status == ReviewStatus.rejected;
+
+  /// Approved by someone other than the reviewer (an executive's review).
+  bool get wasApprovedByOther =>
+      isApproved &&
+      decidedByEmail.isNotEmpty &&
+      decidedByEmail != reviewedByEmail;
+
+  String? get decidedLabel =>
+      decidedAt == null ? null : LeadFollowUp.formatDateTime(decidedAt!);
+
+  /// The latest approved review in [reviews] (newest first), or null.
+  static LeadReview? latestApproved(Iterable<LeadReview> reviews) {
+    for (final r in reviews) {
+      if (r.isApproved) return r;
+    }
+    return null;
+  }
 
   static DateTime _today() {
     final n = DateTime.now();
@@ -70,6 +119,12 @@ class LeadReview {
         reviewerRole: j['reviewer_role'] as String? ?? '',
         notes: j['notes'] as String? ?? '',
         nextReviewDate: _parseDate(j['next_review_date'] as String?),
+        status: ReviewStatus.from(j['status'] as String?),
+        decidedBy: j['decided_by'] as String? ?? '',
+        decidedByEmail:
+            (j['decided_by_email'] as String? ?? '').trim().toLowerCase(),
+        decidedAt: DateTime.tryParse(j['decided_at'] as String? ?? '')?.toLocal(),
+        rejectReason: j['reject_reason'] as String? ?? '',
       );
 }
 

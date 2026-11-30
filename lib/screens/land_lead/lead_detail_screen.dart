@@ -247,7 +247,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
     final saved = await showPropertyReviewDialog(
       context,
       lead.leadId,
-      canRecord: !_isLocked,
+      canRecord: !_viewOnly,
     );
     if (saved && mounted) await _loadReviews();
   }
@@ -1516,9 +1516,11 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
 
     final reviewCard = PropertyReviewCard(
       collapsible: phone,
-      latest: _reviews.isEmpty ? null : _reviews.first,
-      reviewCount: _reviews.length,
-      canRecord: LeadReviewService.canReview && !_isLocked,
+      // Only approved reviews count; an executive's waits for approval.
+      latest: LeadReview.latestApproved(_reviews),
+      pending: _reviews.where((r) => r.isPending).firstOrNull,
+      reviewCount: _reviews.where((r) => r.isApproved).length,
+      canRecord: !_viewOnly,
       onOpen: _openPropertyReview,
     );
 

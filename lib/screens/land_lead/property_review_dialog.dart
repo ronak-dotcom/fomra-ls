@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/lead_follow_up.dart';
 import '../../models/lead_review.dart';
 import '../../services/app_store.dart';
+import '../../services/auth_service.dart';
 import '../../services/lead_review_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
@@ -10,9 +11,10 @@ import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/dictation_bar.dart';
 
-/// Opens the Property Review window for a lead: record a review (Reporting
-/// Manager / Head / Management only, and never on a locked lead) and see the
-/// review history. Resolves to true when a new review was saved.
+/// Opens the Property Review window for a lead: record a review (never on a
+/// locked lead) and see the review history. An RM / Head / Management review
+/// counts straight away; an executive's is sent to them for approval, and
+/// they approve or reject it here. Resolves to true when anything changed.
 Future<bool> showPropertyReviewDialog(
   BuildContext context,
   String leadId, {
@@ -22,10 +24,46 @@ Future<bool> showPropertyReviewDialog(
     context: context,
     builder: (_) => _PropertyReviewDialog(
       leadId: leadId,
-      canRecord: canRecord && LeadReviewService.canReview,
+      canRecord: canRecord,
     ),
   );
   return saved ?? false;
+}
+
+/// Asks why an executive's review is rejected (required). Null: cancelled.
+Future<String?> askReviewRejectReason(BuildContext context) async {
+  final ctrl = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Reject this review?'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 4,
+        decoration: const InputDecoration(
+          labelText: 'Reason (sent to the executive)',
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          onPressed: () {
+            if (ctrl.text.trim().isEmpty) return;
+            Navigator.pop(ctx, true);
+          },
+          child: const Text('Reject'),
+        ),
+      ],
+    ),
+  );
+  final reason = ctrl.text.trim();
+  ctrl.dispose();
+  return ok == true ? reason : null;
 }
 
 class _PropertyReviewDialog extends StatefulWidget {
@@ -105,7 +143,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       _saving = true;
     });
     try {
-      await LeadReviewService.create(
+      final saved = await LeadReviewService.create(
         leadId: widget.leadId,
         notes: _notesCtrl.text,
         nextReviewDate: _nextDate,
@@ -114,9 +152,11 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       _savedAny = true;
       AppFeedback.success(
         context,
-        _nextDate == null
-            ? 'Property marked as reviewed.'
-            : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
+        saved.isPending
+            ? 'Sent for approval to your RM / Head / Management.'
+            : _nextDate == null
+                ? 'Property marked as reviewed.'
+                : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
       );
       Navigator.pop(context, true);
     } catch (e) {
@@ -150,7 +190,10 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (widget.canRecord) ...[
+                      if (widget.canRecord && _myPending != null) ...[
+                        _waitingNote(context, _myPending!),
+                        const SizedBox(height: 14),
+                      ] else if (widget.canRecord) ...[
                         _form(context),
                         const SizedBox(height: 18),
                         const Divider(height: 1),
@@ -166,6 +209,55 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         ),
       ),
     );
+  }
+
+  /// My own review on this lead that is still waiting (executives).
+  LeadReview? get _myPending {
+    if (LeadReviewService.canReview) return null;
+    final me = (AuthService.instance.currentUser?.email ?? '').trim().toLowerCase();
+    for (final r in _history) {
+      if (r.isPending && r.reviewedByEmail == me) return r;
+    }
+    return null;
+  }
+
+  Widget _waitingNote(BuildContext context, LeadReview r) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.warning.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(children: [
+          const Icon(Icons.hourglass_top_rounded,
+              size: 18, color: AppColors.warning),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Your review from ${r.reviewedLabel} is waiting for approval. '
+              'You can send another once it is approved or rejected.',
+              style: TextStyle(fontSize: 12.5, color: context.fomraTextPrimary),
+            ),
+          ),
+        ]),
+      );
+
+  Future<void> _decide(LeadReview r, bool approve) async {
+    String reason = '';
+    if (!approve) {
+      final why = await askReviewRejectReason(context);
+      if (why == null) return;
+      reason = why;
+    }
+    try {
+      await LeadReviewService.decide(r, approve: approve, reason: reason);
+      if (!mounted) return;
+      _savedAny = true;
+      AppFeedback.success(context,
+          approve ? 'Review approved.' : 'Review rejected; ${r.reviewedBy} is told why.');
+      await _load();
+    } catch (e) {
+      if (mounted) AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
+    }
   }
 
   Widget _header(BuildContext context) => Row(
@@ -217,6 +309,16 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
           '${LeadFollowUp.formatDateTime(DateTime.now())}',
           style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
         ),
+        if (!LeadReviewService.canReview) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Your review goes to your RM / Head / Management for approval.',
+            style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warning),
+          ),
+        ],
         const SizedBox(height: 10),
         TextField(
           controller: _notesCtrl,
@@ -329,8 +431,16 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                       height: 16,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.task_alt_rounded, size: 18),
-              label: Text(_saving ? 'Saving…' : 'Mark Reviewed'),
+                  : Icon(
+                      LeadReviewService.canReview
+                          ? Icons.task_alt_rounded
+                          : Icons.send_rounded,
+                      size: 18),
+              label: Text(_saving
+                  ? 'Saving…'
+                  : LeadReviewService.canReview
+                      ? 'Mark Reviewed'
+                      : 'Send for approval'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.purple),
             ),
           ],
@@ -385,11 +495,16 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(r.reviewedLabel,
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: context.fomraTextPrimary)),
+          Row(children: [
+            Expanded(
+              child: Text(r.reviewedLabel,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: context.fomraTextPrimary)),
+            ),
+            if (!r.isApproved) _statusChip(r.status),
+          ]),
           if (who.isNotEmpty)
             Text(who,
                 style: TextStyle(
@@ -413,8 +528,62 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                       color: context.fomraTextSecondary)),
             ]),
           ],
+          if (r.wasApprovedByOther) ...[
+            const SizedBox(height: 6),
+            Text('Approved by ${r.decidedBy} · ${r.decidedLabel ?? ''}',
+                style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.success)),
+          ],
+          if (r.isRejected) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Rejected by ${r.decidedBy}'
+              '${r.rejectReason.trim().isEmpty ? '' : ': ${r.rejectReason.trim()}'}',
+              style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.error),
+            ),
+          ],
+          if (LeadReviewService.canDecide(r)) ...[
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              OutlinedButton(
+                onPressed: () => _decide(r, false),
+                style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    visualDensity: VisualDensity.compact),
+                child: const Text('Reject'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: () => _decide(r, true),
+                style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                    visualDensity: VisualDensity.compact),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text('Approve'),
+              ),
+            ]),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _statusChip(ReviewStatus s) {
+    final color = s == ReviewStatus.pending ? AppColors.warning : AppColors.error;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(s.label,
+          style: TextStyle(
+              fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
     );
   }
 }
@@ -423,7 +592,11 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
 /// was reviewed, by whom, the note, and when the next review is due (with an
 /// Overdue / Due today flag). Tapping opens the review dialog.
 class PropertyReviewCard extends StatefulWidget {
+  /// The latest approved review.
   final LeadReview? latest;
+
+  /// An executive's review waiting for approval, if any.
+  final LeadReview? pending;
   final int reviewCount;
 
   /// Whether the current user may record a review here (RM / Head /
@@ -437,6 +610,7 @@ class PropertyReviewCard extends StatefulWidget {
   const PropertyReviewCard({
     super.key,
     required this.latest,
+    this.pending,
     required this.reviewCount,
     required this.canRecord,
     required this.onOpen,
@@ -506,6 +680,29 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
             ],
           ),
           const SizedBox(height: 6),
+          if (widget.pending != null) ...[
+            Row(children: [
+              const Icon(Icons.hourglass_top_rounded,
+                  size: 14, color: AppColors.warning),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  LeadReviewService.canDecide(widget.pending!)
+                      ? 'Review by ${widget.pending!.reviewedBy} waiting for '
+                          'your approval · tap Review'
+                      : 'Review by ${widget.pending!.reviewedBy} waiting for '
+                          'approval',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.warning),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 6),
+          ],
           if (collapsed)
             Row(children: [
               Expanded(
@@ -529,10 +726,13 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
             ])
           else if (r == null)
             Text(
-              canRecord
-                  ? 'Not reviewed yet. Tap Review to record your review and '
-                      'set the next review date.'
-                  : 'Not reviewed yet by the Reporting Manager / Management.',
+              !canRecord
+                  ? 'Not reviewed yet by the Reporting Manager / Management.'
+                  : LeadReviewService.canReview
+                      ? 'Not reviewed yet. Tap Review to record your review and '
+                          'set the next review date.'
+                      : 'Not reviewed yet. Tap Review to send your review to '
+                          'your RM / Head / Management for approval.',
               style:
                   TextStyle(fontSize: 12, color: context.fomraTextSecondary),
             )
