@@ -1086,6 +1086,9 @@ class PortalApprovalsSection extends StatelessWidget {
   final Future<void> Function(LeadReview review)? onRejectReview;
   final Future<void> Function(LeadReview review)? onOpenReview;
 
+  /// Opens the lead a request is about (to refer to it before deciding).
+  final void Function(String leadId)? onOpenLead;
+
   const PortalApprovalsSection({
     super.key,
     required this.visits,
@@ -1108,7 +1111,11 @@ class PortalApprovalsSection extends StatelessWidget {
     this.onApproveReview,
     this.onRejectReview,
     this.onOpenReview,
+    this.onOpenLead,
   });
+
+  VoidCallback? _open(String leadId) =>
+      onOpenLead == null ? null : () => onOpenLead!(leadId);
 
   LandLead? _leadFor(String leadId) {
     for (final l in leads) {
@@ -1163,6 +1170,7 @@ class PortalApprovalsSection extends StatelessWidget {
                       for (var i = 0; i < visits.length; i++) ...[
                         if (i > 0) const SizedBox(height: 6),
                         _ApprovalVisitRow(
+                          onOpenLead: _open(visits[i].leadId),
                           visit: visits[i],
                           lead: _leadFor(visits[i].leadId),
                           onReview: () => onReview(visits[i]),
@@ -1174,6 +1182,7 @@ class PortalApprovalsSection extends StatelessWidget {
                         if (i > 0 || visits.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalSignedRow(
+                          onOpenLead: _open(signedRequests[i].leadId),
                           request: signedRequests[i],
                           lead: _leadFor(signedRequests[i].leadId),
                           onApprove: onApproveSigned == null
@@ -1190,6 +1199,7 @@ class PortalApprovalsSection extends StatelessWidget {
                             signedRequests.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalDropRow(
+                          onOpenLead: _open(dropRequests[i].leadId),
                           request: dropRequests[i],
                           lead: _leadFor(dropRequests[i].leadId),
                           onApprove: onApproveDrop == null
@@ -1207,6 +1217,7 @@ class PortalApprovalsSection extends StatelessWidget {
                             dropRequests.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalReviewRow(
+                          onOpenLead: _open(reviews[i].leadId),
                           review: reviews[i],
                           lead: _leadFor(reviews[i].leadId),
                           onOpen: onOpenReview == null
@@ -1255,6 +1266,7 @@ class PortalApprovalsSection extends StatelessWidget {
 
 /// An executive's property review waiting for approval.
 class _ApprovalReviewRow extends StatefulWidget {
+  final VoidCallback? onOpenLead;
   final LeadReview review;
   final LandLead? lead;
   final Future<void> Function()? onOpen;
@@ -1262,6 +1274,7 @@ class _ApprovalReviewRow extends StatefulWidget {
   final Future<void> Function()? onReject;
 
   const _ApprovalReviewRow({
+    this.onOpenLead,
     required this.review,
     required this.lead,
     required this.onOpen,
@@ -1324,6 +1337,8 @@ class _ApprovalReviewRowState extends State<_ApprovalReviewRow> {
             '${r.nextReviewLabel == null ? '' : ' · next ${r.nextReviewLabel}'}',
             style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
           ),
+          if (widget.onOpenLead != null)
+            _OpenLeadLink(leadId: r.leadId, onTap: widget.onOpenLead!),
           if (r.notes.trim().isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(r.notes.trim(),
@@ -1336,7 +1351,7 @@ class _ApprovalReviewRowState extends State<_ApprovalReviewRow> {
             if (widget.onOpen != null)
               TextButton(
                 onPressed: _busy ? null : () => _act(widget.onOpen),
-                child: const Text('Open'),
+                child: const Text('Review history'),
               ),
             OutlinedButton(
               onPressed: _busy ? null : () => _act(widget.onReject),
@@ -1558,12 +1573,14 @@ class _ApprovalMonthlyTargetRowState extends State<_ApprovalMonthlyTargetRow> {
 }
 
 class _ApprovalSignedRow extends StatefulWidget {
+  final VoidCallback? onOpenLead;
   final LandLeadSignedRequest request;
   final LandLead? lead;
   final Future<void> Function()? onApprove;
   final Future<void> Function()? onReject;
 
   const _ApprovalSignedRow({
+    this.onOpenLead,
     required this.request,
     required this.lead,
     required this.onApprove,
@@ -1645,6 +1662,8 @@ class _ApprovalSignedRowState extends State<_ApprovalSignedRow> {
                         color: context.fomraTextSecondary,
                       ),
                     ),
+                    if (widget.onOpenLead != null)
+                      _OpenLeadLink(leadId: req.leadId, onTap: widget.onOpenLead!),
                   ],
                 ),
               ),
@@ -1706,12 +1725,14 @@ class _ApprovalSignedRowState extends State<_ApprovalSignedRow> {
 }
 
 class _ApprovalDropRow extends StatefulWidget {
+  final VoidCallback? onOpenLead;
   final LeadDropApprovalRequest request;
   final LandLead? lead;
   final Future<void> Function()? onApprove;
   final Future<void> Function()? onReject;
 
   const _ApprovalDropRow({
+    this.onOpenLead,
     required this.request,
     required this.lead,
     required this.onApprove,
@@ -1790,6 +1811,8 @@ class _ApprovalDropRowState extends State<_ApprovalDropRow> {
                         color: context.fomraTextSecondary,
                       ),
                     ),
+                    if (widget.onOpenLead != null)
+                      _OpenLeadLink(leadId: req.leadId, onTap: widget.onOpenLead!),
                   ],
                 ),
               ),
@@ -1851,6 +1874,7 @@ class _ApprovalDropRowState extends State<_ApprovalDropRow> {
 }
 
 class _ApprovalVisitRow extends StatefulWidget {
+  final VoidCallback? onOpenLead;
   final LandLeadSiteVisit visit;
   final LandLead? lead;
   final Future<void> Function() onReview;
@@ -1858,6 +1882,7 @@ class _ApprovalVisitRow extends StatefulWidget {
   final Future<void> Function() onReject;
 
   const _ApprovalVisitRow({
+    this.onOpenLead,
     required this.visit,
     required this.lead,
     required this.onReview,
@@ -1951,6 +1976,9 @@ class _ApprovalVisitRowState extends State<_ApprovalVisitRow> {
                             color: context.fomraTextSecondary,
                           ),
                         ),
+                        if (widget.onOpenLead != null)
+                          _OpenLeadLink(
+                              leadId: visit.leadId, onTap: widget.onOpenLead!),
                       ],
                     ),
                   ),
@@ -3012,6 +3040,43 @@ class _PortalProfileMenuItemState extends State<_PortalProfileMenuItem> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Open lead #135 ›" — opens the lead a request is about.
+class _OpenLeadLink extends StatelessWidget {
+  final String leadId;
+  final VoidCallback onTap;
+
+  const _OpenLeadLink({required this.leadId, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.open_in_new_rounded,
+                size: 13, color: AppColors.primary),
+            const SizedBox(width: 4),
+            Text(
+              'Open lead #$leadId',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.primary,
+              ),
+            ),
+          ]),
         ),
       ),
     );
