@@ -206,7 +206,7 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
         color: AppColors.warning,
         title: 'Approvals waiting on you',
         clearLabel: 'approvals',
-        subtitle: 'Site visit, signed, drop and target requests',
+        subtitle: 'Site visit, signed, drop, target and review requests',
         count: widget.approvalCount,
         onTap: widget.onOpenApprovals,
       ),

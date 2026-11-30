@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models/land_lead.dart';
+import '../models/lead_review.dart';
 import '../models/land_lead_signed_request.dart';
 import '../models/land_lead_site_visit.dart';
 import '../models/lead_list_filter.dart';
@@ -1063,6 +1064,9 @@ class PortalApprovalsSection extends StatelessWidget {
   final List<LandLeadSignedRequest> signedRequests;
   final List<LeadDropApprovalRequest> dropRequests;
   final List<MonthlyTargetSubmission> monthlyTargets;
+
+  /// Executives' property reviews waiting on this approver.
+  final List<LeadReview> reviews;
   final List<LandLead> leads;
   final bool loading;
   final Future<void> Function(LandLeadSiteVisit visit) onReview;
@@ -1078,6 +1082,9 @@ class PortalApprovalsSection extends StatelessWidget {
       onRejectMonthlyTarget;
   final Future<void> Function(MonthlyTargetSubmission submission)?
       onEditMonthlyTarget;
+  final Future<void> Function(LeadReview review)? onApproveReview;
+  final Future<void> Function(LeadReview review)? onRejectReview;
+  final Future<void> Function(LeadReview review)? onOpenReview;
 
   const PortalApprovalsSection({
     super.key,
@@ -1085,6 +1092,7 @@ class PortalApprovalsSection extends StatelessWidget {
     this.signedRequests = const [],
     this.dropRequests = const [],
     this.monthlyTargets = const [],
+    this.reviews = const [],
     required this.leads,
     required this.loading,
     required this.onReview,
@@ -1097,6 +1105,9 @@ class PortalApprovalsSection extends StatelessWidget {
     this.onApproveMonthlyTarget,
     this.onRejectMonthlyTarget,
     this.onEditMonthlyTarget,
+    this.onApproveReview,
+    this.onRejectReview,
+    this.onOpenReview,
   });
 
   LandLead? _leadFor(String leadId) {
@@ -1111,7 +1122,8 @@ class PortalApprovalsSection extends StatelessWidget {
     final empty = visits.isEmpty &&
         signedRequests.isEmpty &&
         dropRequests.isEmpty &&
-        monthlyTargets.isEmpty;
+        monthlyTargets.isEmpty &&
+        reviews.isEmpty;
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       radius: AppColors.radiusLg,
@@ -1122,7 +1134,7 @@ class PortalApprovalsSection extends StatelessWidget {
           const SectionHeader(
             title: 'Approvals',
             subtitle:
-                'Pending site visit, project signed, drop, and monthly target requests',
+                'Pending site visit, project signed, drop, monthly target and property review requests',
             icon: Icons.verified_outlined,
             padding: EdgeInsets.only(bottom: AppSpacing.sm),
           ),
@@ -1188,11 +1200,32 @@ class PortalApprovalsSection extends StatelessWidget {
                               : () => onRejectDrop!(dropRequests[i]),
                         ),
                       ],
-                      for (var i = 0; i < monthlyTargets.length; i++) ...[
+                      for (var i = 0; i < reviews.length; i++) ...[
                         if (i > 0 ||
                             visits.isNotEmpty ||
                             signedRequests.isNotEmpty ||
                             dropRequests.isNotEmpty)
+                          const SizedBox(height: 6),
+                        _ApprovalReviewRow(
+                          review: reviews[i],
+                          lead: _leadFor(reviews[i].leadId),
+                          onOpen: onOpenReview == null
+                              ? null
+                              : () => onOpenReview!(reviews[i]),
+                          onApprove: onApproveReview == null
+                              ? null
+                              : () => onApproveReview!(reviews[i]),
+                          onReject: onRejectReview == null
+                              ? null
+                              : () => onRejectReview!(reviews[i]),
+                        ),
+                      ],
+                      for (var i = 0; i < monthlyTargets.length; i++) ...[
+                        if (i > 0 ||
+                            visits.isNotEmpty ||
+                            signedRequests.isNotEmpty ||
+                            dropRequests.isNotEmpty ||
+                            reviews.isNotEmpty)
                           const SizedBox(height: 6),
                         _ApprovalMonthlyTargetRow(
                           submission: monthlyTargets[i],
@@ -1214,6 +1247,113 @@ class PortalApprovalsSection extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An executive's property review waiting for approval.
+class _ApprovalReviewRow extends StatefulWidget {
+  final LeadReview review;
+  final LandLead? lead;
+  final Future<void> Function()? onOpen;
+  final Future<void> Function()? onApprove;
+  final Future<void> Function()? onReject;
+
+  const _ApprovalReviewRow({
+    required this.review,
+    required this.lead,
+    required this.onOpen,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  @override
+  State<_ApprovalReviewRow> createState() => _ApprovalReviewRowState();
+}
+
+class _ApprovalReviewRowState extends State<_ApprovalReviewRow> {
+  bool _busy = false;
+
+  Future<void> _act(Future<void> Function()? fn) async {
+    if (fn == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await fn();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.review;
+    final title = widget.lead == null
+        ? 'Lead #${r.leadId}'
+        : '#${r.leadId} ${widget.lead!.displayName}';
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.purple.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.purple.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.fact_check_outlined,
+                size: 16, color: AppColors.purple),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Property review · $title',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.fomraTextPrimary),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 3),
+          Text(
+            '${r.reviewedBy} · ${r.reviewedLabel}'
+            '${r.nextReviewLabel == null ? '' : ' · next ${r.nextReviewLabel}'}',
+            style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
+          ),
+          if (r.notes.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(r.notes.trim(),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: context.fomraTextPrimary)),
+          ],
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            if (widget.onOpen != null)
+              TextButton(
+                onPressed: _busy ? null : () => _act(widget.onOpen),
+                child: const Text('Open'),
+              ),
+            OutlinedButton(
+              onPressed: _busy ? null : () => _act(widget.onReject),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Reject'),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              onPressed: _busy ? null : () => _act(widget.onApprove),
+              style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Approve'),
+            ),
+          ]),
         ],
       ),
     );

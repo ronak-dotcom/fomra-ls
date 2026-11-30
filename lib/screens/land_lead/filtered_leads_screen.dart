@@ -255,7 +255,8 @@ class _FilteredLeadRow extends StatelessWidget {
     final hasMap = parseLeadGps(lead.gpsCoordinates) != null;
     final review =
         showReview ? LeadReviewIndex.instance.latestFor(lead.leadId) : null;
-    final canReview = showReview && LeadReviewService.canReview;
+    // Executives can review too (it goes for approval); not on closed leads.
+    final canReview = showReview && !lead.status.isTerminal;
     // Keep the app font (Inter) — a bare TextStyle here would drop it.
     final buttonText = Theme.of(context)
         .textTheme

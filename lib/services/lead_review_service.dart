@@ -3,20 +3,39 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/employee_profile.dart';
 import '../models/lead_review.dart';
+import 'app_store.dart';
+import 'approval_chain.dart';
 import 'auth_service.dart';
+import 'notifications_service.dart';
 import 'role_access.dart';
 import 'team_hierarchy.dart';
 
-/// Property reviews recorded on a lead by the Reporting Manager, Head or
-/// Management. Degrades gracefully when the `lead_reviews` table is missing
-/// (reads return empty, writes throw).
+/// Property reviews on a lead. The Reporting Manager, Head or Management
+/// mark a property reviewed directly; an executive's review waits for one of
+/// them (their RM, their Head or Management) to approve it. Only approved
+/// reviews count as "reviewed". Degrades gracefully when the `lead_reviews`
+/// table is missing (reads return empty, writes throw).
 class LeadReviewService {
   static SupabaseClient get _db => Supabase.instance.client;
   static const _table = 'lead_reviews';
 
-  /// Only the Reporting Manager / Head tier and Management may mark a
-  /// property reviewed; executives just see the review status.
+  /// RM / Head / Management: their review counts straight away, and they
+  /// approve executives' reviews.
   static bool get canReview => RoleAccess.canApprove;
+
+  static String get _me =>
+      (AuthService.instance.currentUser?.email ?? '').trim().toLowerCase();
+
+  /// Whether the signed-in user may approve / reject [r]: Management any
+  /// executive's; an RM / Head those of executives who report to them.
+  static bool canDecide(LeadReview r) {
+    if (!r.isPending || !canReview) return false;
+    if (AuthService.instance.isManagement) return true;
+    final me = _me;
+    if (me.isEmpty || me == r.reviewedByEmail) return false;
+    return ApprovalChain.chainFor(r.reviewedByEmail)
+        .any((s) => s.approverEmail.trim().toLowerCase() == me);
+  }
 
   /// How the current reviewer is labelled on the review.
   static String get currentReviewerRole {
@@ -24,7 +43,7 @@ class LeadReviewService {
     final d = TeamHierarchy.currentDesignation;
     if (d == EmployeeDesignations.head) return 'Head';
     if (d == EmployeeDesignations.reportingManager) return 'Reporting Manager';
-    return d;
+    return d.trim().isEmpty ? 'Executive' : d;
   }
 
   /// Every review for a lead, newest first.
@@ -51,24 +70,136 @@ class LeadReviewService {
     DateTime? nextReviewDate,
   }) async {
     final user = AuthService.instance.currentUser;
+    final direct = canReview;
+    final now = DateTime.now().toUtc().toIso8601String();
     final row = await _db
         .from(_table)
         .insert({
           'lead_id': leadId,
-          'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+          'reviewed_at': now,
           'reviewed_by': user?.fullName ?? '',
-          'reviewed_by_email': (user?.email ?? '').trim().toLowerCase(),
+          'reviewed_by_email': _me,
           'reviewer_role': currentReviewerRole,
           'notes': notes.trim(),
           'next_review_date': nextReviewDate == null
               ? null
               : LeadReview.toDateString(nextReviewDate),
+          'status': direct ? 'approved' : 'pending',
+          if (direct) ...{
+            'decided_by': user?.fullName ?? '',
+            'decided_by_email': _me,
+            'decided_at': now,
+          },
         })
         .select()
         .single();
     final review = LeadReview.fromJson(Map<String, dynamic>.from(row));
-    LeadReviewIndex.instance.record(review);
+    if (review.isApproved) {
+      LeadReviewIndex.instance.record(review);
+    } else {
+      await _notifyApprovers(review);
+    }
     return review;
+  }
+
+  static String _leadLabel(String leadId) {
+    final name = AppStore.instance.displayNameForLeadId(leadId);
+    return name.startsWith('Lead #') ? name : '#$leadId $name';
+  }
+
+  static String _short(String s) {
+    final t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return t.length > 140 ? '${t.substring(0, 140)}…' : t;
+  }
+
+  /// Tells the executive's RM, Head and Management (bell + phone).
+  static Future<void> _notifyApprovers(LeadReview r) async {
+    final audiences = {
+      for (final step in ApprovalChain.chainFor(r.reviewedByEmail))
+        ApprovalChain.audienceFor(step),
+    };
+    for (final a in audiences) {
+      try {
+        await NotificationsService.create(
+          audience: a,
+          type: 'pending_approval',
+          title: 'Property review to approve',
+          message: '${r.reviewedBy} reviewed ${_leadLabel(r.leadId)}: '
+              '"${_short(r.notes)}"',
+          leadId: r.leadId,
+          referenceId: r.id,
+        );
+      } catch (_) {
+        // The review is saved; it still shows in Approvals.
+      }
+    }
+  }
+
+  /// Executives' reviews waiting on the signed-in user, newest first.
+  static Future<List<LeadReview>> pendingForMe() async {
+    if (!canReview) return const [];
+    try {
+      final rows = await _db
+          .from(_table)
+          .select()
+          .eq('status', 'pending')
+          .order('reviewed_at', ascending: false)
+          .limit(500);
+      return [
+        for (final r in rows as List)
+          if (canDecide(LeadReview.fromJson(Map<String, dynamic>.from(r))))
+            LeadReview.fromJson(Map<String, dynamic>.from(r)),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Approves or rejects an executive's review and tells them.
+  static Future<LeadReview> decide(
+    LeadReview r, {
+    required bool approve,
+    String reason = '',
+  }) async {
+    if (!canDecide(r)) {
+      throw Exception('This review is not waiting on you.');
+    }
+    final user = AuthService.instance.currentUser;
+    final rows = await _db
+        .from(_table)
+        .update({
+          'status': approve ? 'approved' : 'rejected',
+          'decided_by': user?.fullName ?? '',
+          'decided_by_email': _me,
+          'decided_at': DateTime.now().toUtc().toIso8601String(),
+          'reject_reason': approve ? '' : reason.trim(),
+        })
+        .eq('id', r.id)
+        .eq('status', 'pending')
+        .select();
+    if ((rows as List).isEmpty) {
+      throw Exception('Already decided by someone else.');
+    }
+    final updated = LeadReview.fromJson(Map<String, dynamic>.from(rows.first));
+    if (updated.isApproved) LeadReviewIndex.instance.record(updated);
+    final to = r.reviewedByEmail.trim().toLowerCase();
+    try {
+      await NotificationsService.create(
+        audience: to.isEmpty ? 'employee' : to,
+        type: approve ? 'verification' : 'alert',
+        title: approve
+            ? 'Your property review was approved'
+            : 'Your property review was rejected',
+        message: approve
+            ? '${user?.fullName ?? 'Your manager'} approved your review of '
+                '${_leadLabel(r.leadId)}.'
+            : '${user?.fullName ?? 'Your manager'} rejected your review of '
+                '${_leadLabel(r.leadId)}: ${reason.trim()}',
+        leadId: r.leadId,
+        referenceId: r.id,
+      );
+    } catch (_) {}
+    return updated;
   }
 }
 
@@ -99,9 +230,11 @@ class LeadReviewIndex extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
+      // Only approved reviews count (an executive's waits for approval).
       final rows = await Supabase.instance.client
           .from('lead_reviews')
           .select()
+          .eq('status', 'approved')
           .order('reviewed_at', ascending: false)
           .limit(10000);
       final next = <String, LeadReview>{};
@@ -130,6 +263,7 @@ class LeadReviewIndex extends ChangeNotifier {
 
   /// Applies a review just saved on this device without a reload.
   void record(LeadReview review) {
+    if (!review.isApproved) return;
     final current = _latest[review.leadId];
     if (current != null && current.reviewedAt.isAfter(review.reviewedAt)) {
       return;

@@ -50,6 +50,9 @@ import '../../widgets/property_review_summary.dart';
 import '../../widgets/team_performance_card.dart';
 import '../../analytics/team_performance.dart';
 import '../../widgets/ui/app_components.dart';
+import '../land_lead/property_review_dialog.dart';
+import '../../services/lead_review_service.dart';
+import '../../models/lead_review.dart';
 import '../../services/competitor_service.dart';
 import '../../models/competitor_project.dart';
 import '../../utils/competitor_analysis.dart';
@@ -69,6 +72,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<LandLeadSignedRequest> _pendingSigned = [];
   List<LeadDropApprovalRequest> _pendingDropApprovals = [];
   List<MonthlyTargetSubmission> _pendingMonthlyTargets = [];
+
+  /// Executives' property reviews waiting on me.
+  List<LeadReview> _pendingReviews = [];
   bool _loadingApprovals = false;
 
   /// Meeting history behind the management "No Future Activity" quick action.
@@ -434,15 +440,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       monthlyTargets = await MonthlyTargetSubmissionService.getPending();
     } catch (_) {/* table may not exist yet */}
+    final reviews = await LeadReviewService.pendingForMe();
     if (mounted) {
       setState(() {
         _pendingApprovals = visits;
         _pendingSigned = signed;
         _pendingDropApprovals = dropRequests;
         _pendingMonthlyTargets = monthlyTargets;
+        _pendingReviews = reviews;
         _loadingApprovals = false;
       });
     }
+  }
+
+  Future<void> _decideReview(LeadReview r, bool approve) async {
+    String reason = '';
+    if (!approve) {
+      final why = await askReviewRejectReason(context);
+      if (why == null) return;
+      reason = why;
+    }
+    try {
+      await LeadReviewService.decide(r, approve: approve, reason: reason);
+      if (!mounted) return;
+      setState(() => _pendingReviews =
+          _pendingReviews.where((x) => x.id != r.id).toList());
+      AppFeedback.success(context,
+          approve ? 'Review approved.' : 'Review rejected; ${r.reviewedBy} is told why.');
+    } catch (e) {
+      if (!mounted) return;
+      AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
+      await _loadPendingApprovals();
+    }
+  }
+
+  Future<void> _openReview(LeadReview r) async {
+    final changed = await showPropertyReviewDialog(context, r.leadId);
+    if (changed && mounted) await _loadPendingApprovals();
   }
 
   Future<void> _approveDropRequest(LeadDropApprovalRequest request) async {
@@ -746,7 +780,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           icon: Icons.approval_outlined,
           color: AppColors.warning,
           title: 'Approvals waiting on you',
-          subtitle: 'Site visit, signed, drop and target requests',
+          subtitle: 'Site visit, signed, drop, target and review requests',
           count: approvalCount,
           clearLabel: 'approvals',
           onTap: _openApprovalsList,
@@ -929,6 +963,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   signedRequests: _pendingSigned,
                   dropRequests: _pendingDropApprovals,
                   monthlyTargets: _pendingMonthlyTargets,
+                  reviews: _pendingReviews,
+                  onApproveReview: (r) => wrap(() => _decideReview(r, true)),
+                  onRejectReview: (r) => wrap(() => _decideReview(r, false)),
+                  onOpenReview: (r) => wrap(() => _openReview(r)),
                   leads: AppStore.instance.leads,
                   loading: _loadingApprovals,
                   onReview: (v) => wrap(() => _reviewPendingVisit(v)),
@@ -1005,7 +1043,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final approvalCount = _pendingApprovals.length +
         _pendingSigned.length +
         dropApprovalPending +
-        _pendingMonthlyTargets.length;
+        _pendingMonthlyTargets.length +
+        _pendingReviews.length;
 
 
     final designation = TeamHierarchy.currentDesignation;
