@@ -31,12 +31,13 @@ Future<bool> showPropertyReviewDialog(
 }
 
 /// Asks why an executive's review is rejected (required). Null: cancelled.
-Future<String?> askReviewRejectReason(BuildContext context) async {
+Future<String?> askReviewRejectReason(BuildContext context,
+    {String title = 'Reject this review?'}) async {
   final ctrl = TextEditingController();
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Reject this review?'),
+      title: Text(title),
       content: TextField(
         controller: ctrl,
         autofocus: true,

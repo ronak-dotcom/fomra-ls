@@ -14,6 +14,7 @@ import '../../models/land_lead_meeting.dart';
 import '../../models/land_lead_site_visit.dart';
 import '../../models/lead_follow_up.dart';
 import '../../models/lead_review.dart';
+import '../../models/lead_reopen_request.dart';
 import '../../services/app_store.dart';
 import 'filtered_leads_screen.dart';
 import '../../services/employee_service.dart';
@@ -32,6 +33,7 @@ import '../../services/land_lead_service.dart';
 import '../../services/land_lead_signed_service.dart';
 import '../../services/lead_follow_up_service.dart';
 import '../../services/lead_review_service.dart';
+import '../../services/lead_reopen_service.dart';
 import '../../services/nearby_features_service.dart';
 import '../../utils/lead_auto_notes.dart';
 import '../../utils/lead_location_parser.dart';
@@ -229,10 +231,97 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
     _loadActivityData();
     _loadReviews();
     _refreshAutoNotes();
+    if (lead.status == LeadStatus.dropped) _loadReopenRequest();
     if (AuthService.instance.isManagement) {
       _loadPendingRename();
       _loadPendingChanges();
       _loadPendingSiteVisit();
+    }
+  }
+
+  /// A dropped lead's latest reopen request (pending, or the last decision).
+  LeadReopenRequest? _reopenRequest;
+
+  Future<void> _loadReopenRequest() async {
+    final r = await LeadReopenService.latestFor(lead.leadId);
+    if (mounted) setState(() => _reopenRequest = r);
+  }
+
+  /// Executive: ask their RM / Head / Management to reopen this dropped lead.
+  Future<void> _requestReopen() async {
+    final reasonCtrl = TextEditingController();
+    var target = LeadStatus.prospectMeetingPending;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Request to reopen'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This lead was Dropped. Your RM / Head / Management gets the '
+                'request; once one of them approves, the lead is reopened.',
+                style: TextStyle(fontSize: 12.5),
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<LeadStatus>(
+                initialValue: target,
+                decoration: const InputDecoration(
+                  labelText: 'Reopen into stage',
+                  border: OutlineInputBorder(),
+                ),
+                items: leadStatusPipelineOrder
+                    .where((s) => !s.isTerminal)
+                    .map((s) =>
+                        DropdownMenuItem(value: s, child: Text(s.label)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => target = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Reason (required)',
+                  border: OutlineInputBorder(),
+                  hintText: 'e.g. Dropped by mistake / owner is back',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Send request'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final reason = reasonCtrl.text.trim();
+    reasonCtrl.dispose();
+    if (confirmed != true || !mounted) return;
+    if (reason.isEmpty) {
+      AppFeedback.warning(context, 'A reason is required.');
+      return;
+    }
+    try {
+      final req = await LeadReopenService.request(
+          leadId: lead.leadId, target: target, reason: reason);
+      if (!mounted) return;
+      setState(() => _reopenRequest = req);
+      AppFeedback.success(
+          context, 'Request sent to your RM / Head / Management.');
+    } catch (e) {
+      if (mounted) AppFeedback.error(context, 'Could not send: $e');
     }
   }
 
@@ -702,6 +791,13 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       });
       AppStore.instance.replaceLead(lead);
       AppFeedback.success(context, 'Lead reopened into ${target.label}');
+      // Any executive request for this lead is settled by the reopen.
+      final pending = _reopenRequest;
+      if (pending != null && LeadReopenService.canDecide(pending)) {
+        try {
+          await LeadReopenService.markDone(pending);
+        } catch (_) {}
+      }
     } catch (e) {
       if (!mounted) return;
       AppFeedback.error(context, 'Could not reopen lead: $e');
@@ -1472,9 +1568,24 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       shouldLoadMiTab: _shouldLoadMiTab,
       onReopen: (_isLocked &&
               lead.status == LeadStatus.dropped &&
-              RoleAccess.canDelete)
+              LeadReopenService.canReopenDirectly)
           ? _reopenLead
           : null,
+      onRequestReopen: (_isLocked &&
+              lead.status == LeadStatus.dropped &&
+              !LeadReopenService.canReopenDirectly &&
+              !(_reopenRequest?.isPending ?? false))
+          ? _requestReopen
+          : null,
+      reopenNote: lead.status != LeadStatus.dropped || _reopenRequest == null
+          ? null
+          : _reopenRequest!.isPending
+              ? 'Reopen requested by ${_reopenRequest!.requestedByName} on '
+                  '${_reopenRequest!.requestedLabel} · waiting for approval'
+              : _reopenRequest!.isRejected
+                  ? 'Last reopen request was rejected by '
+                      '${_reopenRequest!.decidedBy}: ${_reopenRequest!.rejectReason}'
+                  : null,
     );
 
     // Status & Timeline always sits in the reference column, directly under
@@ -2435,8 +2546,15 @@ class _WorkspacePanel extends StatelessWidget {
   final bool Function(int tabIndex) shouldLoadMiTab;
   final String readOnlyNote;
   /// Non-null only when the lead is Dropped and the signed-in user is
-  /// Admin — renders a "Reopen Lead" button under the locked note.
+  /// Management / RM / Head — renders a "Reopen Lead" button under the
+  /// locked note.
   final VoidCallback? onReopen;
+
+  /// Executive on a Dropped lead: "Request reopen".
+  final VoidCallback? onRequestReopen;
+
+  /// A pending / rejected reopen request, shown under the locked note.
+  final String? reopenNote;
 
   const _WorkspacePanel({
     required this.lead,
@@ -2461,6 +2579,8 @@ class _WorkspacePanel extends StatelessWidget {
     required this.onFollowUp,
     required this.shouldLoadMiTab,
     this.onReopen,
+    this.onRequestReopen,
+    this.reopenNote,
   });
 
   Widget _timeline() => KeyedSubtree(
@@ -2529,12 +2649,35 @@ class _WorkspacePanel extends StatelessWidget {
                   color: context.fomraTextSecondary,
                 ),
               ),
+              if (reopenNote != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  reopenNote!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB45309),
+                  ),
+                ),
+              ],
               if (onReopen != null) ...[
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: onReopen,
                   icon: const Icon(Icons.replay_rounded, size: 16),
                   label: const Text('Reopen Lead'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFB45309),
+                    side: const BorderSide(color: Color(0xFFB45309)),
+                  ),
+                ),
+              ],
+              if (onRequestReopen != null) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: onRequestReopen,
+                  icon: const Icon(Icons.replay_rounded, size: 16),
+                  label: const Text('Request reopen'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFB45309),
                     side: const BorderSide(color: Color(0xFFB45309)),

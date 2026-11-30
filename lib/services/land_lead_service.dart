@@ -422,7 +422,8 @@ class LandLeadService {
     );
   }
 
-  /// Reopens a Dropped lead back into an active stage. Admin-only, and
+  /// Reopens a Dropped lead back into an active stage. Management or a
+  /// Reporting Manager / Head (an executive asks via LeadReopenService), and
   /// intentionally the *only* path in the codebase that moves a lead out of
   /// a terminal stage — [updateStatus] still refuses that unconditionally.
   /// Always requires a reason and always writes both a status-change audit
@@ -434,11 +435,12 @@ class LandLeadService {
     required LeadStatus targetStatus,
     required String reason,
   }) async {
-    if (!RoleAccess.canDelete) {
-      // Reopening a terminal lead is at least as consequential as a hard
-      // delete (it un-does a locked, approved outcome) — same gate.
+    if (!RoleAccess.canApprove) {
+      // Un-does a locked outcome: Management / RM / Head only (the database
+      // enforces the same).
       throw StateError(
-        'Only an Administrator can reopen a dropped lead.',
+        'Only Management or a Reporting Manager / Head can reopen a dropped '
+        'lead. Use Request reopen to ask them.',
       );
     }
     final trimmedReason = reason.trim();
