@@ -115,6 +115,11 @@ class LandLead {
   final List<OwnerContact> additionalOwners;
   final String brokerName;
   final String brokerContact;
+
+  /// How close the broker is to the owner: 0 = knows the owner directly,
+  /// 1-3 = that many people in between, 4 = four or more; null = not
+  /// recorded. See [BrokerChain].
+  final int? brokerChain;
   /// Name/mobile of the source contact for Landowner, Referral and Internal
   /// Team input sources (Broker keeps using [brokerName]/[brokerContact]).
   final String sourceContactName;
@@ -241,6 +246,7 @@ class LandLead {
     this.additionalOwners = const [],
     this.brokerName = '',
     this.brokerContact = '',
+    this.brokerChain,
     this.sourceContactName = '',
     this.sourceContactNumber = '',
     required this.landType,
@@ -322,6 +328,7 @@ class LandLead {
     List<OwnerContact>? additionalOwners,
     String? brokerName,
     String? brokerContact,
+    int? brokerChain,
     String? sourceContactName,
     String? sourceContactNumber,
     LandType? landType,
@@ -399,6 +406,7 @@ class LandLead {
         additionalOwners: additionalOwners ?? this.additionalOwners,
         brokerName: brokerName ?? this.brokerName,
         brokerContact: brokerContact ?? this.brokerContact,
+        brokerChain: brokerChain ?? this.brokerChain,
         sourceContactName: sourceContactName ?? this.sourceContactName,
         sourceContactNumber: sourceContactNumber ?? this.sourceContactNumber,
         landType: landType ?? this.landType,
@@ -590,4 +598,27 @@ extension LandLeadDisplayName on LandLead {
   /// is created is itself proof of a site visit, distinct from (and not a
   /// substitute for) a later logged revisit in land_lead_site_visits.
   bool get isLiveGpsVerified => gpsCoordinates.trim().startsWith('LIVE|');
+}
+
+/// How close a broker is to the land owner ([LandLead.brokerChain]).
+abstract final class BrokerChain {
+  static const direct = 0;
+
+  /// Direct, 1, 2, 3, 4+ in between.
+  static const values = [0, 1, 2, 3, 4];
+
+  /// "Direct to owner", "2 in between", "4+ in between", "Not recorded".
+  static String label(int? v) => switch (v) {
+        null => 'Not recorded',
+        0 => 'Direct to owner',
+        4 => '4+ in between',
+        _ => '$v in between',
+      };
+
+  /// Chip text: "Direct", "1", "2", "3", "4+".
+  static String short(int v) => switch (v) {
+        0 => 'Direct',
+        4 => '4+',
+        _ => '$v',
+      };
 }

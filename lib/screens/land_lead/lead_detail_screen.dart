@@ -3972,7 +3972,11 @@ class _LeadInfoCards extends StatelessWidget {
               lead.additionalOwners.isEmpty
                   ? 'Owner'
                   : 'Owner ★ point of contact',
-              _v(lead.ownerName)),
+              // New leads don't ask for the owner: the Land Owner meeting
+              // fills it in.
+              lead.ownerName.trim().isEmpty
+                  ? 'Not met yet'
+                  : lead.ownerName.trim()),
           _phoneField('Owner Number', lead.contactDetails),
           if (lead.additionalOwners.isNotEmpty)
             _Field(
@@ -4002,6 +4006,17 @@ class _LeadInfoCards extends StatelessWidget {
               style: _FieldStyle.badge, color: AppColors.purple),
           _Field('Broker', _v(lead.brokerDisplayName)),
           _phoneField('Broker Number', lead.brokerContact),
+          if (lead.inputSource == InputSource.broker)
+            _Field(
+              'Broker to Owner',
+              BrokerChain.label(lead.brokerChain),
+              style: lead.brokerChain == null
+                  ? _FieldStyle.plain
+                  : _FieldStyle.badge,
+              color: lead.brokerChain == BrokerChain.direct
+                  ? AppColors.success
+                  : AppColors.warning,
+            ),
           _Field('Input Source', lead.inputSource.label),
         ],
       ),

@@ -708,6 +708,17 @@ class ReportCatalogService {
     final lands = rows.fold<int>(0, (s, r) => s + r.lands);
     final met = rows.fold<int>(0, (s, r) => s + r.ownerMeetings);
     int count(BrokerEnergy e) => rows.where((r) => r.energy == e).length;
+    // Broker chain: of the lands where it was recorded, how many came from
+    // a broker who knows the owner directly.
+    ({int direct, int recorded}) chainOf(Iterable<LandLead> ls) {
+      final rec = ls.where((l) => l.brokerChain != null).toList();
+      return (
+        direct: rec.where((l) => l.brokerChain == BrokerChain.direct).length,
+        recorded: rec.length,
+      );
+    }
+
+    final allChain = chainOf(byKey.values.expand((l) => l));
     return ReportPreviewData(
       generatedAt: DateTime.now(),
       summary: [
@@ -720,6 +731,10 @@ class ReportCatalogService {
         (label: 'Energisers', value: '${count(BrokerEnergy.giver)}'),
         (label: 'Average', value: '${count(BrokerEnergy.average)}'),
         (label: 'Low Yield', value: '${count(BrokerEnergy.drainer)}'),
+        (
+          label: 'Direct to owner',
+          value: '${allChain.direct} of ${allChain.recorded} recorded',
+        ),
       ],
       sections: [
         ReportPreviewSection(
@@ -734,6 +749,9 @@ class ReportCatalogService {
             'Signed',
             'Dropped',
             'Last land',
+            'Direct lands',
+            'Chain recorded',
+            'Direct share',
           ],
           rows: _maybeCap([
             for (final r in rows)
@@ -747,11 +765,19 @@ class ReportCatalogService {
                 '${r.converted}',
                 '${r.dropped}',
                 r.lastLandOn == null ? '-' : _date.format(r.lastLandOn!),
+                ...() {
+                  final c = chainOf(byKey[r.key] ?? const <LandLead>[]);
+                  return [
+                    '${c.direct}',
+                    '${c.recorded}',
+                    c.recorded == 0 ? '-' : _pct(c.direct, c.recorded),
+                  ];
+                }(),
               ],
           ], cap),
           rowLeads: _maybeCapLeads(
               [for (final r in rows) byKey[r.key] ?? const <LandLead>[]], cap),
-          screenColumns: const [0, 2, 3, 6],
+          screenColumns: const [0, 2, 3, 11, 6],
           emptyMessage: 'No broker lands.',
         ),
       ],
