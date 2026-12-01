@@ -36,6 +36,23 @@ abstract final class TeamHierarchy {
     return p.designation;
   }
 
+  /// Whether [managerEmail] is above [targetEmail] in the reporting line
+  /// (their RM, the RM's Head, …) — the same walk up `reports_to` as the
+  /// database's is_in_reporting_line_of.
+  static bool isAbove(String managerEmail, String targetEmail) {
+    final m = _norm(managerEmail);
+    var at = byEmail(targetEmail);
+    if (m.isEmpty || at == null || _norm(at.email) == m) return false;
+    final seen = <String>{};
+    while (at != null && seen.add(_norm(at.email))) {
+      final up = _norm(at.reportsTo);
+      if (up.isEmpty) return false;
+      if (up == m) return true;
+      at = byEmail(up);
+    }
+    return false;
+  }
+
   /// Direct reports of [managerEmail].
   static List<EmployeeProfile> directReports(String managerEmail) {
     final m = _norm(managerEmail);
