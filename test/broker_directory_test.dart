@@ -96,7 +96,7 @@ void main() {
 
   test('broker report is lifetime, one row per number, with owner met %', () {
     final data = ReportCatalogService.buildPreview(
-      kind: ReportKind.broker,
+      kind: ReportKind.brokers,
       leads: [
         _lead('1', 'mani', '9514813669'),
         _lead('2', 'K.MANI', '9514813669',

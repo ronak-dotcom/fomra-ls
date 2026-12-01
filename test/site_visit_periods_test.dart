@@ -45,10 +45,12 @@ void main() {
     expect([d.today.length, d.week.length, d.month.length], [0, 0, 1]);
   });
 
-  test('Site Visit report: new Lead IDs by executive, revisits apart', () {
+  test('Team report: new leads per person in the period, revisits in file',
+      () {
     final data = ReportCatalogService.buildPreview(
-      kind: ReportKind.siteVisit,
+      kind: ReportKind.team,
       leads: _leads,
+      period: ReportPeriod.of(ReportPeriodKind.month, now: _now),
       siteVisits: [
         LandLeadSiteVisit(
           id: 'v',
@@ -68,10 +70,17 @@ void main() {
         ),
       ],
     );
-    expect(data.summary.first.value, '5');
-    final byExec = data.sections[0];
-    expect(byExec.rows.first.sublist(0, 2), ['Saurabh', '3']);
-    expect(data.sections[1].rows.length, 5);
-    expect(data.sections[2].rows.single.first, '4');
+    // This month: 3 by Saurabh, 1 by Devaraj (lead 5 was last month).
+    expect(data.summary.first.value, '4');
+    final people = data.sections[0];
+    expect(people.rows.first.sublist(0, 2), ['Saurabh', '3']);
+    expect(people.rows.last.sublist(0, 2), ['Devaraj', '1']);
+    // Screen: name, new leads, owner meetings, signed; the rest in the file.
+    expect(people.shownColumns, [0, 1, 2, 3]);
+    expect(people.hiddenHeaders, ['Revisits', 'Active now']);
+    expect(people.rows.last[4], '1');
+    final revisits = data.sections[1];
+    expect(revisits.fileOnly, isTrue);
+    expect(revisits.rows.single.first, '4');
   });
 }

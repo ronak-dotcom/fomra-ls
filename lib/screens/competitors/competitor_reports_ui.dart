@@ -6,7 +6,6 @@ import '../../services/app_store.dart';
 import '../../services/competitor_service.dart';
 import '../../services/report_catalog_service.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/fomra_theme_context.dart';
 import '../../utils/competitor_reports.dart';
 import '../reports/report_viewer_screen.dart';
 import 'competitor_detail_screen.dart';
@@ -156,7 +155,7 @@ Future<void> openCompetitorReport(
   ));
 }
 
-/// The four reports as a bottom-sheet menu (Competitors screen).
+/// The four reports as a bottom-sheet menu (Competitors and Reports screens).
 Future<void> showCompetitorReportsMenu(BuildContext context) async {
   final picked = await showModalBottomSheet<CompetitorReport>(
     context: context,
@@ -181,75 +180,5 @@ Future<void> showCompetitorReportsMenu(BuildContext context) async {
   );
   if (picked != null && context.mounted) {
     await openCompetitorReport(context, picked);
-  }
-}
-
-/// The four reports as cards (Reports screen, management).
-class CompetitorReportCards extends StatelessWidget {
-  const CompetitorReportCards({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 720 ? 3 : (c.maxWidth >= 480 ? 2 : 1);
-      const gap = 10.0;
-      final w = (c.maxWidth - gap * (cols - 1)) / cols;
-      return Wrap(spacing: gap, runSpacing: gap, children: [
-        for (final r in CompetitorReport.values)
-          SizedBox(
-            width: w,
-            child: Material(
-              color: context.fomraSurface,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => openCompetitorReport(context, r),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: context.fomraBorder),
-                  ),
-                  child: Row(children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.purple.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(r.icon, size: 18, color: AppColors.purple),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(r.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.fomraTextPrimary)),
-                          const SizedBox(height: 2),
-                          Text(r.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: context.fomraTextSecondary)),
-                        ],
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-      ]);
-    });
   }
 }

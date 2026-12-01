@@ -25,7 +25,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(
       home: ReportViewerScreen(
-        kind: ReportKind.broker,
+        kind: ReportKind.brokers,
         leads: const [],
         debugData: data,
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../models/employee_profile.dart';
 import '../../models/land_lead.dart';
 import '../../services/report_catalog_service.dart';
 import '../../theme/app_theme.dart';
@@ -13,13 +12,16 @@ import '../../widgets/ui/app_table.dart';
 import '../land_lead/filtered_leads_screen.dart';
 import '../land_lead/lead_detail_screen.dart';
 
-/// A report opened full-screen: every row, searchable and sortable, with
-/// its KPIs on top. Nothing downloads until the user taps Download and picks
-/// PDF or Excel — and the file holds exactly what was on screen.
+/// A report opened full-screen: its key numbers and short tables (the main
+/// columns only), every row, searchable when long. Nothing downloads until
+/// the user taps Download and picks PDF or Excel — the file has every
+/// column and table, including the ones the screen leaves out.
 class ReportViewerScreen extends StatefulWidget {
   final ReportKind? kind;
   final List<LandLead> leads;
-  final List<EmployeeProfile> employees;
+
+  /// The period picked on the Reports screen (used by reports that follow it).
+  final ReportPeriod period;
 
   /// A report that isn't a [ReportKind] (e.g. the competitor reports): its
   /// title, file name stem and how to build it.
@@ -42,7 +44,7 @@ class ReportViewerScreen extends StatefulWidget {
     super.key,
     required ReportKind this.kind,
     required this.leads,
-    this.employees = const [],
+    this.period = ReportPeriod.all,
     this.filterSummary,
     this.canDownload = true,
     this.debugData,
@@ -63,9 +65,9 @@ class ReportViewerScreen extends StatefulWidget {
     this.debugData,
   })  : kind = null,
         leads = const [],
-        employees = const [];
+        period = ReportPeriod.all;
 
-  String get label => title ?? kind!.label;
+  String get label => title ?? kind!.titleFor(period);
 
   @override
   State<ReportViewerScreen> createState() => _ReportViewerScreenState();
@@ -94,7 +96,7 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
           : await ReportCatalogService.buildLivePreview(
               kind: widget.kind!,
               leads: widget.leads,
-              employees: widget.employees,
+              period: widget.period,
               // Viewing shows every row; only a PDF download is capped.
               capForPdf: false,
             );
@@ -216,17 +218,59 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _KpiRow(summary: data.summary),
+                    // The first three numbers; the download has them all.
+                    _KpiRow(summary: data.summary.take(3).toList()),
                     const SizedBox(height: 18),
-                    for (final section in data.sections) ...[
-                      _SectionView(
-                          section: section, onOpenRowKey: widget.onOpenRowKey),
-                      const SizedBox(height: 18),
-                    ],
+                    for (final section in data.sections)
+                      if (!section.fileOnly) ...[
+                        _SectionView(
+                            section: section,
+                            onOpenRowKey: widget.onOpenRowKey),
+                        const SizedBox(height: 18),
+                      ],
+                    if (widget.canDownload && _moreInFile(data) != null)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.download_rounded,
+                              size: 16, color: context.fomraTextTertiary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _moreInFile(data)!,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: context.fomraTextTertiary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
     );
   }
+}
+
+/// "The download also has: Mobile, Rating · tables: Active leads", or null
+/// when the screen already shows everything.
+String? _moreInFile(ReportPreviewData data) {
+  final cols = <String>{
+    for (final s in data.sections)
+      if (!s.fileOnly) ...s.hiddenHeaders,
+  };
+  final tables = [
+    for (final s in data.sections)
+      if (s.fileOnly) s.title,
+  ];
+  final extraNumbers = data.summary.length > 3;
+  if (cols.isEmpty && tables.isEmpty && !extraNumbers) return null;
+  return 'Download has more: ${[
+    if (cols.isNotEmpty) cols.join(', '),
+    if (tables.isNotEmpty)
+      '${tables.join(' and ')} table${tables.length == 1 ? '' : 's'}',
+    if (extraNumbers) 'more totals',
+  ].join(' · ')}.';
 }
 
 class _KpiRow extends StatelessWidget {
@@ -235,14 +279,20 @@ class _KpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final s in summary)
+        for (var i = 0; i < summary.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: _kpi(context, summary[i])),
+        ],
+      ],
+    );
+  }
+
+  Widget _kpi(BuildContext context, ({String label, String value}) s) =>
           Container(
-            constraints: const BoxConstraints(minWidth: 120),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(
               color: context.fomraSurface,
               borderRadius: BorderRadius.circular(16),
@@ -255,8 +305,10 @@ class _KpiRow extends StatelessWidget {
               children: [
                 Text(
                   s.value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: s.value.length > 12 ? 14 : 22,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
                     color: context.fomraTextPrimary,
@@ -266,6 +318,8 @@ class _KpiRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   s.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -274,10 +328,7 @@ class _KpiRow extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-      ],
-    );
-  }
+          );
 }
 
 /// One table of the report: search, sort by any column, and every row
@@ -293,6 +344,9 @@ class _SectionView extends StatefulWidget {
 
 class _SectionViewState extends State<_SectionView> {
   static const _page = 50;
+
+  /// Search and sort appear once a table is longer than this.
+  static const _searchFrom = 8;
   String _query = '';
   int? _sortCol;
   bool _asc = true;
@@ -325,6 +379,35 @@ class _SectionViewState extends State<_SectionView> {
       });
     }
     final visible = idx.take(_shown).toList();
+    final cols = sec.shownColumns;
+    String cell(int row, int c) =>
+        c < sec.rows[row].length ? sec.rows[row][c] : '';
+    VoidCallback? tapFor(int i) {
+      if (widget.onOpenRowKey != null &&
+          i < sec.rowKeys.length &&
+          sec.rowKeys[i].isNotEmpty) {
+        return () => widget.onOpenRowKey!(context, sec.rowKeys[i]);
+      }
+      if (i >= sec.rowLeads.length || sec.rowLeads[i].isEmpty) return null;
+      return () {
+        final leads = sec.rowLeads[i];
+        if (leads.length == 1) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => LeadDetailScreen(lead: leads.first),
+            ),
+          );
+        } else {
+          FilteredLeadsScreen.openList(
+            context,
+            title: cell(i, cols.first),
+            subtitle: sec.title,
+            leads: leads,
+          );
+        }
+      };
+    }
 
     return AppCard(
       interactive: false,
@@ -351,6 +434,7 @@ class _SectionViewState extends State<_SectionView> {
             )
           else ...[
             const SizedBox(height: 10),
+            if (sec.rows.length > _searchFrom) ...[
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -377,7 +461,7 @@ class _SectionViewState extends State<_SectionView> {
                   items: [
                     const DropdownMenuItem<int?>(
                         value: null, child: Text('Original order')),
-                    for (var i = 0; i < sec.headers.length; i++)
+                    for (final i in cols)
                       DropdownMenuItem<int?>(
                           value: i, child: Text(sec.headers[i])),
                   ],
@@ -400,38 +484,24 @@ class _SectionViewState extends State<_SectionView> {
               ],
             ),
             const SizedBox(height: 10),
+            ],
+            if (FomraLayout.isMobile(context) && cols.length <= 5)
+              _CompactRows(
+                headers: [for (final c in cols) sec.headers[c]],
+                rows: [
+                  for (final i in visible) [for (final c in cols) cell(i, c)],
+                ],
+                onTap: [for (final i in visible) tapFor(i)],
+              )
+            else
             AppDataTable(
-              minWidth: 120.0 * sec.headers.length,
-              columns: [for (final h in sec.headers) AppTableColumn(h)],
+              minWidth: 110.0 * cols.length,
+              columns: [for (final c in cols) AppTableColumn(sec.headers[c])],
               rows: [
                 for (final i in visible)
                   AppTableRow(
-                    cells: [for (final c in sec.rows[i]) Text(c)],
-                    onTap: widget.onOpenRowKey != null &&
-                            i < sec.rowKeys.length &&
-                            sec.rowKeys[i].isNotEmpty
-                        ? () => widget.onOpenRowKey!(context, sec.rowKeys[i])
-                        : i >= sec.rowLeads.length || sec.rowLeads[i].isEmpty
-                        ? null
-                        : () {
-                            final leads = sec.rowLeads[i];
-                            if (leads.length == 1) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      LeadDetailScreen(lead: leads.first),
-                                ),
-                              );
-                            } else {
-                              FilteredLeadsScreen.openList(
-                                context,
-                                title: sec.rows[i].first,
-                                subtitle: sec.title,
-                                leads: leads,
-                              );
-                            }
-                          },
+                    cells: [for (final c in cols) Text(cell(i, c))],
+                    onTap: tapFor(i),
                   ),
               ],
             ),
@@ -468,5 +538,80 @@ class _SectionViewState extends State<_SectionView> {
         ],
       ),
     );
+  }
+}
+
+/// Phones: one line per row — the first column as the title, the rest
+/// underneath ("Leads 7 · Acres 25.0"), instead of a card per row.
+class _CompactRows extends StatelessWidget {
+  final List<String> headers;
+  final List<List<String>> rows;
+  final List<VoidCallback?> onTap;
+
+  const _CompactRows({
+    required this.headers,
+    required this.rows,
+    required this.onTap,
+  });
+
+  static bool _isNumber(String v) =>
+      num.tryParse(v.replaceAll(RegExp(r'[,%₹\s]'), '')) != null;
+
+  @override
+  Widget build(BuildContext context) {
+    // "#123 · Owner" when the first column is an id.
+    final idFirst = headers.length > 1 && headers.first.contains('ID');
+    final from = idFirst ? 2 : 1;
+    return Column(children: [
+      for (var r = 0; r < rows.length; r++) ...[
+        if (r > 0) Divider(height: 1, color: context.fomraBorder),
+        InkWell(
+          onTap: onTap[r],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      idFirst
+                          ? '#${rows[r][0]} · ${rows[r][1]}'
+                          : rows[r].first,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: context.fomraTextPrimary,
+                      ),
+                    ),
+                    if (rows[r].length > from) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          for (var c = from; c < rows[r].length; c++)
+                            if (rows[r][c].trim().isNotEmpty &&
+                                rows[r][c] != '-')
+                              _isNumber(rows[r][c])
+                                  ? '${headers[c]} ${rows[r][c]}'
+                                  : rows[r][c],
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: context.fomraTextSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (onTap[r] != null)
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: context.fomraTextTertiary),
+            ]),
+          ),
+        ),
+      ],
+    ]);
   }
 }
