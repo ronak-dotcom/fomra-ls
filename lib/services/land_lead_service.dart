@@ -105,6 +105,7 @@ class LandLeadService {
         'contact_relation': lead.contactRelation,
         'broker_name': lead.brokerName,
         'broker_contact': lead.brokerContact,
+        if (lead.brokerChain != null) 'broker_chain': lead.brokerChain,
         'source_contact_name': lead.sourceContactName,
         'source_contact_number': lead.sourceContactNumber,
         'land_type': lead.landType.name,
@@ -739,6 +740,9 @@ class LandLeadService {
         'status': lead.status.name,
         'source_contact_name': lead.sourceContactName,
         'source_contact_number': lead.sourceContactNumber,
+        // Only once picked: an edit queued offline before this field
+        // existed carries null and must not wipe one picked since.
+        if (lead.brokerChain != null) 'broker_chain': lead.brokerChain,
         // Only once chosen: an edit queued offline before this field existed
         // carries '' and must not wipe a contact type set since.
         if (lead.contactType.isNotEmpty) ...{
@@ -1126,6 +1130,7 @@ class LandLeadService {
       additionalOwners: additionalOwners,
       brokerName: r['broker_name'] as String? ?? '',
       brokerContact: r['broker_contact'] as String? ?? '',
+      brokerChain: (r['broker_chain'] as num?)?.toInt(),
       sourceContactName: r['source_contact_name'] as String? ?? '',
       sourceContactNumber: r['source_contact_number'] as String? ?? '',
       landType: LandType.values.firstWhere(

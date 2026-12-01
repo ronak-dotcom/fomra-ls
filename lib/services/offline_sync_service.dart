@@ -428,6 +428,7 @@ class OfflineSyncService extends ChangeNotifier {
             lead.additionalOwners.map((o) => o.toJson()).toList(),
         'broker_name': lead.brokerName,
         'broker_contact': lead.brokerContact,
+        if (lead.brokerChain != null) 'broker_chain': lead.brokerChain,
         'additional_brokers':
             lead.additionalBrokers.map((o) => o.toJson()).toList(),
         'source_contact_name': lead.sourceContactName,
@@ -481,6 +482,7 @@ class OfflineSyncService extends ChangeNotifier {
           const [],
       brokerName: m['broker_name'] as String? ?? '',
       brokerContact: m['broker_contact'] as String? ?? '',
+      brokerChain: (m['broker_chain'] as num?)?.toInt(),
       additionalBrokers: (m['additional_brokers'] as List?)
               ?.whereType<Map>()
               .map((e) => OwnerContact.fromJson(Map<String, dynamic>.from(e)))

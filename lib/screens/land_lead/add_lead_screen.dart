@@ -157,6 +157,10 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
   String? _contactType;
   String? _contactRelation;
 
+  /// How close the broker is to the owner (BrokerChain); required for a new
+  /// Broker lead.
+  int? _brokerChain;
+
   static const _kMaxSurveyEntries = 6;
   final List<_SurveyEntry> _extraSurveys = [];
 
@@ -265,6 +269,15 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
 
   bool get _isEdit => widget.existingLead != null;
 
+  /// A new Broker lead must say whether the broker knows the owner directly.
+  bool get _brokerChainMissing =>
+      _isBrokerSource && !_isEdit && _brokerChain == null;
+
+  /// New leads skip Owner Details: the Land Owner meeting fills them in.
+  /// Edit Lead keeps the section so mistakes can be corrected.
+  List<String> get _progressLabels =>
+      _isEdit ? _kProgressLabels : _kProgressLabels.sublist(0, 4);
+
   void _onSettingsChanged() {
     if (!mounted) return;
     if (!_manualGpsAllowed && _locationMode == _LocationMode.manual) {
@@ -340,6 +353,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
     _extentUnit = parsedExtent.$2;
     _owners[0].nameCtrl.text = existing.ownerName;
     _owners[0].contactCtrl.text = existing.contactDetails;
+    _brokerChain = existing.brokerChain;
     if (LeadContactTypes.all.contains(existing.contactType)) {
       _contactType = existing.contactType;
     }
@@ -991,11 +1005,12 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
     switch (index) {
       case 0:
         if (_inputSource == null) return false;
-        if (_needsSourceContact) {
-          return _activeSourceNameCtrl.text.trim().isNotEmpty &&
-              _activeSourceNumberCtrl.text.trim().isNotEmpty;
+        if (_needsSourceContact &&
+            (_activeSourceNameCtrl.text.trim().isEmpty ||
+                _activeSourceNumberCtrl.text.trim().isEmpty)) {
+          return false;
         }
-        return true;
+        return !_brokerChainMissing;
       case 1:
         return _locationCtrl.text.trim().isNotEmpty &&
             _extentValueCtrl.text.trim().isNotEmpty &&
@@ -1119,7 +1134,12 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
       _scrollToSection(0);
       AppFeedback.error(
         context,
-        'Please fill in the $_sourceContactNameLabel and $_sourceContactNumberLabel before saving.',
+        _activeSourceNameCtrl.text.trim().isNotEmpty &&
+                _activeSourceNumberCtrl.text.trim().isNotEmpty &&
+                _brokerChainMissing
+            ? 'Pick whether the broker knows the owner directly, or how many '
+                'people are in between.'
+            : 'Please fill in the $_sourceContactNameLabel and $_sourceContactNumberLabel before saving.',
       );
       return;
     }
@@ -1241,6 +1261,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
           ? capWordsIfChanged(_brokerNameCtrl.text.trim(), existing?.brokerName)
           : '',
       brokerContact: _isBrokerSource ? _brokerContactCtrl.text.trim() : '',
+      brokerChain: _isBrokerSource ? _brokerChain : null,
       sourceContactName: (_needsSourceContact && !_isBrokerSource)
           ? capWordsIfChanged(_sourceContactNameCtrl.text.trim(),
               existing?.sourceContactName)
@@ -1354,9 +1375,9 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
   @override
   Widget build(BuildContext context) {
     final progressSteps = [
-      for (var i = 0; i < _kProgressLabels.length; i++)
+      for (var i = 0; i < _progressLabels.length; i++)
         AddLeadProgressStep(
-          label: _kProgressLabels[i],
+          label: _progressLabels[i],
           completed: _sectionCompleted(i),
           active: _activeSection == i,
         ),
@@ -1429,6 +1450,13 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                                 BrokerSourceFields(
                                   nameCtrl: _brokerNameCtrl,
                                   numberCtrl: _brokerContactCtrl,
+                                ),
+                                const SizedBox(height: AddLeadUi.fieldGap),
+                                _BrokerChainPicker(
+                                  value: _brokerChain,
+                                  required: !_isEdit,
+                                  onChanged: (v) =>
+                                      setState(() => _brokerChain = v),
                                 ),
                               ] else if (_needsSourceContact) ...[
                                 const SizedBox(height: AddLeadUi.fieldGap),
@@ -1798,6 +1826,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                         3,
                         _buildSitePhotosSection('4'),
                       ),
+                      if (_isEdit) ...[
                       const SizedBox(height: AddLeadUi.sectionGap),
                       _sectionAnchor(
                         4,
@@ -1829,6 +1858,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                           ),
                         ),
                       ),
+                      ],
                       const SizedBox(height: AddLeadUi.sectionGap),
                       const SizedBox(height: 8),
                     ],
@@ -2648,6 +2678,85 @@ class _OwnerFields extends StatelessWidget {
           fields,
         ],
       ),
+    );
+  }
+}
+
+/// "Does the broker know the owner?" — Direct, or how many people sit in
+/// between (1, 2, 3, 4+).
+class _BrokerChainPicker extends StatelessWidget {
+  final int? value;
+  final bool required;
+  final ValueChanged<int?> onChanged;
+
+  const _BrokerChainPicker({
+    required this.value,
+    required this.required,
+    required this.onChanged,
+  });
+
+  static String _chip(int v) => v == BrokerChain.direct
+      ? 'Direct'
+      : '${BrokerChain.short(v)} in between';
+
+  /// "Broker → Owner", "Broker → 2 people → Owner".
+  static String _path(int v) => switch (v) {
+        0 => 'Broker → Owner (knows the owner directly)',
+        1 => 'Broker → 1 person → Owner',
+        4 => 'Broker → 4 or more people → Owner',
+        _ => 'Broker → $v people → Owner',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(children: [
+            const TextSpan(text: 'Does the broker know the owner?'),
+            if (required)
+              const TextSpan(
+                  text: ' *', style: TextStyle(color: AppColors.error)),
+          ]),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: context.fomraTextPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in BrokerChain.values)
+              ChoiceChip(
+                key: ValueKey('broker-chain-$c'),
+                label: Text(_chip(c)),
+                selected: v == c,
+                selectedColor: (c == BrokerChain.direct
+                        ? AppColors.success
+                        : AppColors.warning)
+                    .withValues(alpha: 0.18),
+                onSelected: (on) => onChanged(on ? c : null),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          v == null
+              ? (required ? '* Required' : 'Not recorded yet')
+              : _path(v),
+          style: TextStyle(
+            fontSize: 12,
+            color: v == null && required
+                ? AppColors.error
+                : context.fomraTextSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

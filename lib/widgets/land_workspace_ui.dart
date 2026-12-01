@@ -224,6 +224,15 @@ class LandWorkspaceFilters {
   /// their stage now (dropped included) — judged on MeetingFlagsIndex.
   bool hadManagementMeeting;
 
+  /// Broker leads by how close the broker is to the owner (BrokerChain
+  /// values, OR); [notRecordedChain] for broker leads without one.
+  final Set<int> brokerChains;
+
+  static const notRecordedChain = -1;
+  static const brokerChainOptions = [...BrokerChain.values, notRecordedChain];
+  static String brokerChainLabel(int v) =>
+      v == notRecordedChain ? 'Not recorded' : BrokerChain.label(v);
+
   LandWorkspaceFilters({
     this.status,
     Set<LeadStatus>? statuses,
@@ -248,7 +257,9 @@ class LandWorkspaceFilters {
     this.reviewStatus,
     Set<String>? ownerTypes,
     this.hadManagementMeeting = false,
+    Set<int>? brokerChains,
   })  : landTypes = landTypes ?? {},
+        brokerChains = brokerChains ?? {},
         ownerTypes = ownerTypes ?? {},
         statuses = statuses ?? {},
         sources = sources ?? {},
@@ -305,6 +316,7 @@ class LandWorkspaceFilters {
         reviewStatus: reviewStatus,
         ownerTypes: {...ownerTypes},
         hadManagementMeeting: hadManagementMeeting,
+        brokerChains: {...brokerChains},
       );
 
   /// Overwrites every filter with [other]'s — one place to keep in sync when a
@@ -352,6 +364,9 @@ class LandWorkspaceFilters {
       ..clear()
       ..addAll(o.ownerTypes);
     hadManagementMeeting = o.hadManagementMeeting;
+    brokerChains
+      ..clear()
+      ..addAll(o.brokerChains);
   }
 
   void clear() {
@@ -378,6 +393,7 @@ class LandWorkspaceFilters {
     reviewStatus = null;
     ownerTypes.clear();
     hadManagementMeeting = false;
+    brokerChains.clear();
   }
 
   int get activeCount {
@@ -403,6 +419,7 @@ class LandWorkspaceFilters {
     if (reviewStatus != null) n++;
     n += ownerTypes.length;
     if (hadManagementMeeting) n++;
+    n += brokerChains.length;
     return n;
   }
 
@@ -426,6 +443,11 @@ class LandWorkspaceFilters {
     if (sources.isNotEmpty && !sources.contains(lead.inputSource)) return false;
     if (ownerTypes.isNotEmpty &&
         !ownerTypes.contains(lead.ownerOccupation.trim())) {
+      return false;
+    }
+    if (brokerChains.isNotEmpty &&
+        (lead.inputSource != InputSource.broker ||
+            !brokerChains.contains(lead.brokerChain ?? notRecordedChain))) {
       return false;
     }
     if (hadManagementMeeting &&
@@ -535,6 +557,15 @@ class LandWorkspaceFilters {
         label: 'Had a management meeting',
         onRemove: () {
           hadManagementMeeting = false;
+          notify();
+        },
+      ));
+    }
+    for (final c in [...brokerChains]) {
+      chips.add((
+        label: 'Broker: ${LandWorkspaceFilters.brokerChainLabel(c)}',
+        onRemove: () {
+          brokerChains.remove(c);
           notify();
         },
       ));
@@ -1102,6 +1133,20 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                             labelOf: OwnerProfile.typeLabel,
                             onChanged: (v) => setState(() {
                               _draft.ownerTypes
+                                ..clear()
+                                ..addAll(v);
+                            }),
+                          ),
+                          const Divider(height: 28),
+                          _sectionTitle('Broker to Owner'),
+                          const SizedBox(height: 8),
+                          MultiSelectField<int>(
+                            label: 'Does the broker know the owner?',
+                            options: LandWorkspaceFilters.brokerChainOptions,
+                            selected: _draft.brokerChains,
+                            labelOf: LandWorkspaceFilters.brokerChainLabel,
+                            onChanged: (v) => setState(() {
+                              _draft.brokerChains
                                 ..clear()
                                 ..addAll(v);
                             }),
