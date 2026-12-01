@@ -6,13 +6,16 @@ import 'package:fomra_ls/widgets/crore_lakh_field.dart';
 LandLead _lead(String id,
         {String village = 'Mappedu',
         String survey = '',
+        String sub = '',
+        List<SurveyEntry> more = const [],
         String location = 'Thandalam Road',
         String owner = '',
         String phone = ''}) =>
     LandLead(
       leadId: id, inputSource: InputSource.broker, location: location,
       gpsCoordinates: '', village: village, taluk: '', district: 'D',
-      pincode: '', surveyNumber: survey, landExtent: '', ownerName: owner,
+      pincode: '', surveyNumber: survey, subDivision: sub,
+      additionalSurveyNumbers: more, landExtent: '', ownerName: owner,
       contactDetails: phone, landType: LandType.other, roadWidth: '',
       accessDetails: '', notes: '', addedOn: DateTime(2026, 11, 1),
       createdByName: 'Saurabh',
@@ -45,34 +48,72 @@ void main() {
     });
   });
 
-  group('Duplicate check', () {
+  group('Duplicate check: same village + survey no. + sub-division', () {
     test('same road / location alone is not a duplicate (Lead 133 vs 118)',
         () {
       final hits = ManagementIntelligence.findLiveDuplicates(
-          _lead('new', survey: '1254'), [_lead('118')]);
+          _lead('new', survey: '1254', sub: '2A'), [_lead('118')]);
       expect(hits, isEmpty);
     });
 
-    test('same survey no. in the same village is', () {
+    test('same survey no. and sub-division in the same village is', () {
       final hits = ManagementIntelligence.findLiveDuplicates(
-          _lead('new', survey: '1254'), [_lead('87', survey: '1254')]);
+          _lead('new', survey: '1254', sub: '2 a'),
+          [_lead('87', survey: '1254', sub: '2A')]);
       expect(hits.single.matchedFields.single,
-          'Same survey no. 1254 in Mappedu');
+          'Same survey no. 1254/2 a in Mappedu');
     });
 
-    test('same survey no. in another village is not', () {
+    test('a different sub-division is not', () {
       final hits = ManagementIntelligence.findLiveDuplicates(
-          _lead('new', survey: '12'),
-          [_lead('9', survey: '12', village: 'Nemili')]);
+          _lead('new', survey: '1254', sub: '2A'),
+          [_lead('87', survey: '1254', sub: '2B')]);
       expect(hits, isEmpty);
     });
 
-    test('same owner mobile anywhere is', () {
+    test('no sub-division never matches, even with the same survey no.', () {
+      expect(
+          ManagementIntelligence.findLiveDuplicates(
+              _lead('new', survey: '1254'), [_lead('87', survey: '1254')]),
+          isEmpty);
+      expect(
+          ManagementIntelligence.findLiveDuplicates(
+              _lead('new', survey: '1254'),
+              [_lead('87', survey: '1254', sub: '2A')]),
+          isEmpty);
+    });
+
+    test('same survey no. and sub-division in another village is not', () {
       final hits = ManagementIntelligence.findLiveDuplicates(
-          _lead('new', phone: '9841309113'),
-          [_lead('9', village: 'Nemili', phone: '9841309113')]);
-      expect(hits.single.matchedFields.single,
-          'Same owner mobile 9841309113');
+          _lead('new', survey: '12', sub: '1'),
+          [_lead('9', survey: '12', sub: '1', village: 'Nemili')]);
+      expect(hits, isEmpty);
+    });
+
+    test('an extra survey entry on either lead counts', () {
+      final hits = ManagementIntelligence.findLiveDuplicates(
+          _lead('new', survey: '40', sub: '1',
+              more: const [SurveyEntry(surveyNumber: '41', subDivision: '3')]),
+          [_lead('9', survey: '41', sub: '3')]);
+      expect(hits.single.lead.leadId, '9');
+    });
+
+    test('same owner mobile or owner name is no longer a duplicate', () {
+      final hits = ManagementIntelligence.findLiveDuplicates(
+          _lead('new', phone: '9841309113', owner: 'Ravi'),
+          [_lead('9', phone: '9841309113', owner: 'Ravi')]);
+      expect(hits, isEmpty);
+    });
+
+    test('dashboard groups follow the same rule', () {
+      final snap = ManagementIntelligence.build(leads: [
+        _lead('1', survey: '7', sub: '2', phone: '9841309113'),
+        _lead('2', survey: '7', sub: '2'),
+        _lead('3', phone: '9841309113'),
+        _lead('4', survey: '7'),
+      ]);
+      expect(snap.duplicates.single.leads.map((l) => l.leadId).toSet(),
+          {'1', '2'});
     });
   });
 }

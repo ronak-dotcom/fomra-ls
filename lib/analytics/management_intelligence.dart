@@ -3,6 +3,7 @@ import '../models/land_lead_site_visit.dart';
 import '../models/land_lead_meeting.dart';
 import '../services/management_bi_activity_service.dart';
 import 'ai_lead_score.dart';
+import '../utils/same_land.dart';
 import 'management_bi_metrics.dart';
 
 // ── Reminder / escalation types ─────────────────────────────────────────────
@@ -200,12 +201,12 @@ class ManagementIntelligenceSnapshot {
 /// Read-only intelligence layer. Never mutates leads.
 class ManagementIntelligence {
   /// Live, entry-time duplicate check for one candidate lead against the
-  /// already-loaded roster — same normalized owner/phone/survey/village+
-  /// owner/location matching as the retrospective dashboard duplicate
-  /// scan (_duplicates below), just evaluated for a single new-or-edited
-  /// record instead of grouping the whole list. Intended to be called from
-  /// the Add/Edit Lead form before save so a likely duplicate is caught
-  /// while the executive is still typing, not days later on a dashboard.
+  /// already-loaded roster, called from the Add/Edit Lead form before save.
+  ///
+  /// A duplicate is only the same land: the same village, survey number
+  /// and sub-division (any of either lead's survey entries). A survey
+  /// number without a sub-division never matches, and owner name / mobile
+  /// / location are not checked.
   ///
   /// [excludeLeadId] should be the lead's own id when editing, so a lead
   /// never flags itself as its own duplicate.
@@ -215,37 +216,17 @@ class ManagementIntelligence {
     List<LandLead> existingLeads, {
     String? excludeLeadId,
   }) {
-    // Only strong signals: a road / area name is shared by many lands (the
-    // map fills Location in automatically), so it is not a duplicate on its
-    // own. Each match reads as a sentence so the user sees why.
-    final owner = _normText(candidate.ownerName);
-    final phone = _normPhone(candidate.contactDetails);
-    final survey = _normText(candidate.surveyNumber);
-    final village = _normText(candidate.village);
-
+    final mine = sameLandKeys(candidate);
     final out = <({LandLead lead, List<String> matchedFields})>[];
+    if (mine.isEmpty) return out;
     for (final other in existingLeads) {
       if (other.leadId == excludeLeadId) continue;
-      final matched = <String>[];
-      final sameVillage =
-          village.length >= 3 && _normText(other.village) == village;
-
-      if (survey.isNotEmpty &&
-          sameVillage &&
-          _normText(other.surveyNumber) == survey) {
-        matched.add('Same survey no. ${candidate.surveyNumber.trim()} in '
-            '${candidate.village.trim()}');
-      }
-      if (phone.length >= 10 && _normPhone(other.contactDetails) == phone) {
-        matched.add('Same owner mobile ${candidate.contactDetails.trim()}');
-      }
-      if (owner.length >= 3 &&
-          sameVillage &&
-          _normText(other.ownerName) == owner) {
-        matched.add('Same owner name (${candidate.ownerName.trim()}) in '
-            '${candidate.village.trim()}');
-      }
-
+      final theirs = sameLandKeys(other);
+      final matched = [
+        for (final e in mine.entries)
+          if (theirs.containsKey(e.key))
+            'Same survey no. ${e.value} in ${candidate.village.trim()}',
+      ];
       if (matched.isNotEmpty) out.add((lead: other, matchedFields: matched));
     }
     return out;
@@ -444,39 +425,17 @@ class ManagementIntelligence {
     return out;
   }
 
-  static String _normPhone(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.length >= 10) return digits.substring(digits.length - 10);
-    return digits;
-  }
-
-  static String _normText(String raw) =>
-      raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-
+  /// Leads on the same land: same village, survey number and
+  /// sub-division (see [sameLandKeys]).
   static List<IntelDuplicateGroup> _duplicates(List<LandLead> leads) {
     final groups = <String, List<LandLead>>{};
     final fields = <String, Set<String>>{};
 
-    void add(String key, String field, LandLead lead) {
-      if (key.isEmpty) return;
-      (groups[key] ??= []).add(lead);
-      (fields[key] ??= {}).add(field);
-    }
-
     for (final lead in leads) {
-      final owner = _normText(lead.ownerName);
-      final phone = _normPhone(lead.contactDetails);
-      final survey = _normText(lead.surveyNumber);
-      final village = _normText(lead.village);
-      final location = _normText(lead.location);
-
-      if (owner.length >= 3) add('owner:$owner', 'Owner Name', lead);
-      if (phone.length >= 10) add('phone:$phone', 'Mobile Number', lead);
-      if (survey.length >= 2) add('survey:$survey', 'Survey Number', lead);
-      if (village.length >= 3 && owner.length >= 3) {
-        add('village_owner:$village|$owner', 'Village + Owner', lead);
+      for (final key in sameLandKeys(lead).keys) {
+        (groups[key] ??= []).add(lead);
+        (fields[key] ??= {}).add('Village + Survey No. + Sub-division');
       }
-      if (location.length >= 5) add('loc:$location', 'Location', lead);
     }
 
     final out = <IntelDuplicateGroup>[];
