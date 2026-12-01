@@ -1816,6 +1816,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                           compact: true,
                           child: TermsDealSelector(
                             value: _termsType,
+                            perSqft: _extentUnit == MeasurementUnit.sqft,
                             onChanged: (v) =>
                                 setState(() => _termsType = v),
                           ),
