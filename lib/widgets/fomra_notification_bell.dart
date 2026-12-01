@@ -9,7 +9,9 @@ import '../screens/land_lead/rename_approval_dialog.dart';
 import '../screens/settings/monthly_target_approvals_page.dart';
 import '../services/app_store.dart';
 import '../services/auth_service.dart';
+import '../screens/land_lead/property_review_dialog.dart';
 import '../services/land_lead_site_visit_service.dart';
+import '../services/lead_drop_approval_service.dart';
 import '../services/notification_hub.dart';
 import '../services/push_service.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +26,45 @@ bool _isMonthlyTargetNotification(AppNotification n) =>
 /// logic lives, so the bell dropdown and the toast that pops up for a new
 /// notification both navigate identically instead of the toast only ever
 /// disappearing on its own with no way to act on it.
+/// Opens what an approval notification is about, so each kind goes to the
+/// right place: a drop request to the Approvals on Home, a property review
+/// to its review window, a management site visit to its review (only when
+/// the reference really is a visit). Returns false for anything else, which
+/// then opens its lead.
+Future<bool> openApprovalNotification(
+    BuildContext context, AppNotification n) async {
+  if (n.type != NotificationType.siteVisit &&
+      n.type != NotificationType.pendingApproval) {
+    return false;
+  }
+  if (LeadDropApprovalService.isDropRequest(n)) {
+    // Drop requests are approved under Approvals on Home.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.of(context).pushNamedAndRemoveUntil('/home', (_) => false);
+    messenger?.showSnackBar(const SnackBar(
+      content: Text('Approve or reject the drop request under Approvals.'),
+    ));
+    return true;
+  }
+  final leadId = n.leadId?.trim() ?? '';
+  if (n.title.trim().startsWith('Property review') && leadId.isNotEmpty) {
+    await showPropertyReviewDialog(context, leadId);
+    return true;
+  }
+  if (!AuthService.instance.isManagement) return false;
+  final visitId = await LandLeadSiteVisitService.visitIdFor(
+    referenceId: n.referenceId,
+    leadId: n.leadId,
+  );
+  if (visitId == null || !context.mounted) return false;
+  await showManagementVisitReviewDialog(
+    context,
+    visitId: visitId,
+    leadId: n.leadId,
+  );
+  return true;
+}
+
 Future<void> openNotificationTarget(BuildContext context, AppNotification n) async {
   NotificationHub.instance.markRead(n.id);
   final isManagement = AuthService.instance.isManagement;
@@ -46,27 +87,10 @@ Future<void> openNotificationTarget(BuildContext context, AppNotification n) asy
     await showRenameApprovalDialog(context, leadId: n.leadId!);
     return;
   }
-  if ((n.type == NotificationType.siteVisit ||
-          n.type == NotificationType.pendingApproval) &&
-      isManagement) {
-    var visitId = n.referenceId;
-    if (visitId == null && n.leadId != null) {
-      visitId = await LandLeadSiteVisitService.findPendingManagementVisitId(
-        n.leadId!,
-      );
-    }
-    if (!context.mounted) return;
-    if (visitId != null) {
-      await showManagementVisitReviewDialog(
-        context,
-        visitId: visitId,
-        leadId: n.leadId,
-      );
-      return;
-    }
-  }
+  if (await openApprovalNotification(context, n)) return;
   if (n.type != NotificationType.lead &&
       n.type != NotificationType.siteVisit &&
+      n.type != NotificationType.pendingApproval &&
       n.type != NotificationType.reminder) {
     return;
   }

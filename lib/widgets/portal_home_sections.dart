@@ -147,6 +147,10 @@ class PortalWelcomeHeader extends StatelessWidget {
   /// Optional shortcut buttons under the tiles.
   final List<PortalHeroAction> actions;
 
+  /// Reloads the dashboard's data in place (the round arrow, top right).
+  final Future<void> Function()? onRefresh;
+  final bool refreshing;
+
   const PortalWelcomeHeader({
     super.key,
     required this.greeting,
@@ -163,6 +167,8 @@ class PortalWelcomeHeader extends StatelessWidget {
     this.fourthIcon,
     this.onFourthTap,
     this.actions = const [],
+    this.onRefresh,
+    this.refreshing = false,
   });
 
   @override
@@ -204,15 +210,39 @@ class PortalWelcomeHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  dateLabel.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.6,
-                    color: AppColors.goldLight,
+                Row(children: [
+                  Expanded(
+                    child: Text(
+                      dateLabel.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: AppColors.goldLight,
+                      ),
+                    ),
                   ),
-                ),
+                  if (onRefresh != null)
+                    refreshing
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.goldLight,
+                              ),
+                            ),
+                          )
+                        : IconButton(
+                            key: const ValueKey('home-refresh'),
+                            tooltip: 'Refresh',
+                            onPressed: onRefresh,
+                            icon: const Icon(Icons.refresh_rounded,
+                                color: AppColors.goldLight),
+                          ),
+                ]),
                 const SizedBox(height: 8),
                 AnimatedSwitcher(
                   duration: AppMotion.slow,

@@ -37,6 +37,27 @@ class LandLeadSiteVisitService {
         .toList();
   }
 
+  static final _uuid = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false);
+
+  /// The management site visit a notification is about, or null when it is
+  /// about something else (a drop request carries the lead number, a
+  /// property review its review id): only a reference that is a real visit
+  /// counts. With no reference, the lead's pending visit request is used.
+  static Future<String?> visitIdFor({
+    String? referenceId,
+    String? leadId,
+  }) async {
+    final ref = referenceId?.trim() ?? '';
+    if (ref.isNotEmpty) {
+      if (!_uuid.hasMatch(ref)) return null;
+      return (await getById(ref))?.id;
+    }
+    final lead = leadId?.trim() ?? '';
+    return lead.isEmpty ? null : findPendingManagementVisitId(lead);
+  }
+
   static Future<LandLeadSiteVisit?> getById(String id) async {
     final row = await _db
         .from('land_lead_site_visits')
