@@ -262,7 +262,7 @@ class _ManagementVisitsScreenState extends State<ManagementVisitsScreen> {
           AppCard(
             interactive: false,
             child: Row(children: [
-              const Icon(Icons.playlist_add_check_rounded,
+              Icon(Icons.playlist_add_check_rounded,
                   color: AppColors.primary),
               const SizedBox(width: 10),
               Expanded(
@@ -290,7 +290,7 @@ class _ManagementVisitsScreenState extends State<ManagementVisitsScreen> {
               'Not yet visited by management · ${due.length}',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -374,7 +374,7 @@ class _ManagementVisitsScreenState extends State<ManagementVisitsScreen> {
               'Management visits',
               style: TextStyle(
                 fontSize: FomraLayout.responsiveClamp(context, min: 20, max: 22),
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -444,7 +444,7 @@ class _ShortlistCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.event_available_outlined,
+          Icon(Icons.event_available_outlined,
               size: 20, color: AppColors.primary),
           const SizedBox(width: 8),
           Expanded(
@@ -452,7 +452,7 @@ class _ShortlistCard extends StatelessWidget {
               'Next management visit · ${MgmtVisitService.dateLabel(plan.visitDate)}',
               style: TextStyle(
                 fontSize: 15.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -461,12 +461,12 @@ class _ShortlistCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: statusColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Text(plan.status.label,
                 style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: statusColor)),
           ),
         ]),
@@ -485,9 +485,9 @@ class _ShortlistCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Visited ${plan.visited} · Skipped ${plan.skipped} · Left ${plan.left}',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary),
           ),
         ],
@@ -614,7 +614,7 @@ class _StopRow extends StatelessWidget {
                   : Text('$number',
                       style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: color)),
         ),
         const SizedBox(width: 10),
@@ -626,7 +626,7 @@ class _StopRow extends StatelessWidget {
                 '#${s.leadId} · ${s.leadLabel}',
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.fomraTextPrimary,
                   decoration: s.isSkipped ? TextDecoration.lineThrough : null,
                 ),
@@ -789,7 +789,7 @@ class _DueList extends StatelessWidget {
             '${g.key} · ${g.value.length}',
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextSecondary,
             ),
           ),
@@ -850,7 +850,7 @@ class _DueRow extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 13.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: context.fomraTextPrimary,
         ),
       ),
@@ -909,7 +909,7 @@ class _DueMapState extends State<_DueMap> {
     };
     final sel = widget.selected;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: Stack(children: [
         FlutterMap(
           options: MapOptions(
@@ -967,7 +967,7 @@ class _DueMapState extends State<_DueMap> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: context.fomraSurface.withValues(alpha: 0.95),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _legend(context, const Color(0xFF0EA5E9), 'Not yet visited'),
@@ -990,7 +990,7 @@ class _DueMapState extends State<_DueMap> {
                       children: [
                         Text('#${sel.leadId} · ${sel.displayName}',
                             style: TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: context.fomraTextPrimary)),
                         Text(
                           [
@@ -1052,7 +1052,7 @@ class _Pin extends StatelessWidget {
         child: Text(label,
             maxLines: 1,
             style: TextStyle(
-                color: color, fontSize: 9.5, fontWeight: FontWeight.w800)),
+                color: color, fontSize: 9.5, fontWeight: FontWeight.w700)),
       ),
       Icon(Icons.location_on, color: color, size: big ? 32 : 26),
     ]);

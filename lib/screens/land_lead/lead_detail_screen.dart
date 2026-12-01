@@ -1297,7 +1297,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
 
   /// Tappable "View more details" bar (mobile) that expands the reference cards.
   Widget _viewMoreDetailsHeader() {
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(8);
     return Material(
       color: context.fomraSurface,
       borderRadius: radius,
@@ -1312,14 +1312,14 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
           ),
           child: Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
+              Icon(Icons.info_outline_rounded,
                   size: 18, color: AppColors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   _showMoreDetails ? 'Hide details' : 'View more details',
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14,
                     color: context.fomraTextPrimary,
                   ),
@@ -1711,19 +1711,19 @@ class _PendingSiteVisitBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.warning.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: onReview,
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.apartment_outlined,
+              Icon(Icons.apartment_outlined,
                   size: 18, color: AppColors.warning),
               const SizedBox(width: 10),
               Expanded(
@@ -1731,12 +1731,12 @@ class _PendingSiteVisitBanner extends StatelessWidget {
                   'Management site visit awaiting your review',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
+              Icon(Icons.chevron_right_rounded,
                   size: 18, color: AppColors.warning),
             ],
           ),
@@ -1799,7 +1799,7 @@ class _PendingChangesBannerState extends State<_PendingChangesBanner> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -1807,7 +1807,7 @@ class _PendingChangesBannerState extends State<_PendingChangesBanner> {
         children: [
           Row(
             children: [
-              const Icon(Icons.fact_check_outlined,
+              Icon(Icons.fact_check_outlined,
                   size: 18, color: AppColors.warning),
               const SizedBox(width: 8),
               Expanded(
@@ -1817,7 +1817,7 @@ class _PendingChangesBannerState extends State<_PendingChangesBanner> {
                       : '${r.changes.length} info changes pending approval',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -1835,7 +1835,7 @@ class _PendingChangesBannerState extends State<_PendingChangesBanner> {
                   children: [
                     TextSpan(
                         text: '${c.label}: ',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     TextSpan(
                         text: c.oldValue.isEmpty
                             ? '(blank)'
@@ -1845,12 +1845,12 @@ class _PendingChangesBannerState extends State<_PendingChangesBanner> {
                     const TextSpan(text: '  →  '),
                     TextSpan(
                         text: _changeDisplay(c.field, c.newValue),
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (c.field == 'gps_coordinates')
                       TextSpan(
                         text: _gpsMovedLabel(c.oldValue, c.newValue),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
                             color: AppColors.warning),
                       ),
                   ],
@@ -1949,7 +1949,7 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -1957,7 +1957,7 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_note_rounded,
+              Icon(Icons.edit_note_rounded,
                   size: 18, color: AppColors.warning),
               const SizedBox(width: 8),
               Expanded(
@@ -1965,7 +1965,7 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
                   'Rename request pending approval',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -1984,7 +1984,7 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
                 const TextSpan(text: '  →  '),
                 TextSpan(
                     text: r.requestedName,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -2075,7 +2075,7 @@ class _LeadSummaryCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
@@ -2093,7 +2093,7 @@ class _LeadSummaryCard extends StatelessWidget {
                   initial,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: lead.status.color,
                   ),
                 ),
@@ -2109,7 +2109,7 @@ class _LeadSummaryCard extends StatelessWidget {
                           '#${lead.leadId}',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.3,
                             color: context.fomraTextSecondary,
                           ),
@@ -2129,7 +2129,7 @@ class _LeadSummaryCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: context.fomraTextPrimary,
                             ),
                           ),
@@ -2138,7 +2138,7 @@ class _LeadSummaryCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           InkWell(
                             onTap: onRename,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(8),
                             child: Padding(
                               padding: const EdgeInsets.all(3),
                               child: Icon(Icons.edit_outlined,
@@ -2194,7 +2194,7 @@ class _LeadSummaryCard extends StatelessWidget {
               const SizedBox(width: 8),
               InkWell(
                 onTap: onViewTasks,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 child: _LeadTaskCountBadge(count: taskCount),
               ),
             ],
@@ -2278,7 +2278,7 @@ class _StageBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: status.color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         status.label,
@@ -2286,7 +2286,7 @@ class _StageBadge extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10.5,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: status.color,
         ),
       ),
@@ -2306,7 +2306,7 @@ class _MetricPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Row(
@@ -2316,7 +2316,7 @@ class _MetricPill extends StatelessWidget {
             label.toUpperCase(),
             style: TextStyle(
               fontSize: 9.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
               color: context.fomraTextSecondary,
             ),
@@ -2330,7 +2330,7 @@ class _MetricPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -2352,7 +2352,7 @@ class _LeadTaskCountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.16)),
       ),
       child: Column(
@@ -2360,9 +2360,9 @@ class _LeadTaskCountBadge extends StatelessWidget {
         children: [
           Text(
             '$count',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: AppColors.primary,
               height: 1,
             ),
@@ -2460,7 +2460,7 @@ class _WorkspacePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         decoration: BoxDecoration(
           color: context.fomraSurface,
@@ -2478,7 +2478,7 @@ class _WorkspacePanel extends StatelessWidget {
                 'QUICK ACTIONS',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
                   color: context.fomraTextSecondary,
                 ),
@@ -2494,7 +2494,7 @@ class _WorkspacePanel extends StatelessWidget {
                 'ACTIVITY',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
                   color: context.fomraTextSecondary,
                 ),
@@ -2513,7 +2513,7 @@ class _WorkspacePanel extends StatelessWidget {
                   reopenNote!,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFFB45309),
                   ),
                 ),
@@ -2565,7 +2565,7 @@ class _WorkspacePanel extends StatelessWidget {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: context.fomraSurfaceVar.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.fomraBorder),
                 ),
                 child: TabBar(
@@ -2577,7 +2577,7 @@ class _WorkspacePanel extends StatelessWidget {
                   unselectedLabelColor: context.fomraTextSecondary,
                   indicator: BoxDecoration(
                     color: AppColors.purple,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
                   overlayColor:
@@ -2586,7 +2586,7 @@ class _WorkspacePanel extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                   labelStyle: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                   unselectedLabelStyle: const TextStyle(
                     fontSize: 12,
@@ -2676,15 +2676,15 @@ class _ActionToolbar extends StatelessWidget {
       return DecoratedBox(
         decoration: BoxDecoration(
           color: action.$3.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           child: InkWell(
             onTap: () =>
                 action.$2 == 'Follow-up' ? onFollowUp() : onAction(action.$2),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Row(
@@ -2797,7 +2797,7 @@ class _PhoneActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
         child: Column(
@@ -2808,7 +2808,7 @@ class _PhoneActionButton extends StatelessWidget {
               height: 46,
               decoration: BoxDecoration(
                 color: AppColors.purple.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(icon, size: 22, color: AppColors.purple),
             ),
@@ -2821,7 +2821,7 @@ class _PhoneActionButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.2,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -2858,7 +2858,7 @@ Future<String?> _showMoreActionsSheet(
                   title.toUpperCase(),
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
                     color: ctx.fomraTextSecondary,
                   ),
@@ -2907,7 +2907,7 @@ class _LeadActionDialog extends StatelessWidget {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
@@ -2923,7 +2923,7 @@ class _LeadActionDialog extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Icon(icon, color: AppColors.purple, size: 20),
@@ -2937,7 +2937,7 @@ class _LeadActionDialog extends StatelessWidget {
                           actionLabel,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -2963,7 +2963,7 @@ class _LeadActionDialog extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: context.fomraSurfaceVar.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.fomraBorder),
                 ),
                 child: Text(
@@ -3030,10 +3030,10 @@ class _ActivitySummaryRow extends StatelessWidget {
       final accent = cells[i].color;
       return Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: () => onStatCardTap(cells[i].kind),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           mouseCursor: SystemMouseCursors.click,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
@@ -3044,7 +3044,7 @@ class _ActivitySummaryRow extends StatelessWidget {
               color: selected
                   ? accent.withValues(alpha: 0.14)
                   : context.fomraSurfaceVar.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: selected
                     ? accent.withValues(alpha: 0.55)
@@ -3065,7 +3065,7 @@ class _ActivitySummaryRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 17,
                         height: 1,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: i == 0
                             ? AppColors.purple
                             : context.fomraTextPrimary,
@@ -3082,7 +3082,7 @@ class _ActivitySummaryRow extends StatelessWidget {
                     fontSize: 10,
                     height: 1.15,
                     fontWeight:
-                        selected ? FontWeight.w800 : FontWeight.w600,
+                        selected ? FontWeight.w700 : FontWeight.w600,
                     color: selected ? accent : context.fomraTextSecondary,
                   ),
                 ),
@@ -3389,7 +3389,7 @@ class _ActivityTimeline extends StatelessWidget {
           'Activity timeline',
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: context.fomraTextPrimary,
           ),
         ),
@@ -3426,7 +3426,7 @@ class _ActivityTimeline extends StatelessWidget {
                         Text(e.title,
                             style: TextStyle(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: context.fomraTextPrimary)),
                         const SizedBox(height: 2),
                         _TimelineDetails(text: e.subtitle),
@@ -3471,7 +3471,7 @@ class _ActivityTimeline extends StatelessWidget {
                         Text(e.title,
                             style: TextStyle(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: context.fomraTextPrimary)),
                         const SizedBox(height: 2),
                         _TimelineDetails(text: e.subtitle),
@@ -3587,7 +3587,7 @@ class _TimelineDetails extends StatelessWidget {
                         line,
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: c,
                         ),
                       ),
@@ -3599,15 +3599,15 @@ class _TimelineDetails extends StatelessWidget {
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.person_rounded,
+                    Icon(Icons.person_rounded,
                         size: 13, color: AppColors.primary),
                     const SizedBox(width: 3),
                     Flexible(
                       child: Text(
                         line,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),
@@ -3621,7 +3621,7 @@ class _TimelineDetails extends StatelessWidget {
                   line,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: status,
                   ),
                 );
@@ -3811,7 +3811,7 @@ class _ActivityFilterBar extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: isSelected ? Colors.white : context.fomraTextSecondary,
             ),
           ),
@@ -3855,7 +3855,7 @@ class _ActivityFilterBar extends StatelessWidget {
             child: Row(
               children: [
                 if (isSelected && siteVisitScope == s)
-                  const Icon(Icons.check_rounded,
+                  Icon(Icons.check_rounded,
                       size: 16, color: AppColors.purple)
                 else
                   const SizedBox(width: 16),
@@ -4195,7 +4195,7 @@ class _LeadInfoCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
@@ -4212,7 +4212,7 @@ class _LeadInfoCard extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -4267,7 +4267,7 @@ class _LeadDetailRow extends StatelessWidget {
       field.label.toUpperCase(),
       style: TextStyle(
         fontSize: 9.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
         color: context.fomraTextSecondary,
       ),
@@ -4301,7 +4301,7 @@ class _LeadDetailRow extends StatelessWidget {
     if (field.onTap == null) return content;
     return InkWell(
       onTap: field.onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
         child: content,
@@ -4325,7 +4325,7 @@ class _LeadDetailRow extends StatelessWidget {
               field.value,
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
@@ -4334,10 +4334,10 @@ class _LeadDetailRow extends StatelessWidget {
       case _FieldStyle.accent:
         return Text(
           field.value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             height: 1.2,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: AppColors.purple,
           ),
         );
@@ -4441,10 +4441,10 @@ class _SitePhotoThumbnail extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: context.fomraBorder),
                     boxShadow: context.fomraCardShadow,
                   ),
@@ -4469,10 +4469,10 @@ class _SitePhotoThumbnail extends StatelessWidget {
             bottom: 4,
             child: Material(
               color: Colors.black54,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(6),
               child: InkWell(
                 onTap: onDownload,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 child: const Padding(
                   padding: EdgeInsets.all(5),
                   child: Icon(
@@ -4511,7 +4511,7 @@ Future<void> _showSitePhotoLightbox(BuildContext context, String url) {
     builder: (ctx) => Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -4544,10 +4544,10 @@ Future<void> _showSitePhotoLightbox(BuildContext context, String url) {
                 children: [
                   Material(
                     color: Colors.black54,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                     child: InkWell(
                       onTap: () => _downloadSitePhoto(ctx, url),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6),
                       child: const Padding(
                         padding: EdgeInsets.all(6),
                         child: Icon(
@@ -4561,10 +4561,10 @@ Future<void> _showSitePhotoLightbox(BuildContext context, String url) {
                   const SizedBox(width: 6),
                   Material(
                     color: Colors.black54,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                     child: InkWell(
                       onTap: () => Navigator.pop(ctx),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6),
                       child: const Padding(
                         padding: EdgeInsets.all(6),
                         child: Icon(
@@ -4605,7 +4605,7 @@ class _StageStatusField extends StatelessWidget {
           'STAGE & STATUS',
           style: TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: 0.4,
             color: context.fomraTextSecondary,
           ),
@@ -4619,7 +4619,7 @@ class _StageStatusField extends StatelessWidget {
               border: Border.all(
                 color: status.color.withValues(alpha: 0.45),
               ),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               color: status.color.withValues(alpha: 0.06),
             ),
             child: Row(
@@ -4631,7 +4631,7 @@ class _StageStatusField extends StatelessWidget {
                     status.label,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: status.color,
                     ),
                   ),
@@ -4650,7 +4650,7 @@ class _StageStatusField extends StatelessWidget {
               ),
               shape: WidgetStatePropertyAll(
                 RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   side: BorderSide(color: context.fomraBorder),
                 ),
               ),
@@ -4660,7 +4660,7 @@ class _StageStatusField extends StatelessWidget {
                 onTap: () => controller.isOpen
                     ? controller.close()
                     : controller.open(),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: Container(
                   width: double.infinity,
                   padding:
@@ -4669,7 +4669,7 @@ class _StageStatusField extends StatelessWidget {
                     border: Border.all(
                       color: status.color.withValues(alpha: 0.45),
                     ),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     color: status.color.withValues(alpha: 0.06),
                   ),
                   child: Row(
@@ -4681,7 +4681,7 @@ class _StageStatusField extends StatelessWidget {
                           status.label,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: status.color,
                           ),
                         ),

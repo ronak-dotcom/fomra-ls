@@ -21,7 +21,7 @@ class LogDialogTabBar extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Row(
@@ -64,12 +64,12 @@ class _TabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? context.fomraSurface : Colors.transparent,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(6),
       elevation: selected ? 1 : 0,
       shadowColor: Colors.black.withValues(alpha: 0.08),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(6),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
@@ -79,7 +79,7 @@ class _TabButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: selected
                       ? AppColors.purple
                       : context.fomraTextSecondary,
@@ -100,7 +100,7 @@ class _TabButton extends StatelessWidget {
                     '$count',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: selected
                           ? AppColors.purple
                           : context.fomraTextSecondary,

@@ -202,7 +202,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       'Notification Center',
                       style: TextStyle(
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -302,7 +302,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                     n.type.label,
                                     style: TextStyle(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                       color: accent,
                                     ),
                                   ),
@@ -312,7 +312,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                   Container(
                                     width: 8,
                                     height: 8,
-                                    decoration: const BoxDecoration(
+                                    decoration: BoxDecoration(
                                       color: AppColors.primary,
                                       shape: BoxShape.circle,
                                     ),
@@ -325,7 +325,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight:
-                                    n.isRead ? FontWeight.w500 : FontWeight.w700,
+                                    n.isRead ? FontWeight.w500 : FontWeight.w600,
                                 color: context.fomraTextPrimary,
                               ),
                             ),

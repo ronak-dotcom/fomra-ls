@@ -133,18 +133,18 @@ class _CircleActionButton extends StatelessWidget {
 /// Same contact actions, sized for dense rows (lists, table cells).
 class ContactCallWhatsAppCompact extends StatelessWidget {
   final String contact;
-  final Color accent;
+  final Color? accent;
 
   const ContactCallWhatsAppCompact({
     super.key,
     required this.contact,
-    this.accent = AppColors.primary,
+    this.accent,
   });
 
   @override
   Widget build(BuildContext context) => ContactCallWhatsApp(
         contact: contact,
-        accent: accent,
+        accent: accent ?? AppColors.primary,
         size: 30,
         iconSize: 15,
       );

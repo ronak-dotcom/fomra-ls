@@ -910,7 +910,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: context.fomraSurfaceVar,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: context.fomraBorder.withValues(alpha: 0.85),
             ),
@@ -1367,10 +1367,10 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(label,
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)),
     );
 
     Widget metaChip(IconData icon, String label) => Container(
@@ -1409,7 +1409,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
             showCheckmark: selected,
             labelStyle: TextStyle(
               color: selected ? mbColor : context.fomraTextPrimary,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
             side: BorderSide(
               color: selected
@@ -1451,7 +1451,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: context.fomraSurfaceVar,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: context.fomraBorder),
               ),
               child: DropdownButtonHideUnderline(
@@ -1544,7 +1544,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               color: context.isDarkMode
                   ? AppColors.warning.withValues(alpha: 0.14)
                   : const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: context.isDarkMode
                     ? AppColors.warning.withValues(alpha: 0.4)
@@ -1570,7 +1570,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFFCA5A5)),
             ),
             child: Row(children: [
@@ -1590,7 +1590,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
@@ -1598,7 +1598,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: mbColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(
                     Icons.apartment_outlined,
@@ -1617,7 +1617,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                             : '${_filteredMbListings.length} of ${_mbListings.length} match $_typeFilter',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -1763,16 +1763,16 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Material(
                 color: context.fomraSurface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   onTap: detailUrl.isEmpty
                       ? null
                       : () => _openListingUrl(detailUrl, source),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: context.fomraBorder),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1782,7 +1782,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                       name.isNotEmpty ? name : locality,
                       style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: context.fomraTextPrimary),
                       maxLines: 2, overflow: TextOverflow.ellipsis,
                     ),
@@ -1800,7 +1800,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                           ),
                           child: Text(ppsfStr,
                               style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w800, color: mbColor)),
+                                  fontSize: 11, fontWeight: FontWeight.w700, color: mbColor)),
                         )
                       else
                         Text(priceLabel,
@@ -1871,7 +1871,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                     Text(
                       'View on ${source.isNotEmpty ? source : 'website'}',
                       style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700, color: mbColor),
+                          fontSize: 11, fontWeight: FontWeight.w600, color: mbColor),
                     ),
                   ]),
                 ],
@@ -2102,7 +2102,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '${loc.latitude.toStringAsFixed(5)}° N, ${loc.longitude.toStringAsFixed(5)}° E',
@@ -2304,20 +2304,20 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                     color: AppColors.textSecondary,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
                       color: context.fomraBorder.withValues(alpha: 0.8),
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
                       color: context.fomraBorder.withValues(alpha: 0.8),
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
                       color: AppColors.primary,
                       width: 1.5,
                     ),
@@ -2336,7 +2336,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   icon: _searchingLocation
@@ -2351,7 +2351,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                       : const Icon(Icons.travel_explore_outlined, size: 18),
                   label: Text(
                     _searchingLocation ? 'Searching…' : 'Search',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               );
@@ -2412,7 +2412,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                       child: Row(children: [
-                        const Icon(Icons.location_on_outlined,
+                        Icon(Icons.location_on_outlined,
                             size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Expanded(
@@ -2475,13 +2475,13 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
       color: selected ? selectedBg : unselectedBg,
       elevation: selected ? 2 : 1,
       shadowColor: Colors.black.withValues(alpha: isDark ? 0.5 : 0.2),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: () => _setMapLayer(layer),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -2495,7 +2495,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: selected ? selectedFg : unselectedFg,
                 ),
               ),
@@ -2580,7 +2580,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.black54,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
                   'Tap to set location',
@@ -2692,7 +2692,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.map_outlined, size: 36, color: AppColors.primary),
+          Icon(Icons.map_outlined, size: 36, color: AppColors.primary),
           const SizedBox(height: 8),
           const Text(
             'Map expanded to full screen',
@@ -2760,10 +2760,10 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -2788,7 +2788,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: context.fomraSurfaceVar,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 'Pinned: ${activeLoc.latitude.toStringAsFixed(5)}° N, ${activeLoc.longitude.toStringAsFixed(5)}° E',
@@ -2926,7 +2926,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 13),
               ),
@@ -3005,7 +3005,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: context.fomraSurfaceVar,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: overallColor.withValues(alpha: 0.25)),
               ),
               child: Row(children: [
@@ -3032,7 +3032,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                             '${overall.toInt()}',
                             style: TextStyle(
                                 fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: overallColor),
                           ),
                           Text('/100',
@@ -3053,7 +3053,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                         'Overall Location Score',
                         style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: overallColor),
                       ),
                       const SizedBox(height: 6),
@@ -3089,7 +3089,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: color.withValues(alpha: 0.25)),
                   ),
                   child: Column(
@@ -3104,7 +3104,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                       Text('${score.toInt()}',
                           style: TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: color)),
                       const SizedBox(height: 6),
                       ClipRRect(
@@ -3240,17 +3240,17 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                   final count = _poiCounts[cat.name] ?? 0;
                   return Material(
                     color: cat.color.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(10),
                     child: InkWell(
                       onTap: () => _showPoiList(cat),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(10),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: cat.color.withValues(alpha: 0.28),
                           ),
@@ -3262,7 +3262,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
                             '$count',
                             style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: cat.color),
                           ),
                           const SizedBox(width: 4),
@@ -3322,7 +3322,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -3395,7 +3395,7 @@ class _MarketIntelligenceScreenState extends State<MarketIntelligenceScreen> {
           Expanded(child: Text(title, style: const TextStyle(fontSize: 16))),
           Text(value,
               style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+                  fontSize: 16, fontWeight: FontWeight.w700, color: color)),
         ]),
         content: Text(
           reason.isNotEmpty ? reason : 'No details available for this score.',
@@ -3468,7 +3468,7 @@ class _PoiListSheet extends StatelessWidget {
         builder: (_, ctrl) => Container(
           decoration: BoxDecoration(
             color: context.fomraSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
           ),
           child: Column(children: [
             _Handle(),
@@ -3491,7 +3491,7 @@ class _PoiListSheet extends StatelessWidget {
                         Text(category.name,
                             style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: context.fomraTextPrimary)),
                         Text('${places.length} found nearby',
                             style: TextStyle(
@@ -3617,15 +3617,15 @@ class _ErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: AppColors.error.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
         ),
         child: Row(children: [
-          const Icon(Icons.error_outline, size: 14, color: AppColors.error),
+          Icon(Icons.error_outline, size: 14, color: AppColors.error),
           const SizedBox(width: 8),
           Expanded(
               child: Text(message,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, color: AppColors.error))),
         ]),
       );
@@ -3664,7 +3664,7 @@ class _ScoreRow extends StatelessWidget {
       const SizedBox(width: 8),
       Text('${score.toInt()}',
           style: TextStyle(
-              fontSize: isWide ? 15 : 12, color: color, fontWeight: FontWeight.w700)),
+              fontSize: isWide ? 15 : 12, color: color, fontWeight: FontWeight.w600)),
     ]);
   }
 }
@@ -3685,7 +3685,7 @@ class _LeadValuationAmountTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: color.withValues(alpha: 0.25)),
         ),
         child: Column(
@@ -3704,7 +3704,7 @@ class _LeadValuationAmountTile extends StatelessWidget {
               amount,
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
@@ -3736,7 +3736,7 @@ class _BenchmarkTile extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 13,
                     color: color,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1.1)),
             const SizedBox(height: 4),
             Text(label,
@@ -5369,7 +5369,7 @@ _selVillage = null;
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: context.fomraBorder),
             ),
             child: Text(
@@ -5402,14 +5402,14 @@ _selVillage = null;
               color: selected ? svc.color.withValues(alpha: 0.14) : context.fomraSurface,
               elevation: selected ? 2 : 0,
               shadowColor: svc.color.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               child: InkWell(
                 onTap: () => _onSelectGiService(svc.id),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: selected ? svc.color : svc.color.withValues(alpha: 0.4),
                       width: selected ? 2 : 1,
@@ -5422,7 +5422,7 @@ _selVillage = null;
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: svc.color,
                         )),
                     if (summary != null && summary.isNotEmpty) ...[
@@ -5470,14 +5470,14 @@ _selVillage = null;
                 width: 88,
                 child: Material(
                   color: selected ? svc.color.withValues(alpha: 0.14) : context.fomraSurface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     onTap: () => _onSelectGiService(svc.id),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: selected ? svc.color : svc.color.withValues(alpha: 0.4),
                           width: selected ? 2 : 1,
@@ -5489,7 +5489,7 @@ _selVillage = null;
                         Text(svc.label,
                             style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: svc.color)),
                         if (summary != null && summary.isNotEmpty)
                           Text(summary,
@@ -5613,12 +5613,12 @@ _selVillage = null;
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: svc.color.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: svc.color.withValues(alpha: 0.3)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${svc.label} details',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: svc.color)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: svc.color)),
         const SizedBox(height: 10),
         switch (id) {
           'patta' => _buildGiPattaDetail(),
@@ -5788,7 +5788,7 @@ _selVillage = null;
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
             color: Colors.amber.shade50,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.amber.shade200),
           ),
           child: Text(
@@ -5907,7 +5907,7 @@ _selVillage = null;
                 height: 48,
                 decoration: BoxDecoration(
                   color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(Icons.picture_as_pdf_outlined, color: iconColor, size: 28),
               ),
@@ -5920,7 +5920,7 @@ _selVillage = null;
                       title,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -5945,7 +5945,7 @@ _selVillage = null;
                     'View as PDF',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: iconColor,
                     ),
                   ),
@@ -6007,7 +6007,7 @@ _selVillage = null;
     if (_ecPdfBytes != null) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Encumbrance Certificate',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(_ecSource ?? 'TNGIS GI Viewer',
             style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
@@ -6031,7 +6031,7 @@ _selVillage = null;
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
@@ -6039,7 +6039,7 @@ _selVillage = null;
         Text(label,
             style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.3,
                 color: context.fomraTextSecondary)),
         const SizedBox(height: 3),
@@ -6075,7 +6075,7 @@ _selVillage = null;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         _gvalueData!['title']?.toString() ?? 'Guide Line Value from Registration Department',
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
       for (final raw in items) ...[
@@ -6102,11 +6102,11 @@ _selVillage = null;
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: context.fomraBorder),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
             season['error']?.toString() ?? 'No crop data available for this season.',
@@ -6122,11 +6122,11 @@ _selVillage = null;
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         if (season['cropName'] != null)
           _buildGiInfoCard('Crop Name', season['cropName'].toString()),
@@ -6167,7 +6167,7 @@ _selVillage = null;
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: selected ? const Color(0xFF2E7D32) : const Color(0xFF2E7D32).withValues(alpha: 0.85),
               ),
             ),
@@ -6196,7 +6196,7 @@ _selVillage = null;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         _cropData!['title']?.toString() ?? 'Crop Information',
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
       Row(
@@ -6244,7 +6244,7 @@ _selVillage = null;
             child: Text('Selected plot',
                 style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.isDarkMode
                         ? AppColors.primaryLight
                         : const Color(0xFF1565C0))),

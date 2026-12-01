@@ -76,7 +76,7 @@ class MapTilerTiles {
             TextSpan(children: [
               TextSpan(
                   text: 'Google ',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontWeight: FontWeight.w600)),
               TextSpan(text: GoogleSatelliteTiles.attribution),
             ]),
             style: TextStyle(fontSize: 9, color: Colors.black87),

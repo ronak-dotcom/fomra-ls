@@ -134,7 +134,7 @@ class _FmbSketchViewerDialogState extends State<_FmbSketchViewerDialog> {
           height: h,
           decoration: BoxDecoration(
             color: const Color(0xFF263238),
-            borderRadius: _fullscreen ? BorderRadius.zero : BorderRadius.circular(12),
+            borderRadius: _fullscreen ? BorderRadius.zero : BorderRadius.circular(8),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.45),
@@ -170,7 +170,7 @@ class _FmbSketchViewerDialogState extends State<_FmbSketchViewerDialog> {
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           if (subtitle.isNotEmpty)

@@ -30,10 +30,15 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <!-- Inter font — loaded early so Flutter picks it up via fontFamily: 'Inter' -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#0F1E36">
+
+  <!-- The loading screen uses the same Inter files the app bundles. -->
+  <style>
+    @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap;
+      src: url('assets/assets/fonts/Inter-Regular.ttf') format('truetype'); }
+    @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap;
+      src: url('assets/assets/fonts/Inter-SemiBold.ttf') format('truetype'); }
+  </style>
 
   <title>Fomra LandIQ — Fomra Housing</title>
   <link rel="manifest" href="manifest.json">
@@ -47,7 +52,7 @@
       -webkit-text-size-adjust: 100%;
     }
     body {
-      background: #f4f8ff;
+      background: #F4F6F9;
       width: 100%;
     }
     flutter-view {
@@ -76,12 +81,12 @@
   <!-- Visible loading screen — stays until Flutter's first frame fires -->
   <div id="loading" style="
     position:fixed;inset:0;
-    background:linear-gradient(135deg,#0A2E6E 0%,#1565C0 100%);
+    background:#0F1E36;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     font-family:'Inter',sans-serif;color:#fff;z-index:9999;gap:0;">
     <div style="
-      width:64px;height:64px;border-radius:16px;
-      background:rgba(255,255,255,0.15);
+      width:64px;height:64px;border-radius:10px;
+      background:#1F4E9C;
       display:flex;align-items:center;justify-content:center;
       margin-bottom:20px;
       box-shadow:0 8px 32px rgba(0,0,0,0.2);">
@@ -90,10 +95,10 @@
         <polyline points="9 22 9 12 15 12 15 22"/>
       </svg>
     </div>
-    <div style="font-size:26px;font-weight:800;letter-spacing:0.5px;">Fomra LandIQ</div>
+    <div style="font-size:24px;font-weight:600;letter-spacing:-0.2px;">Fomra LandIQ</div>
     <div style="font-size:13px;font-weight:400;opacity:0.6;margin-top:4px;">Fomra Housing</div>
     <div style="margin-top:28px;width:32px;height:3px;border-radius:2px;background:rgba(255,255,255,0.3);overflow:hidden;">
-      <div id="loading-bar" style="height:100%;width:0;background:#FFC107;border-radius:2px;animation:bar 1.6s ease-in-out infinite;"></div>
+      <div id="loading-bar" style="height:100%;width:0;background:#FFFFFF;border-radius:2px;animation:bar 1.6s ease-in-out infinite;"></div>
     </div>
     <div id="loading-sub" style="margin-top:14px;font-size:12px;opacity:.5;">Loading…</div>
   </div>

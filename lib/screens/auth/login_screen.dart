@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           title: const Text('Reset password'),
           content: Form(
             key: formKey,
@@ -216,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(6),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.2),
                               ),
@@ -241,7 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 64,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: -1.1,
                                 height: 1,
                               ),
@@ -300,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Color(0xFF0F2447),
                   Color(0xFF152A52),
                 ]
-              : const [AppColors.primaryDark, AppColors.primary],
+              : [AppColors.primaryDark, AppColors.primary],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -329,7 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 32,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -362,7 +362,7 @@ class _LoginScreenState extends State<LoginScreen> {
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         color: isDark ? context.fomraSurface : Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: context.fomraBorder),
         boxShadow: isDark
             ? context.fomraCardShadow
@@ -378,7 +378,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Sign in',
                 style: TextStyle(
                   fontSize: 26,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
                   color: context.fomraTextPrimary,
                 ),
@@ -446,7 +446,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Row(children: [
               Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   onTap: _loading ? null : () => setState(() => _stayIn = !_stayIn),
                   child: Row(children: [
                     SizedBox(
@@ -493,7 +493,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: AppColors.error),
+                style: TextStyle(fontSize: 12, color: AppColors.error),
               ),
             ],
             const SizedBox(height: 24),
@@ -502,7 +502,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(8),
                   boxShadow: AppColors.coloredShadow(AppColors.primary),
                 ),
                 child: ElevatedButton(
@@ -511,7 +511,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   child: _loading
@@ -527,7 +527,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           'Sign In',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
                           ),
                         ),
@@ -565,7 +565,7 @@ class FomraLogo extends StatelessWidget {
                 'FOMRA',
                 style: TextStyle(
                   fontSize: width * 0.215,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: _ink,
                   letterSpacing: -width * 0.006,
                   height: 1,
@@ -585,7 +585,7 @@ class FomraLogo extends StatelessWidget {
               'HOUSING & INFRASTRUCTURE PVT. LTD.',
               style: TextStyle(
                 fontSize: width * 0.053,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: _ink,
                 letterSpacing: width * 0.004,
               ),

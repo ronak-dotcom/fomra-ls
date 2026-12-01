@@ -171,13 +171,13 @@ class _EmployeeMonthlyTargetsPageState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded,
+          Icon(Icons.warning_amber_rounded,
               color: AppColors.error, size: 20),
           const SizedBox(width: 10),
           Expanded(
@@ -185,7 +185,7 @@ class _EmployeeMonthlyTargetsPageState
               'No target was set for ${MonthlyTargetSubmission.monthName(_now.month)} '
               '${_now.year} before it began. Targets are due before the month they '
               "cover starts — this month's window has passed.",
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 color: AppColors.error,
                 height: 1.4,
@@ -210,7 +210,7 @@ class _EmployeeMonthlyTargetsPageState
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -234,7 +234,7 @@ class _EmployeeMonthlyTargetsPageState
                   s.status.label,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -284,7 +284,7 @@ class _EmployeeMonthlyTargetsPageState
             editable ? 'Set your targets' : 'Submitted targets',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -308,7 +308,7 @@ class _EmployeeMonthlyTargetsPageState
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(_error!,
-                style: const TextStyle(fontSize: 12, color: AppColors.error)),
+                style: TextStyle(fontSize: 12, color: AppColors.error)),
           ],
           if (editable) ...[
             const SizedBox(height: AppSpacing.md),
@@ -355,7 +355,7 @@ class _EmployeeMonthlyTargetsPageState
             'Target history',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -411,13 +411,13 @@ class _EmployeeMonthlyTargetsPageState
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         s.status.label,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: color,
         ),
       ),

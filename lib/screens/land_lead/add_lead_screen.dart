@@ -891,7 +891,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
           context: context,
           backgroundColor: context.fomraSurface,
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
           ),
           builder: (ctx) => SafeArea(
             child: Column(
@@ -905,7 +905,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                         : 'Camera or gallery',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary,
                     ),
                   ),
@@ -1086,7 +1086,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                         Text(
                           'Lead ${d.lead.leadId} · '
                           '${d.lead.leadName.trim().isNotEmpty ? d.lead.leadName.trim() : d.lead.village.trim()}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         for (final why in d.matchedFields)
                           Text(
@@ -1488,7 +1488,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                                 ),
                               ],
                               if (_inputSource == null)
-                                const Padding(
+                                Padding(
                                   padding: EdgeInsets.only(top: 6, left: 4),
                                   child: Text(
                                     '* Required',
@@ -1549,7 +1549,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                                           ? AppColors.info
                                           : AppColors.warning)
                                       .withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: (_manualGpsAllowed
                                             ? AppColors.info
@@ -1622,7 +1622,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
                                   'Lng ${_verifiedGps!.longitude.toStringAsFixed(6)} · '
                                   '±${_verifiedGps!.accuracyMeters.toStringAsFixed(0)} m · '
                                   '${_verifiedGps!.timestamp.toLocal()}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     color: AppColors.success,
                                     fontWeight: FontWeight.w600,
@@ -2101,7 +2101,7 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Row(children: [
-              const Icon(Icons.verified_rounded,
+              Icon(Icons.verified_rounded,
                   size: 16, color: AppColors.success),
               const SizedBox(width: 6),
               Expanded(
@@ -2144,14 +2144,14 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
           Container(
             margin: const EdgeInsets.only(top: 8),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               boxShadow: context.fomraCardShadow,
             ),
             child: Material(
               color: context.fomraSurface,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 side: BorderSide(color: context.fomraBorder),
               ),
               child: Column(
@@ -2163,7 +2163,7 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
                       'Known brokers with this number — tap to fill',
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextTertiary,
                       ),
                     ),
@@ -2172,10 +2172,10 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
                     ListTile(
                       key: ValueKey('broker-suggestion-${b.phone}'),
                       dense: true,
-                      leading: const Icon(Icons.handshake_outlined,
+                      leading: Icon(Icons.handshake_outlined,
                           size: 20, color: AppColors.primary),
                       title: Text(b.phoneLabel,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(b.displayName),
                       onTap: () => _pick(b),
                     ),
@@ -2399,20 +2399,20 @@ class _ExtraSurveySection extends StatelessWidget {
         if (entries.length < maxEntries - 1) ...[
           Material(
             color: AppColors.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: InkWell(
               onTap: onAdd,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: AppColors.primary.withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.add_circle_rounded,
@@ -2422,7 +2422,7 @@ class _ExtraSurveySection extends StatelessWidget {
                       'Add Survey Number',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primary,
                       ),
                     ),
@@ -2493,15 +2493,15 @@ class _ExtraSurveyFields extends StatelessWidget {
                   'Survey Plot ${index + 2}',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextSecondary,
                   ),
                 ),
               ),
               InkWell(
                 onTap: onRemove,
-                borderRadius: BorderRadius.circular(20),
-                child: const Padding(
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(
                     Icons.close_rounded,
@@ -2690,15 +2690,15 @@ class _OwnerFields extends StatelessWidget {
                   'Owner ${index + 1}',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextSecondary,
                   ),
                 ),
               ),
               InkWell(
                 onTap: onRemove,
-                borderRadius: BorderRadius.circular(20),
-                child: const Padding(
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(
                     Icons.close_rounded,
@@ -2752,12 +2752,12 @@ class _BrokerChainPicker extends StatelessWidget {
           TextSpan(children: [
             const TextSpan(text: 'Does the broker know the owner?'),
             if (required)
-              const TextSpan(
+              TextSpan(
                   text: ' *', style: TextStyle(color: AppColors.error)),
           ]),
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextPrimary,
           ),
         ),

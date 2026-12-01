@@ -145,7 +145,7 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 460, maxHeight: 640),
         child: Padding(
@@ -161,7 +161,7 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: LeadStatus.signed.color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Icon(Icons.check_circle,
@@ -176,7 +176,7 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                           'Project Signed',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -218,11 +218,11 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                         color: Colors.transparent,
                         child: InkWell(
                           onTap: _submitting ? null : _pickFiles,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
                           child: Ink(
                             decoration: BoxDecoration(
                               color: AppColors.purple.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: AppColors.purple.withValues(alpha: 0.35),
                                 width: 1.4,
@@ -240,7 +240,7 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                                         .withValues(alpha: 0.12),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.cloud_upload_outlined,
+                                  child: Icon(Icons.cloud_upload_outlined,
                                       color: AppColors.purple, size: 24),
                                 ),
                                 const SizedBox(height: 10),
@@ -249,9 +249,9 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                                       ? 'Upload documents / photos'
                                       : 'Add more (${_files.length}/$_maxFiles)',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.purple,
                                   ),
                                 ),
@@ -277,7 +277,7 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               border: Border.all(color: context.fomraBorder),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
@@ -327,11 +327,11 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
                           fillColor:
                               context.fomraSurfaceVar.withValues(alpha: 0.55),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide(color: context.fomraBorder),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide(color: context.fomraBorder),
                           ),
                         ),
@@ -422,7 +422,7 @@ class _SignedCelebrationDialogState extends State<_SignedCelebrationDialog>
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
                 decoration: BoxDecoration(
                   color: context.fomraSurface,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(10),
                   boxShadow: AppColors.elevatedShadow,
                   border: Border.all(color: context.fomraBorder),
                 ),
@@ -448,7 +448,7 @@ class _SignedCelebrationDialogState extends State<_SignedCelebrationDialog>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -480,7 +480,7 @@ class _ConfettiPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..style = PaintingStyle.fill;
     const colors = [
-      Color(0xFF2563EB),
+      Color(0xFF1F4E9C),
       Color(0xFF10B981),
       Color(0xFFF59E0B),
       Color(0xFFEC4899),

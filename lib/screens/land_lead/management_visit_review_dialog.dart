@@ -114,7 +114,7 @@ class _ManagementVisitReviewDialogState
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
@@ -130,10 +130,10 @@ class _ManagementVisitReviewDialogState
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.apartment_outlined,
                       color: AppColors.primary,
                       size: 20,
@@ -148,7 +148,7 @@ class _ManagementVisitReviewDialogState
                           'Review management visit',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -183,7 +183,7 @@ class _ManagementVisitReviewDialogState
               else if (_error != null)
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 13),
+                  style: TextStyle(color: AppColors.error, fontSize: 13),
                 )
               else if (visit != null) ...[
                 if (visit.loggedByName.isNotEmpty)
@@ -209,7 +209,7 @@ class _ManagementVisitReviewDialogState
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: context.fomraSurfaceVar,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: context.fomraBorder),
                     ),
                     child: Text(
@@ -230,7 +230,7 @@ class _ManagementVisitReviewDialogState
                       labelText: 'Notes (optional)',
                       hintText: 'Add approval or rejection notes…',
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),

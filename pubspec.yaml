@@ -45,6 +45,18 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+  # Inter, cut down to Latin, punctuation, arrows and the rupee sign (see
+  # assets/fonts/Inter-LICENSE.txt). Other scripts fall back to Noto.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
 
 # App icon generation (Fomra logo) for every platform.
 # Source icons are produced by: dart run tool/generate_app_icon.dart

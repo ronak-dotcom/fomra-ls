@@ -24,7 +24,7 @@ class FomraThemeToggle extends StatelessWidget {
               isDark ? Icons.nightlight_round : Icons.wb_sunny_outlined,
               color: isDark
                   ? AppColors.darkTextPrimary
-                  : Colors.white.withValues(alpha: 0.55),
+                  : AppColors.textSecondary,
             ),
             onPressed: () => ThemeController.instance.setDark(!isDark),
           ),

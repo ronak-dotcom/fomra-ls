@@ -177,7 +177,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints:
             fomraDialogConstraints(context, maxWidth: 480, maxHeight: 740),
@@ -230,10 +230,10 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.warning.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(children: [
-          const Icon(Icons.hourglass_top_rounded,
+          Icon(Icons.hourglass_top_rounded,
               size: 18, color: AppColors.warning),
           const SizedBox(width: 8),
           Expanded(
@@ -272,9 +272,9 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
             height: 38,
             decoration: BoxDecoration(
               color: AppColors.purple.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.fact_check_outlined,
+            child: Icon(Icons.fact_check_outlined,
                 color: AppColors.purple, size: 20),
           ),
           const SizedBox(width: 12),
@@ -285,7 +285,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                 Text('Property Review',
                     style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary)),
                 Text(AppStore.instance.displayNameForLeadId(widget.leadId),
                     style: TextStyle(
@@ -303,7 +303,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
 
   Widget _form(BuildContext context) {
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: context.fomraBorder),
     );
     return Column(
@@ -350,16 +350,16 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         const SizedBox(height: 12),
         InkWell(
           onTap: _pickNextDate,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: context.fomraBorder),
             ),
             child: Row(children: [
-              const Icon(Icons.event_repeat_outlined,
+              Icon(Icons.event_repeat_outlined,
                   size: 16, color: AppColors.purple),
               const SizedBox(width: 8),
               Expanded(
@@ -369,7 +369,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                     Text('Next Review Date *',
                         style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextSecondary)),
                     const SizedBox(height: 3),
                     Text(
@@ -409,7 +409,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!,
-              style: const TextStyle(fontSize: 12, color: AppColors.error)),
+              style: TextStyle(fontSize: 12, color: AppColors.error)),
         ] else if (_nextDate == null) ...[
           const SizedBox(height: 8),
           Text(
@@ -462,7 +462,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         Text('Review history',
             style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary)),
         const SizedBox(height: 8),
         if (_loading)
@@ -495,7 +495,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(
@@ -506,7 +506,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
               child: Text(r.reviewedLabel,
                   style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary)),
             ),
             if (!r.isApproved) _statusChip(r.status),
@@ -524,7 +524,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
           if (r.nextReviewLabel != null) ...[
             const SizedBox(height: 6),
             Row(children: [
-              const Icon(Icons.event_repeat_outlined,
+              Icon(Icons.event_repeat_outlined,
                   size: 13, color: AppColors.purple),
               const SizedBox(width: 4),
               Text('Next review: ${r.nextReviewLabel}',
@@ -537,7 +537,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
           if (r.wasApprovedByOther) ...[
             const SizedBox(height: 6),
             Text('Approved by ${r.decidedBy} · ${r.decidedLabel ?? ''}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.success)),
@@ -547,7 +547,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
             Text(
               'Rejected by ${r.decidedBy}'
               '${r.rejectReason.trim().isEmpty ? '' : ': ${r.rejectReason.trim()}'}',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: AppColors.error),
@@ -585,11 +585,11 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(s.label,
           style: TextStyle(
-              fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+              fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
     );
   }
 }
@@ -640,7 +640,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
     final card = Container(
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
@@ -650,7 +650,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.fact_check_outlined,
+              Icon(Icons.fact_check_outlined,
                   size: 15, color: AppColors.purple),
               const SizedBox(width: 7),
               Expanded(
@@ -658,7 +658,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
                   'Property Review',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -674,7 +674,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
                   textStyle: Theme.of(context)
                       .textTheme
                       .labelLarge
-                      ?.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                      ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
                 icon: Icon(
                     canRecord ? Icons.task_alt_rounded : Icons.history_rounded,
@@ -688,7 +688,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
           const SizedBox(height: 6),
           if (widget.pending != null) ...[
             Row(children: [
-              const Icon(Icons.hourglass_top_rounded,
+              Icon(Icons.hourglass_top_rounded,
                   size: 14, color: AppColors.warning),
               const SizedBox(width: 5),
               Expanded(
@@ -700,9 +700,9 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
                           'approval',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.warning),
                 ),
               ),
@@ -784,7 +784,7 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
         Text(label,
             style: TextStyle(
                 fontSize: 10.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextSecondary)),
         const SizedBox(height: 2),
         Text(value,
@@ -810,11 +810,11 @@ class _PropertyReviewCardState extends State<PropertyReviewCard> {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(text,
           style: TextStyle(
-              fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+              fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
     );
   }
 }

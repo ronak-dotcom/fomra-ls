@@ -113,7 +113,7 @@ class MonthlyTargetEditorState extends State<MonthlyTargetEditor> {
             'Optional',
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.3,
               color: context.fomraTextSecondary,
             ),
@@ -135,7 +135,7 @@ class MonthlyTargetEditorState extends State<MonthlyTargetEditor> {
         color: selected
             ? AppColors.primary.withValues(alpha: 0.05)
             : context.fomraSurfaceVar.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: selected
               ? AppColors.primary.withValues(alpha: 0.35)
@@ -186,7 +186,7 @@ class MonthlyTargetEditorState extends State<MonthlyTargetEditor> {
               ],
               style: const TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
               decoration: InputDecoration(
                 isDense: true,
@@ -196,11 +196,11 @@ class MonthlyTargetEditorState extends State<MonthlyTargetEditor> {
                 filled: true,
                 fillColor: context.fomraSurface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(color: context.fomraBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(color: context.fomraBorder),
                 ),
               ),

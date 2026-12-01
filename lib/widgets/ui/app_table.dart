@@ -120,7 +120,7 @@ class AppDataTable extends StatelessWidget {
                       .labelSmall
                       ?.copyWith(
                         color: context.fomraTextSecondary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.6,
                       ),
                   dataTextStyle: Theme.of(context)
@@ -262,7 +262,7 @@ class _MobileCardList extends StatelessWidget {
                           .labelSmall
                           ?.copyWith(
                             color: context.fomraTextSecondary,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.4,
                           ),
                     ),

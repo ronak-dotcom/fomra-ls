@@ -23,13 +23,13 @@ class FomraViewScopeToggle extends StatelessWidget {
 
         final isDark = context.isDarkMode;
         final compact = MediaQuery.sizeOf(context).width < 720;
-        final fg = isDark ? AppColors.darkTextPrimary : Colors.white;
+        final fg = context.fomraHeaderFgMuted;
         final trackColor = isDark
             ? Colors.white.withValues(alpha: 0.06)
-            : Colors.white.withValues(alpha: 0.14);
+            : AppColors.surfaceVar;
         final borderColor = isDark
             ? context.fomraBorder.withValues(alpha: 0.7)
-            : Colors.white.withValues(alpha: 0.22);
+            : AppColors.border;
 
         return Padding(
           padding: const EdgeInsets.only(right: 4),
@@ -91,8 +91,8 @@ class _ScopeSegment extends StatelessWidget {
     // The selected pill sits on the header gradient, so it needs its own solid
     // surface to stay legible in both themes.
     final selectedBg =
-        isDark ? Colors.white.withValues(alpha: 0.16) : Colors.white;
-    final selectedFg = isDark ? AppColors.darkTextPrimary : AppColors.primary;
+        isDark ? Colors.white.withValues(alpha: 0.16) : AppColors.navy;
+    final selectedFg = isDark ? AppColors.darkTextPrimary : Colors.white;
 
     return Tooltip(
       message: _tooltip,
@@ -133,7 +133,7 @@ class _ScopeSegment extends StatelessWidget {
                       scope.label,
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: selected
                             ? selectedFg
                             : foreground.withValues(alpha: 0.75),

@@ -261,7 +261,7 @@ class _FilteredLeadRow extends StatelessWidget {
     final buttonText = Theme.of(context)
         .textTheme
         .labelLarge
-        ?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700);
+        ?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600);
     // On phones the stage chip moves under the title so long names get the
     // full width instead of breaking mid-word.
     final narrow = MediaQuery.sizeOf(context).width < 560;
@@ -269,16 +269,16 @@ class _FilteredLeadRow extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Column(
@@ -293,7 +293,7 @@ class _FilteredLeadRow extends StatelessWidget {
                         title,
                         style: TextStyle(
                           fontSize: 16.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           height: 1.25,
                           color: context.fomraTextPrimary,
                         ),
@@ -398,14 +398,14 @@ class _StageChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: status.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: status.color.withValues(alpha: 0.3)),
       ),
       child: Text(
         status.label,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: status.color,
         ),
       ),
@@ -430,7 +430,7 @@ class _IdTag extends StatelessWidget {
         '#$id',
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: context.fomraTextSecondary,
         ),
       ),
@@ -451,19 +451,19 @@ class _ExecutiveTag extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.person_rounded, size: 14, color: AppColors.primary),
+            Icon(Icons.person_rounded, size: 14, color: AppColors.primary),
             const SizedBox(width: 4),
             Text(
               name,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
               ),
             ),
@@ -493,13 +493,13 @@ class _ReviewSummary extends StatelessWidget {
 
     final label = TextStyle(
       fontSize: 10,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       letterSpacing: 0.6,
       color: context.fomraTextTertiary,
     );
     final value = TextStyle(
       fontSize: 13,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: context.fomraTextPrimary,
     );
 
@@ -542,9 +542,9 @@ class _ReviewSummary extends StatelessWidget {
                       ),
                       TextSpan(
                         text: by,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.purple,
                         ),
                       ),
@@ -575,7 +575,7 @@ class _ReviewSummary extends StatelessWidget {
                             flag,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: accent,
                             ),
                           ),
@@ -616,7 +616,7 @@ class _ReviewSummary extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         color: accent.withValues(alpha: 0.06),
         child: IntrinsicHeight(

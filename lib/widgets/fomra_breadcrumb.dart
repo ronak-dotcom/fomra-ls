@@ -112,7 +112,7 @@ class FomraBreadcrumbBar extends StatelessWidget implements PreferredSizeWidget 
                     item.label,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -137,7 +137,7 @@ class FomraBreadcrumbBar extends StatelessWidget implements PreferredSizeWidget 
                           fontWeight: FontWeight.w600,
                           color: context.isDarkMode
                               ? const Color(0xFF93C5FD)
-                              : const Color(0xFF2563EB),
+                              : const Color(0xFF1F4E9C),
                         ),
                       ),
                     ),

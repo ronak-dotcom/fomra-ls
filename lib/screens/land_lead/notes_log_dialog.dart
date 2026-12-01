@@ -70,11 +70,11 @@ class _NotesLogDialogState extends State<NotesLogDialog> {
       filled: true,
       fillColor: context.fomraSurfaceVar.withValues(alpha: 0.55),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
     );
@@ -120,7 +120,7 @@ class _NotesLogDialogState extends State<NotesLogDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 440, maxHeight: 620),
         child: Padding(
@@ -136,10 +136,10 @@ class _NotesLogDialogState extends State<NotesLogDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.sticky_note_2_outlined,
                       color: AppColors.purple,
                       size: 20,
@@ -154,7 +154,7 @@ class _NotesLogDialogState extends State<NotesLogDialog> {
                           'Notes',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -299,7 +299,7 @@ class _PreviousNoteTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border.all(color: context.fomraBorder),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         text,

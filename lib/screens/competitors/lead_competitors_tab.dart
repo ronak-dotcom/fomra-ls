@@ -299,7 +299,7 @@ class _SummaryCard extends StatelessWidget {
             Text(value,
                 style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: color ?? context.fomraTextPrimary)),
             Text(label,
                 style: TextStyle(fontSize: 12, color: context.fomraTextSecondary)),
@@ -311,13 +311,13 @@ class _SummaryCard extends StatelessWidget {
       borderColor: AppColors.success.withValues(alpha: 0.4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.insights_rounded, size: 18, color: AppColors.success),
+          Icon(Icons.insights_rounded, size: 18, color: AppColors.success),
           const SizedBox(width: 8),
           Expanded(
             child: Text('Suggested selling price',
                 style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary)),
           ),
           Text('Management only',
@@ -373,7 +373,7 @@ class _ComparisonTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final headerStyle = TextStyle(
-        fontSize: 12, fontWeight: FontWeight.w800, color: context.fomraTextPrimary);
+        fontSize: 12, fontWeight: FontWeight.w700, color: context.fomraTextPrimary);
     const cellStyle = TextStyle(fontSize: 12.5);
     return AppCard(
       padding: const EdgeInsets.all(4),

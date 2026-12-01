@@ -214,9 +214,9 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
             height: 44,
             decoration: BoxDecoration(
               color: AppColors.success.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.track_changes_outlined,
+            child: Icon(Icons.track_changes_outlined,
                 color: AppColors.success, size: 22),
           ),
           const SizedBox(width: 12),
@@ -241,7 +241,7 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
                           : '${active.target} sites/deals',
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -275,7 +275,7 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
             isEdit ? 'Edit target' : 'Set target',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -323,7 +323,7 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
             const SizedBox(height: AppSpacing.sm),
             Text(
               _error!,
-              style: const TextStyle(fontSize: 12, color: AppColors.error),
+              style: TextStyle(fontSize: 12, color: AppColors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
@@ -452,7 +452,7 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
             'Target history',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -499,13 +499,13 @@ class _MonthlyTargetsPageState extends State<MonthlyTargetsPage> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: s.color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         s.label,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: s.color,
         ),
       ),

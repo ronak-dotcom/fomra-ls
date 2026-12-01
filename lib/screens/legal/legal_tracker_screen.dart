@@ -142,7 +142,7 @@ class _LegalTrackerScreenState extends State<LegalTrackerScreen> {
                         'Legal Tracker',
                         style: TextStyle(
                           fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -242,7 +242,7 @@ class _LegalTrackerScreenState extends State<LegalTrackerScreen> {
                         Text(
                           lead.displayName,
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -288,11 +288,11 @@ class _LegalTrackerScreenState extends State<LegalTrackerScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         '$label $value',
-        style: TextStyle(fontWeight: FontWeight.w700, color: color),
+        style: TextStyle(fontWeight: FontWeight.w600, color: color),
       ),
     );
   }
@@ -307,11 +307,11 @@ class _LegalTrackerScreenState extends State<LegalTrackerScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         '$label · ${pending ? 'Pending' : done ? 'Done' : 'Missing'}',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }

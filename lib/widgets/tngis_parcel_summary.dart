@@ -52,7 +52,7 @@ class TngisParcelSummary extends StatelessWidget {
             'TNGIS Land Records',
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -113,7 +113,7 @@ class TngisParcelSummary extends StatelessWidget {
             AppColors.accent.withValues(alpha: 0.03),
           ],
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: child,
@@ -126,7 +126,7 @@ class TngisParcelSummary extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(
@@ -136,7 +136,7 @@ class TngisParcelSummary extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextSecondary,
             ),
           ),
@@ -145,7 +145,7 @@ class TngisParcelSummary extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               height: 1.25,
               color: context.fomraTextPrimary,
             ),
@@ -161,7 +161,7 @@ class TngisParcelSummary extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(
@@ -171,7 +171,7 @@ class TngisParcelSummary extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextSecondary,
             ),
           ),
@@ -182,7 +182,7 @@ class TngisParcelSummary extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextPrimary,
             ),
           ),

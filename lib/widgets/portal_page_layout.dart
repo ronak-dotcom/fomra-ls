@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -79,33 +78,21 @@ class FomraSubPageAppBar extends StatelessWidget implements PreferredSizeWidget 
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDarkMode;
     return AppBar(
-      flexibleSpace: isDark
-          ? ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: context.fomraHeroGradient,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: context.fomraBorder.withValues(alpha: 0.65),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : Container(decoration: BoxDecoration(gradient: context.fomraHeroGradient)),
+      flexibleSpace: Container(
+        decoration: BoxDecoration(
+          color: context.fomraHeaderBg,
+          border: Border(bottom: BorderSide(color: context.fomraBorder)),
+        ),
+      ),
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
-      iconTheme: IconThemeData(
-        color: isDark ? AppColors.darkTextPrimary : Colors.white,
-      ),
+      foregroundColor: context.fomraHeaderFg,
+      shape: const Border(),
+      iconTheme: IconThemeData(color: context.fomraHeaderFg),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => Navigator.maybePop(context),
@@ -115,7 +102,7 @@ class FomraSubPageAppBar extends StatelessWidget implements PreferredSizeWidget 
               title,
               style: titleStyle ??
                   const TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 17,
                   ),
             )
@@ -126,7 +113,7 @@ class FomraSubPageAppBar extends StatelessWidget implements PreferredSizeWidget 
                   title,
                   style: titleStyle ??
                       const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 16,
                       ),
                 ),
@@ -136,7 +123,7 @@ class FomraSubPageAppBar extends StatelessWidget implements PreferredSizeWidget 
                       TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: context.fomraHeaderFgMuted,
                       ),
                 ),
               ],
@@ -176,7 +163,7 @@ class PortalNumberedSectionHeader extends StatelessWidget {
           height: 36,
           decoration: BoxDecoration(
             gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             boxShadow: AppColors.coloredShadow(AppColors.primary),
           ),
           alignment: Alignment.center,
@@ -184,7 +171,7 @@ class PortalNumberedSectionHeader extends StatelessWidget {
             number,
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 15,
             ),
           ),
@@ -198,7 +185,7 @@ class PortalNumberedSectionHeader extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -220,7 +207,7 @@ class PortalNumberedSectionHeader extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: AppColors.primary, size: 18),
           ),
@@ -297,7 +284,7 @@ class PortalKpiStrip extends StatelessWidget {
                 ? tile
                 : InkWell(
                     onTap: item.onTap,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     child: tile,
                   ),
           );
@@ -353,7 +340,7 @@ class PortalFrostedTabBar extends StatelessWidget {
                 ],
               )
             : const LinearGradient(
-                colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+                colors: [Color(0xFF1F4E9C), Color(0xFF1F4E9C)],
               ))
         : null;
     final indicatorColor = onDarkBackground ? null : AppColors.primary;
@@ -362,7 +349,7 @@ class PortalFrostedTabBar extends StatelessWidget {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: shell,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: border),
         boxShadow: onDarkBackground
             ? [
@@ -379,7 +366,7 @@ class PortalFrostedTabBar extends StatelessWidget {
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           gradient: indicator,
           color: indicatorColor,
         ),
@@ -387,7 +374,7 @@ class PortalFrostedTabBar extends StatelessWidget {
         unselectedLabelColor: onDarkBackground
             ? Colors.white70
             : context.fomraTextSecondary,
-        labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         isScrollable: tabs.length > 3,
         tabs: tabs,
       ),

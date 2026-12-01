@@ -112,7 +112,7 @@ class _OwnerHistoryScreenState extends State<OwnerHistoryScreen> {
             'Owner History',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -156,7 +156,7 @@ class _OwnerHistoryScreenState extends State<OwnerHistoryScreen> {
                               g.ownerName,
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: context.fomraTextPrimary,
                               ),
                             ),
@@ -209,7 +209,7 @@ class _OwnerHistoryScreenState extends State<OwnerHistoryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(text, style: const TextStyle(fontSize: 11)),
       );

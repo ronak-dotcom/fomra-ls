@@ -82,7 +82,7 @@ class _PattaHtmlPreviewState extends State<PattaHtmlPreview> {
               Expanded(
                 child: Text(
                   widget.title!,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -90,7 +90,7 @@ class _PattaHtmlPreviewState extends State<PattaHtmlPreview> {
           const SizedBox(height: 6),
         ],
         ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           child: Container(
             height: widget.height,
             decoration: BoxDecoration(

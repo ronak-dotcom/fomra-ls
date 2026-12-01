@@ -40,7 +40,7 @@ class FmbSketchViewer {
                     const Expanded(
                       child: Text(
                         'FMB Sketch',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
                     IconButton(

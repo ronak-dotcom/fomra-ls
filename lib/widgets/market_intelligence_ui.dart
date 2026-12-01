@@ -27,7 +27,7 @@ class MarketIntelSectionCard extends StatelessWidget {
       curve: AppMotion.curve,
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder.withValues(alpha: 0.55)),
         boxShadow: context.fomraCardShadow,
       ),
@@ -50,7 +50,7 @@ class MarketIntelSectionCard extends StatelessWidget {
                       AppColors.accent.withValues(alpha: 0.08),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: AppColors.primary.withValues(alpha: 0.12),
                   ),
@@ -67,7 +67,7 @@ class MarketIntelSectionCard extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
                         color: context.fomraTextPrimary,
                       ),
@@ -132,7 +132,7 @@ class _MarketIntelInfoTileState extends State<MarketIntelInfoTile> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: context.fomraSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: _hovered
                 ? accent.withValues(alpha: 0.35)
@@ -156,7 +156,7 @@ class _MarketIntelInfoTileState extends State<MarketIntelInfoTile> {
               height: 34,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Icon(widget.icon, size: 17, color: accent),
@@ -170,7 +170,7 @@ class _MarketIntelInfoTileState extends State<MarketIntelInfoTile> {
                     widget.label,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary,
                     ),
                   ),
@@ -181,7 +181,7 @@ class _MarketIntelInfoTileState extends State<MarketIntelInfoTile> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.25,
                       color: context.fomraTextPrimary,
                     ),
@@ -240,7 +240,7 @@ class _MarketIntelGlassButtonState extends State<MarketIntelGlassButton> {
             duration: AppMotion.fast,
             curve: AppMotion.curve,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: _hovered ? 0.16 : 0.1),
@@ -250,7 +250,7 @@ class _MarketIntelGlassButtonState extends State<MarketIntelGlassButton> {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                 child: AnimatedContainer(
@@ -315,7 +315,7 @@ class MarketIntelFilterChip extends StatelessWidget {
       ),
       labelStyle: TextStyle(
         fontSize: 12,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: selected ? Colors.white : context.fomraTextSecondary,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),

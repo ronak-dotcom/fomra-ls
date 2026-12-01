@@ -150,7 +150,7 @@ class DictationBarState extends State<DictationBar> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: _interim.isEmpty ? FontWeight.w700 : null,
+                    fontWeight: _interim.isEmpty ? FontWeight.w600 : null,
                     color: _interim.isEmpty
                         ? AppColors.error
                         : context.fomraTextSecondary,
@@ -169,7 +169,7 @@ class DictationBarState extends State<DictationBar> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(_error!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.error)),
+                  style: TextStyle(fontSize: 12, color: AppColors.error)),
             ),
         ],
       ),

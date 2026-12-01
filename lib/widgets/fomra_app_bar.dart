@@ -1,6 +1,5 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../screens/settings/change_password_screen.dart';
 import '../services/auth_service.dart';
@@ -79,27 +78,12 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _headerBackground(BuildContext context) {
-    final isDark = context.isDarkMode;
-    if (isDark) {
-      return ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: context.fomraHeroGradient,
-              border: Border(
-                bottom: BorderSide(
-                  color: context.fomraBorder.withValues(alpha: 0.65),
-                ),
-              ),
-            ),
-          ),
+  Widget _headerBackground(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: context.fomraHeaderBg,
+          border: Border(bottom: BorderSide(color: context.fomraBorder)),
         ),
       );
-    }
-    return Container(decoration: BoxDecoration(gradient: context.fomraHeroGradient));
-  }
 
   void _openMobileSearch(BuildContext context) {
     showDialog<void>(
@@ -116,7 +100,7 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
           color: ctx.fomraSurface,
           elevation: 12,
           shadowColor: Colors.black45,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           child: const Padding(
             padding: EdgeInsets.all(10),
             child: FomraUniversalSearchBar(onSurface: true),
@@ -132,21 +116,19 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
     // Mobile web: show the hamburger for the drawer and tighten the header.
     final isMobile = FomraLayout.isMobile(context);
     final compact = MediaQuery.sizeOf(context).width < 720;
-    final fg = isDark ? AppColors.darkTextPrimary : Colors.white;
-    final fgMuted = isDark
-        ? AppColors.darkTextSecondary
-        : Colors.white.withValues(alpha: 0.9);
-    final chipBg = isDark
-        ? Colors.white.withValues(alpha: 0.06)
-        : Colors.white.withValues(alpha: 0.14);
-    final chipBorder = isDark
-        ? context.fomraBorder.withValues(alpha: 0.7)
-        : Colors.white.withValues(alpha: 0.22);
+    final fg = context.fomraHeaderFg;
+    final fgMuted = context.fomraHeaderFgMuted;
 
     return AppBar(
       flexibleSpace: _headerBackground(context),
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      foregroundColor: fg,
+      iconTheme: IconThemeData(color: fg),
+      actionsIconTheme: IconThemeData(color: fg),
+      shape: const Border(),
+      systemOverlayStyle:
+          isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       elevation: 0,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: isMobile,
@@ -166,7 +148,7 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
                     'Fomra LandIQ',
                     style: TextStyle(
                       color: fg,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontSize: FomraLayout.responsiveClamp(
                         context,
                         min: 16,
@@ -180,25 +162,19 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           if (moduleName != null && !compact) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: chipBorder),
-              ),
-              child: Text(
-                moduleName!,
-                style: TextStyle(
-                  fontSize: FomraLayout.responsiveClamp(
-                    context,
-                    min: 11,
-                    max: 12,
-                  ),
-                  fontWeight: FontWeight.w600,
-                  color: fgMuted,
+            const SizedBox(width: 12),
+            Container(width: 1, height: 18, color: context.fomraBorder),
+            const SizedBox(width: 12),
+            Text(
+              moduleName!,
+              style: TextStyle(
+                fontSize: FomraLayout.responsiveClamp(
+                  context,
+                  min: 13,
+                  max: 14,
                 ),
+                fontWeight: FontWeight.w500,
+                color: fgMuted,
               ),
             ),
           ],
@@ -210,7 +186,7 @@ class FomraAppBar extends StatelessWidget implements PreferredSizeWidget {
             padding: const EdgeInsets.only(right: 4),
             child: SizedBox(
               width: MediaQuery.sizeOf(context).width >= 900 ? 280 : 220,
-              child: const FomraUniversalSearchBar(),
+              child: const FomraUniversalSearchBar(onSurface: true),
             ),
           )
         else if (showUniversalSearch && compact)
@@ -318,7 +294,7 @@ class FomraHeaderProfile extends StatelessWidget {
             radius: 15,
             backgroundColor: isDark
                 ? Colors.white.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.22),
+                : AppColors.primary,
             foregroundColor:
                 isDark ? AppColors.darkTextPrimary : Colors.white,
           ),

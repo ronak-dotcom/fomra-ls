@@ -155,7 +155,7 @@ class _ErrorLogPageState extends State<ErrorLogPage> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_error != null)
-              Text(_error!, style: const TextStyle(color: AppColors.error))
+              Text(_error!, style: TextStyle(color: AppColors.error))
             else if (shown.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
@@ -195,7 +195,7 @@ class _EntryCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       color: context.fomraSurface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: context.fomraBorder),
       ),
       child: ExpansionTile(
@@ -212,7 +212,7 @@ class _EntryCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextPrimary,
           ),
         ),

@@ -50,7 +50,7 @@ class FomraBrandLogo extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -136,7 +136,7 @@ class _VectorFallback extends StatelessWidget {
                 'FOMRA',
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: _ink,
                   letterSpacing: -0.5,
                   height: 1,
@@ -154,7 +154,7 @@ class _VectorFallback extends StatelessWidget {
             'HOUSING & INFRASTRUCTURE PVT. LTD.',
             style: TextStyle(
               fontSize: 7.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: _ink.withValues(alpha: 0.85),
               letterSpacing: 0.3,
             ),

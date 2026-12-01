@@ -197,7 +197,7 @@ class _ToggleCard extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
             child: Icon(icon, color: accent, size: 22),
@@ -214,7 +214,7 @@ class _ToggleCard extends StatelessWidget {
                         title,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -223,7 +223,7 @@ class _ToggleCard extends StatelessWidget {
                       value ? 'ON' : 'OFF',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
                         color: value ? accent : context.fomraTextTertiary,
                       ),

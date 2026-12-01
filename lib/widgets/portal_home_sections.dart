@@ -182,29 +182,10 @@ class PortalWelcomeHeader extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(AppColors.radiusXl),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.22)),
-        boxShadow: context.fomraElevatedShadow,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Stack(
         children: [
-          // Soft gold glow in the corner — the "premium card" sheen.
-          Positioned(
-            right: -80,
-            top: -110,
-            child: IgnorePointer(
-              child: Container(
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    AppColors.gold.withValues(alpha: 0.22),
-                    AppColors.gold.withValues(alpha: 0),
-                  ]),
-                ),
-              ),
-            ),
-          ),
           Padding(
             padding: EdgeInsets.all(phone ? 20 : 28),
             child: Column(
@@ -216,7 +197,7 @@ class PortalWelcomeHeader extends StatelessWidget {
                       dateLabel.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 1.6,
                         color: AppColors.goldLight,
                       ),
@@ -254,10 +235,10 @@ class PortalWelcomeHeader extends StatelessWidget {
                     greeting,
                     key: ValueKey(greeting),
                     style: TextStyle(
-                      fontSize: phone ? 26 : 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: phone ? -0.8 : -1.1,
-                      height: 1.12,
+                      fontSize: phone ? 24 : 28,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: phone ? -0.4 : -0.5,
+                      height: 1.15,
                       color: Colors.white,
                     ),
                   ),
@@ -381,7 +362,7 @@ class _HeroActionPill extends StatelessWidget {
               Text(action.label,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 13,
                   )),
             ]),
@@ -453,9 +434,9 @@ class _HeroRingTileState extends State<_HeroRingTile> {
     final number = AnimatedCounter(
       value: widget.value,
       style: TextStyle(
-        fontSize: compact ? 26 : 32,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.8,
+        fontSize: compact ? 26 : 30,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
         height: 1.0,
         color: Colors.white,
         fontFeatures: const [FontFeature.tabularFigures()],
@@ -629,7 +610,7 @@ class _PortalSummaryTileState extends State<PortalSummaryTile> {
       height: box,
       decoration: BoxDecoration(
         color: context.fomraSurface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,
       child: Icon(widget.icon, color: widget.accent, size: glyph),
@@ -650,7 +631,7 @@ class _PortalSummaryTileState extends State<PortalSummaryTile> {
                 value: widget.value,
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                   height: 1.1,
                 ),
@@ -687,7 +668,7 @@ class _PortalSummaryTileState extends State<PortalSummaryTile> {
               value: widget.value,
               style: TextStyle(
                 fontSize: 21,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
                 height: 1.0,
               ),
@@ -740,7 +721,7 @@ class PortalQuickActionsFab extends StatelessWidget {
       context: context,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -763,7 +744,7 @@ class PortalQuickActionsFab extends StatelessWidget {
                   'Quick actions',
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: ctx.fomraTextPrimary,
                   ),
                 ),
@@ -777,14 +758,14 @@ class PortalQuickActionsFab extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: a.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(a.icon, color: a.accent, size: 20),
                 ),
                 title: Text(
                   a.label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: ctx.fomraTextPrimary,
                   ),
                 ),
@@ -815,7 +796,7 @@ class PortalQuickActionsFab extends StatelessWidget {
       icon: const Icon(Icons.flash_on_rounded),
       label: const Text(
         'Quick actions',
-        style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.2),
+        style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.2),
       ),
     );
   }
@@ -963,7 +944,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
         height: 48,
         decoration: BoxDecoration(
           color: iconTint,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(10),
         ),
         alignment: Alignment.center,
         child: Icon(data.icon, size: 21, color: data.accent),
@@ -1038,7 +1019,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
       transform: Matrix4.translationValues(0, _hovered ? -3 : 0, 0),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: borderColor,
           width: _hovered && isDark ? 1.5 : 1,
@@ -1067,7 +1048,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
         behavior: HitTestBehavior.opaque,
         child: isDark
             ? ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(10),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                   child: card,
@@ -1368,7 +1349,7 @@ class _ApprovalReopenRowState extends State<_ApprovalReopenRow> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -1384,7 +1365,7 @@ class _ApprovalReopenRowState extends State<_ApprovalReopenRow> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary),
               ),
             ),
@@ -1472,14 +1453,14 @@ class _ApprovalReviewRowState extends State<_ApprovalReviewRow> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.purple.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.purple.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.fact_check_outlined,
+            Icon(Icons.fact_check_outlined,
                 size: 16, color: AppColors.purple),
             const SizedBox(width: 6),
             Expanded(
@@ -1489,7 +1470,7 @@ class _ApprovalReviewRowState extends State<_ApprovalReviewRow> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary),
               ),
             ),
@@ -1596,7 +1577,7 @@ class _ApprovalMonthlyTargetRowState extends State<_ApprovalMonthlyTargetRow> {
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
         color: statusColor.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: statusColor.withValues(alpha: 0.24)),
       ),
       child: Column(
@@ -1626,7 +1607,7 @@ class _ApprovalMonthlyTargetRowState extends State<_ApprovalMonthlyTargetRow> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -1646,13 +1627,13 @@ class _ApprovalMonthlyTargetRowState extends State<_ApprovalMonthlyTargetRow> {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   s.status.label,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: statusColor,
                   ),
                 ),
@@ -1778,7 +1759,7 @@ class _ApprovalSignedRowState extends State<_ApprovalSignedRow> {
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
         color: LeadStatus.signed.color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: LeadStatus.signed.color.withValues(alpha: 0.24),
         ),
@@ -1810,7 +1791,7 @@ class _ApprovalSignedRowState extends State<_ApprovalSignedRow> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -1929,7 +1910,7 @@ class _ApprovalDropRowState extends State<_ApprovalDropRow> {
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.22)),
       ),
       child: Column(
@@ -1945,7 +1926,7 @@ class _ApprovalDropRowState extends State<_ApprovalDropRow> {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.cancel_schedule_send_outlined,
+                child: Icon(Icons.cancel_schedule_send_outlined,
                     color: AppColors.error, size: 18),
               ),
               const SizedBox(width: 10),
@@ -1959,7 +1940,7 @@ class _ApprovalDropRowState extends State<_ApprovalDropRow> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -2087,13 +2068,13 @@ class _ApprovalVisitRowState extends State<_ApprovalVisitRow> {
       color: Colors.transparent,
       child: InkWell(
         onTap: _busy ? null : () => _act(widget.onReview),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         child: Ink(
           decoration: BoxDecoration(
             color: context.fomraSurfaceVar.withValues(
               alpha: context.isDarkMode ? 0.55 : 0.65,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.fomraBorder),
           ),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -2108,10 +2089,10 @@ class _ApprovalVisitRowState extends State<_ApprovalVisitRow> {
                     height: 32,
                     decoration: BoxDecoration(
                       color: AppColors.warning.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.apartment_outlined,
                       color: AppColors.warning,
                       size: 16,
@@ -2126,7 +2107,7 @@ class _ApprovalVisitRowState extends State<_ApprovalVisitRow> {
                           'Management site visit',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -2428,7 +2409,7 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: context.fomraSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: _expanded
                 ? AppColors.primary.withValues(alpha: 0.26)
@@ -2439,7 +2420,7 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -2454,13 +2435,13 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
                         height: 30,
                         decoration: BoxDecoration(
                           color: accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           initials.toUpperCase(),
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
                             color: accent,
                           ),
@@ -2481,7 +2462,7 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                       color: context.fomraTextPrimary,
                                     ),
                                   ),
@@ -2490,7 +2471,7 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
                                   '#${data.rank}',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: accent,
                                   ),
                                 ),
@@ -2521,7 +2502,7 @@ class _PortalPerformanceRowState extends State<PortalPerformanceRow> {
                                     '${(value * 100).round()}%',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                       color: context.fomraTextPrimary,
                                     ),
                                   ),
@@ -2661,7 +2642,7 @@ class _PerformanceLeadList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: context.fomraBorder.withValues(alpha: 0.5)),
             ),
             child: Row(
@@ -2675,7 +2656,7 @@ class _PerformanceLeadList extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -2743,7 +2724,7 @@ class _LeadHeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     TextStyle style = TextStyle(
       fontSize: 11,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: context.fomraTextSecondary,
     );
     return Padding(
@@ -2774,7 +2755,7 @@ class _PerformanceEmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder.withValues(alpha: 0.6)),
       ),
       child: Column(
@@ -2784,7 +2765,7 @@ class _PerformanceEmptyState extends StatelessWidget {
           Text(
             'No leads assigned to $name',
             style: TextStyle(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -2983,7 +2964,7 @@ class _PortalProfileMenuPanel extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: context.fomraSurface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: context.fomraBorder),
           boxShadow: const [
             BoxShadow(
@@ -2999,7 +2980,7 @@ class _PortalProfileMenuPanel extends StatelessWidget {
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3026,7 +3007,7 @@ class _PortalProfileMenuPanel extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: context.fomraTextPrimary,
                             ),
                           ),
@@ -3138,7 +3119,7 @@ class _PortalProfileMenuItemState extends State<_PortalProfileMenuItem> {
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
@@ -3146,7 +3127,7 @@ class _PortalProfileMenuItemState extends State<_PortalProfileMenuItem> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: _hovered ? hoverBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
@@ -3226,14 +3207,14 @@ class _OpenLeadLink extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.open_in_new_rounded,
+            Icon(Icons.open_in_new_rounded,
                 size: 13, color: AppColors.primary),
             const SizedBox(width: 4),
             Text(
               'Open lead #$leadId',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
                 decoration: TextDecoration.underline,
                 decorationColor: AppColors.primary,

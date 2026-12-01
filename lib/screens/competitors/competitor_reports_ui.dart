@@ -33,7 +33,7 @@ Future<double?> _pickRadius(BuildContext context) => showModalBottomSheet<double
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text('Projects within',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ),
           for (final km in const [2.0, 5.0, 10.0])
             ListTile(
@@ -67,7 +67,7 @@ Future<DateTimeRange?> _pickPeriod(BuildContext context) async {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text('Price changes in',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         ),
         for (var i = 0; i < presets.length; i++)
           ListTile(
@@ -165,7 +165,7 @@ Future<void> showCompetitorReportsMenu(BuildContext context) async {
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text('Competitor reports',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         ),
         for (final r in CompetitorReport.values)
           ListTile(

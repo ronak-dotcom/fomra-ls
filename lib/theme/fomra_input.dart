@@ -32,7 +32,7 @@ class FomraInput {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fillColor = isDark ? AppColors.darkSurfaceVar : Colors.white;
     final iconColor = isDark ? AppColors.primaryLight : AppColors.primary;
-    const focusedSide = BorderSide(color: AppColors.primary, width: 2);
+    final focusedSide = BorderSide(color: AppColors.primary, width: 2);
 
     return InputDecoration(
       labelText: label != null ? label + (required ? ' *' : '') : null,
@@ -46,10 +46,10 @@ class FomraInput {
       border: _outline(context),
       enabledBorder: _outline(context),
       focusedBorder: _outline(context, side: focusedSide),
-      errorBorder: _outline(context, side: const BorderSide(color: AppColors.error)),
+      errorBorder: _outline(context, side: BorderSide(color: AppColors.error)),
       focusedErrorBorder: _outline(
         context,
-        side: const BorderSide(color: AppColors.error, width: 2),
+        side: BorderSide(color: AppColors.error, width: 2),
       ),
       contentPadding: contentPadding,
     );

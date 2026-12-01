@@ -170,7 +170,7 @@ class _SurveyTrackerScreenState extends State<SurveyTrackerScreen> {
               'Survey Tracker',
               style: TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -259,7 +259,7 @@ class _SurveyTrackerScreenState extends State<SurveyTrackerScreen> {
                               child: Text(
                                 lead.displayName,
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: context.fomraTextPrimary,
                                 ),
                               ),
@@ -269,13 +269,13 @@ class _SurveyTrackerScreenState extends State<SurveyTrackerScreen> {
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 status,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: color,
                                 ),
                               ),
@@ -341,11 +341,11 @@ class _SurveyTrackerScreenState extends State<SurveyTrackerScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         '$label $value',
-        style: TextStyle(fontWeight: FontWeight.w700, color: color),
+        style: TextStyle(fontWeight: FontWeight.w600, color: color),
       ),
     );
   }

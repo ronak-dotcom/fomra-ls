@@ -122,7 +122,7 @@ class _MonthlyTargetApprovalsPageState
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('Reject targets'),
         content: TextField(
           controller: ctrl,
@@ -225,7 +225,7 @@ class _MonthlyTargetApprovalsPageState
                       s.employeeName.isEmpty ? s.employeeEmail : s.employeeName,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -266,7 +266,7 @@ class _MonthlyTargetApprovalsPageState
             s.status.label,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: statusColor,
             ),
           ),
@@ -345,7 +345,7 @@ class _MonthlyTargetApprovalsPageState
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: context.fomraBorder),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -357,7 +357,7 @@ class _MonthlyTargetApprovalsPageState
               Text('$value',
                   style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary)),
             ]),
           ),
@@ -369,11 +369,11 @@ class _MonthlyTargetApprovalsPageState
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(text,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                fontSize: 11, fontWeight: FontWeight.w600, color: color)),
       );
 
   static String _fmtDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
@@ -420,7 +420,7 @@ class _EditTargetsDialogState extends State<_EditTargetsDialog> {
     final statusColor = s.status.color;
     return Dialog(
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Padding(
@@ -436,7 +436,7 @@ class _EditTargetsDialogState extends State<_EditTargetsDialog> {
                       'Edit targets',
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -446,13 +446,13 @@ class _EditTargetsDialogState extends State<_EditTargetsDialog> {
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       s.status.label,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: statusColor,
                       ),
                     ),
@@ -479,7 +479,7 @@ class _EditTargetsDialogState extends State<_EditTargetsDialog> {
                 s.status.label,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: statusColor,
                 ),
               ),
@@ -495,7 +495,7 @@ class _EditTargetsDialogState extends State<_EditTargetsDialog> {
                 const SizedBox(height: 10),
                 Text(_error!,
                     style:
-                        const TextStyle(fontSize: 12, color: AppColors.error)),
+                        TextStyle(fontSize: 12, color: AppColors.error)),
               ],
               const SizedBox(height: 18),
               Wrap(

@@ -122,11 +122,11 @@ class _LegalDocumentsDialogState extends State<LegalDocumentsDialog> {
       filled: true,
       fillColor: context.fomraSurfaceVar.withValues(alpha: 0.55),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
     );
@@ -140,7 +140,7 @@ class _LegalDocumentsDialogState extends State<LegalDocumentsDialog> {
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.3,
             color: context.fomraTextSecondary,
           ),
@@ -163,7 +163,7 @@ class _LegalDocumentsDialogState extends State<LegalDocumentsDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 480, maxHeight: 620),
         child: Padding(
@@ -179,10 +179,10 @@ class _LegalDocumentsDialogState extends State<LegalDocumentsDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.gavel_outlined,
                       color: AppColors.purple,
                       size: 20,
@@ -197,7 +197,7 @@ class _LegalDocumentsDialogState extends State<LegalDocumentsDialog> {
                           'Legal',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),

@@ -121,18 +121,18 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
               child: Text(
                 'Download ${widget.label}',
                 style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w800),
+                    fontSize: 17, fontWeight: FontWeight.w700),
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined,
+              leading: Icon(Icons.picture_as_pdf_outlined,
                   color: AppColors.error),
               title: const Text('PDF'),
               subtitle: const Text('For sharing and printing'),
               onTap: () => Navigator.pop(ctx, ReportFormat.pdf),
             ),
             ListTile(
-              leading: const Icon(Icons.table_chart_outlined,
+              leading: Icon(Icons.table_chart_outlined,
                   color: AppColors.success),
               title: const Text('Excel'),
               subtitle: const Text('Every row, for working with the data'),
@@ -169,8 +169,6 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
     return Scaffold(
       backgroundColor: context.fomraPageBg,
       appBar: AppBar(
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
         title: Text(widget.label),
         actions: [
           if (widget.canDownload && data != null)
@@ -178,10 +176,6 @@ class _ReportViewerScreenState extends State<ReportViewerScreen> {
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton.icon(
                 onPressed: _downloading ? null : _download,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.ink,
-                ),
                 icon: _downloading
                     ? const SizedBox(
                         width: 14,
@@ -295,7 +289,7 @@ class _KpiRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(
               color: context.fomraSurface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: context.fomraBorder),
               boxShadow: context.fomraCardShadow,
             ),
@@ -309,7 +303,7 @@ class _KpiRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: s.value.length > 12 ? 14 : 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                     color: context.fomraTextPrimary,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -420,7 +414,7 @@ class _SectionViewState extends State<_SectionView> {
                 '${sec.title} · ${sec.count}',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -580,7 +574,7 @@ class _CompactRows extends StatelessWidget {
                           : rows[r].first,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),

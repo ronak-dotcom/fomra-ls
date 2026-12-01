@@ -85,7 +85,7 @@ class FomraSideNav extends StatefulWidget {
 class _SideNavTokens {
   // Sized to the narrower rail while keeping a comfortable tap target.
   static const navButtonSize = 48.0;
-  static const navButtonRadius = 14.0;
+  static const navButtonRadius = 8.0;
   static const navIconSize = 22.0;
   static const navItemGap = 10.0;
   static const horizontalPad = 12.0;
@@ -93,11 +93,7 @@ class _SideNavTokens {
   static const animDuration = Duration(milliseconds: 250);
   static const animCurve = Curves.easeOutCubic;
 
-  static const sidebarGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF1A1A21), Color(0xFF0B0B0F)],
-  );
+  static const sidebarColor = AppColors.navy;
 }
 
 class _FomraSideNavState extends State<FomraSideNav> {
@@ -146,20 +142,22 @@ class _FomraSideNavState extends State<FomraSideNav> {
             ? FomraSideNav.expandedWidth
             : FomraSideNav.collapsedWidth,
         decoration: BoxDecoration(
-          color: isDark ? context.fomraSidebarBg : null,
-          gradient: isDark ? null : _SideNavTokens.sidebarGradient,
+          color: isDark ? context.fomraSidebarBg : _SideNavTokens.sidebarColor,
           border: isDark
               ? const Border(
                   right: BorderSide(color: AppColors.darkBorder, width: 1),
                 )
               : null,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.25),
-              blurRadius: isDark ? 16 : 24,
-              offset: const Offset(4, 0),
-            ),
-          ],
+          // Only cast a shadow while expanded over the page.
+          boxShadow: _expanded
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.18),
+                    blurRadius: 16,
+                    offset: const Offset(4, 0),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +248,7 @@ class _NavTileState extends State<_NavTile> {
                     curve: _SideNavTokens.animCurve,
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w600,
                       color: isDark
                           ? (active
                               ? AppColors.darkTextPrimary
@@ -259,8 +257,8 @@ class _NavTileState extends State<_NavTile> {
                                 ))
                           : (active
                               ? Colors.white
-                              : Colors.white.withValues(
-                                  alpha: hovered ? 1.0 : 0.88,
+                              : const Color(0xFFC3CCDA).withValues(
+                                  alpha: hovered ? 1.0 : 0.92,
                                 )),
                     ),
                     child: Text(
@@ -299,19 +297,6 @@ class _NavTileState extends State<_NavTile> {
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.primary : Colors.white,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: isDark
-                        ? [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.45),
-                              blurRadius: 6,
-                            ),
-                          ]
-                        : [
-                            BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.45),
-                              blurRadius: 6,
-                            ),
-                          ],
                   ),
                 ),
               ),
@@ -350,7 +335,6 @@ class _NavIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color bg;
     final Color iconColor;
-    List<BoxShadow>? shadow;
 
     if (isDark) {
       bg = active
@@ -361,33 +345,16 @@ class _NavIconButton extends StatelessWidget {
       iconColor = active
           ? AppColors.primaryLight
           : AppColors.darkTextSecondary.withValues(alpha: hovered ? 1.0 : 0.85);
-      shadow = active
-          ? [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.22),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ]
-          : null;
     } else {
+      // Navy rail: the active item is a lighter navy block with a white icon.
       bg = active
-          ? Colors.white
+          ? AppColors.navySoft
           : (hovered
-              ? Colors.white.withValues(alpha: 0.14)
+              ? Colors.white.withValues(alpha: 0.08)
               : Colors.transparent);
       iconColor = active
-          ? AppColors.primary
-          : Colors.white.withValues(alpha: hovered ? 1.0 : 0.78);
-      shadow = active
-          ? [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ]
-          : null;
+          ? Colors.white
+          : const Color(0xFF9AA8BD).withValues(alpha: hovered ? 1.0 : 0.95);
     }
 
     final button = AnimatedContainer(
@@ -401,7 +368,6 @@ class _NavIconButton extends StatelessWidget {
         border: isDark && active
             ? Border.all(color: AppColors.primary.withValues(alpha: 0.35))
             : null,
-        boxShadow: shadow,
       ),
       child: Center(
         child: Icon(icon, size: _SideNavTokens.navIconSize, color: iconColor),

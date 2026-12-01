@@ -46,7 +46,7 @@ class MonthlyTargetsManagementPage extends StatelessWidget {
                 unselectedLabelColor: context.fomraTextSecondary,
                 indicatorColor: AppColors.primary,
                 labelStyle:
-                    const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                    const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 tabs: const [
                   Tab(text: 'Target'),
                   Tab(text: 'Approval'),
@@ -228,7 +228,7 @@ class _TargetTabState extends State<_TargetTab> {
                 filled: true,
                 fillColor: context.fomraSurfaceVar,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -325,13 +325,13 @@ class _TargetTabState extends State<_TargetTab> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         '$label: ${progress.achieved}/${progress.target}',
         style: TextStyle(
-            fontSize: 11, fontWeight: FontWeight.w700, color: color),
+            fontSize: 11, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }
@@ -356,7 +356,7 @@ class _TargetTabState extends State<_TargetTab> {
                   e.fullName.isEmpty ? e.email : e.fullName,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -370,7 +370,7 @@ class _TargetTabState extends State<_TargetTab> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight:
-                        summary.isEmpty ? FontWeight.w500 : FontWeight.w700,
+                        summary.isEmpty ? FontWeight.w500 : FontWeight.w600,
                     color: summary.isEmpty
                         ? context.fomraTextSecondary
                         : context.fomraTextPrimary,
@@ -383,12 +383,12 @@ class _TargetTabState extends State<_TargetTab> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: sub.status.color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(sub.status.label,
                         style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: sub.status.color)),
                   ),
                 ],
@@ -440,7 +440,7 @@ class _EditEmployeeTargetDialogState extends State<_EditEmployeeTargetDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Padding(
@@ -452,7 +452,7 @@ class _EditEmployeeTargetDialogState extends State<_EditEmployeeTargetDialog> {
               Text('Edit target',
                   style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary)),
               const SizedBox(height: 2),
               Text(widget.employeeName,
@@ -470,7 +470,7 @@ class _EditEmployeeTargetDialogState extends State<_EditEmployeeTargetDialog> {
                 const SizedBox(height: 10),
                 Text(_error!,
                     style:
-                        const TextStyle(fontSize: 12, color: AppColors.error)),
+                        TextStyle(fontSize: 12, color: AppColors.error)),
               ],
               const SizedBox(height: 18),
               Row(

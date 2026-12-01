@@ -55,7 +55,7 @@ class ImpersonationBanner extends StatelessWidget {
                       'You are accessing the application as ${user.fullName}.',
                       style: const TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
@@ -72,7 +72,7 @@ class ImpersonationBanner extends StatelessWidget {
                           const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       textStyle: const TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),

@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#2563EB",
+    "theme_color": "#0F1E36",
     "description": "Fomra LandIQ: land acquisition CRM for the Fomra Housing team.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

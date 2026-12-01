@@ -20,12 +20,12 @@ class IntelDisclaimer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.info.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.info.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, size: 16, color: AppColors.info),
+          Icon(Icons.info_outline, size: 16, color: AppColors.info),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -64,8 +64,8 @@ class IntelRemindersSection extends StatelessWidget {
       accent: AppColors.warning,
       trailing: Text(
         '${items.length}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w800,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
           color: AppColors.warning,
         ),
       ),
@@ -221,7 +221,7 @@ class _CountChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -230,7 +230,7 @@ class _CountChip extends StatelessWidget {
             '$count',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -283,7 +283,7 @@ class IntelDuplicatesSection extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.fomraBorder),
                 ),
                 child: Column(
@@ -292,7 +292,7 @@ class IntelDuplicatesSection extends StatelessWidget {
                     Text(
                       'Match: ${g.matchFields.join(', ')} · ${g.leads.length} leads',
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -361,7 +361,7 @@ class IntelPredictiveSection extends StatelessWidget {
           Text(
             'Best performing villages',
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -395,7 +395,7 @@ class IntelPredictiveSection extends StatelessWidget {
           Text(
             'Fastest closing executives',
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -429,7 +429,7 @@ class IntelPredictiveSection extends StatelessWidget {
           Text(
             'Seasonal trends (leads added / closed by month)',
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -447,7 +447,7 @@ class IntelPredictiveSection extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: context.fomraSurfaceVar,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: context.fomraBorder),
                     ),
                     child: Text(
@@ -483,7 +483,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Column(
@@ -493,7 +493,7 @@ class _StatBox extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -590,7 +590,7 @@ class _RecoBlock extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -645,7 +645,7 @@ class _IntelRow extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
       ),
       subtitle: Text(
         subtitle,
