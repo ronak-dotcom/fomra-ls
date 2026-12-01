@@ -1950,7 +1950,8 @@ class _InputSourceDropdown extends StatelessWidget {
 
 // ── Text field ──────────────────────────────────────────────────────────────
 
-/// Broker Name + Broker Mobile, linked to the Broker Directory.
+/// Broker Mobile first, then the name it belongs to in the Broker Directory
+/// (suggested after 5 digits; typed only for a new number).
 class BrokerSourceFields extends StatefulWidget {
   final TextEditingController nameCtrl;
   final TextEditingController numberCtrl;
@@ -1963,11 +1964,14 @@ class BrokerSourceFields extends StatefulWidget {
 }
 
 class BrokerSourceFieldsState extends State<BrokerSourceFields> {
+  /// Suggestions start after this many digits of the mobile number: fewer
+  /// (e.g. "9840") match too many brokers.
+  static const suggestFrom = 5;
+
   /// The broker the number belongs to, once the user typed or picked a
   /// known number — the name then comes from the directory and is locked.
   BrokerEntry? _known;
   String _lastNumber = '';
-  final _nameFocus = FocusNode();
 
   @override
   void initState() {
@@ -1975,9 +1979,6 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
     _lastNumber = widget.numberCtrl.text;
     widget.numberCtrl.addListener(_onNumberChanged);
     widget.nameCtrl.addListener(_rebuild);
-    _nameFocus.addListener(() {
-      if (mounted && !_nameFocus.hasFocus) _fillFromExactName();
-    });
     BrokerDirectory.instance.addListener(_rebuild);
     BrokerDirectory.instance.ensureLoaded();
   }
@@ -1987,7 +1988,6 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
     widget.numberCtrl.removeListener(_onNumberChanged);
     widget.nameCtrl.removeListener(_rebuild);
     BrokerDirectory.instance.removeListener(_rebuild);
-    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -1995,33 +1995,34 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
     if (mounted) setState(() {});
   }
 
+  int get _digits =>
+      widget.numberCtrl.text.replaceAll(RegExp(r'\D'), '').length;
+
   // Only reacts when the number actually changes (not on load of an existing
   // lead), so opening an old lead never rewrites its broker name.
   void _onNumberChanged() {
     final text = widget.numberCtrl.text;
     if (text == _lastNumber) return;
     _lastNumber = text;
+    final was = _known;
     final match = BrokerDirectory.instance.byPhone(text);
     setState(() => _known = match);
-    if (match != null && widget.nameCtrl.text.trim() != match.displayName) {
-      widget.nameCtrl.text = match.displayName;
+    if (match != null) {
+      if (widget.nameCtrl.text.trim() != match.displayName) {
+        widget.nameCtrl.text = match.displayName;
+      }
+    } else if (was != null &&
+        widget.nameCtrl.text.trim() == was.displayName.trim()) {
+      // The number moved off a known broker: their name no longer applies.
+      widget.nameCtrl.clear();
     }
-  }
-
-  /// Leaving the name box with a name that is exactly one known broker
-  /// fills in their number (only into an empty number box). Waiting for the
-  /// box to lose focus means "Mani" doesn't fill while "Mani K" is typed.
-  void _fillFromExactName() {
-    if (_known != null || widget.numberCtrl.text.trim().isNotEmpty) return;
-    final matches = BrokerDirectory.instance.exactName(widget.nameCtrl.text);
-    if (matches.length == 1) _pick(matches.single);
   }
 
   void _pick(BrokerEntry b) {
     widget.numberCtrl.text = b.phone;
     widget.nameCtrl.text = b.displayName;
     setState(() => _known = b);
-    _nameFocus.unfocus();
+    FocusScope.of(context).unfocus();
   }
 
   void _unlock() {
@@ -2033,49 +2034,22 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
   @override
   Widget build(BuildContext context) {
     final known = _known;
-    final query = widget.nameCtrl.text;
-    // Stays up after the name box loses focus (a tap on a suggestion or
-    // the number box would otherwise hide it before the tap lands), until a
-    // broker is picked or a full number is typed.
-    final numberDigits =
-        widget.numberCtrl.text.replaceAll(RegExp(r'\D'), '').length;
-    final suggestions = known != null || numberDigits >= 10
-        ? const <BrokerEntry>[]
-        : BrokerDirectory.instance.suggest(query, limit: 5);
-    // A known number typed in the number field also offers its broker.
-    final numberMatch = known == null
-        ? BrokerDirectory.instance.suggest(widget.numberCtrl.text, limit: 3)
-            .where((b) => widget.numberCtrl.text.replaceAll(RegExp(r'\D'), '').length < 10)
-            .toList()
+    final digits = _digits;
+    // Number first: brokers whose number holds the digits typed so far,
+    // once there are enough of them to narrow it down.
+    final suggestions = known == null && digits >= suggestFrom && digits < 10
+        ? BrokerDirectory.instance.suggest(widget.numberCtrl.text, limit: 5)
         : const <BrokerEntry>[];
+    // The name follows the number: filled (and locked) for a known number,
+    // typed only for a new 10-digit number. Typing a name never picks a
+    // broker, so a same-name broker's number can't be chosen by mistake.
+    final nameOpen = known == null && digits >= 10;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         addLeadFormRow(
           context,
-          TextFormField(
-            key: const ValueKey('broker-name'),
-            controller: widget.nameCtrl,
-            focusNode: _nameFocus,
-            readOnly: known != null,
-            textCapitalization: TextCapitalization.words,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: context.fomraTextPrimary,
-            ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Broker Name is required'
-                : null,
-            decoration: addLeadInputDecoration(
-              context,
-              label: 'Broker Name',
-              hint: 'Type to find a known broker',
-              icon: Icons.person_outline_rounded,
-              required: true,
-            ),
-          ),
           TextFormField(
             key: const ValueKey('broker-number'),
             controller: widget.numberCtrl,
@@ -2091,8 +2065,33 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
             decoration: addLeadInputDecoration(
               context,
               label: 'Broker Mobile Number',
-              hint: '10-digit phone number',
+              hint: 'Type the number, the name follows',
               icon: Icons.phone_outlined,
+              required: true,
+            ),
+          ),
+          TextFormField(
+            key: const ValueKey('broker-name'),
+            controller: widget.nameCtrl,
+            readOnly: !nameOpen,
+            textCapitalization: TextCapitalization.words,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: context.fomraTextPrimary,
+            ),
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? 'Broker Name is required'
+                : null,
+            decoration: addLeadInputDecoration(
+              context,
+              label: 'Broker Name',
+              hint: known != null
+                  ? 'From the Broker Directory'
+                  : nameOpen
+                      ? 'New broker: type their name'
+                      : 'Type the mobile number first',
+              icon: Icons.person_outline_rounded,
               required: true,
             ),
           ),
@@ -2117,8 +2116,30 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
               ),
               TextButton(onPressed: _unlock, child: const Text('Change')),
             ]),
+          )
+        else if (nameOpen)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'New number: type the broker\'s name.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: context.fomraTextSecondary,
+              ),
+            ),
+          )
+        else if (digits > 0 && digits < suggestFrom)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Known brokers show after $suggestFrom digits.',
+              style: TextStyle(
+                fontSize: 12,
+                color: context.fomraTextTertiary,
+              ),
+            ),
           ),
-        if (suggestions.isNotEmpty || numberMatch.isNotEmpty)
+        if (suggestions.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 8),
             decoration: BoxDecoration(
@@ -2133,32 +2154,32 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
                 side: BorderSide(color: context.fomraBorder),
               ),
               child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                  child: Text(
-                    'Known brokers — tap to fill',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.fomraTextTertiary,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                    child: Text(
+                      'Known brokers with this number — tap to fill',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.fomraTextTertiary,
+                      ),
                     ),
                   ),
-                ),
-                for (final b in {...suggestions, ...numberMatch})
-                  ListTile(
-                    key: ValueKey('broker-suggestion-${b.phone}'),
-                    dense: true,
-                    leading: const Icon(Icons.handshake_outlined,
-                        size: 20, color: AppColors.primary),
-                    title: Text(b.displayName,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(b.phoneLabel),
-                    onTap: () => _pick(b),
-                  ),
-              ],
-            ),
+                  for (final b in suggestions)
+                    ListTile(
+                      key: ValueKey('broker-suggestion-${b.phone}'),
+                      dense: true,
+                      leading: const Icon(Icons.handshake_outlined,
+                          size: 20, color: AppColors.primary),
+                      title: Text(b.phoneLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(b.displayName),
+                      onTap: () => _pick(b),
+                    ),
+                ],
+              ),
             ),
           ),
       ],

@@ -10,8 +10,8 @@ void main() {
           displayName: 'Sebastin',
           aliases: ['sebastin', 'sabestin'],
         ),
+        BrokerEntry(phone: '9841355210', displayName: 'Selvam K'),
         BrokerEntry(phone: '9514813669', displayName: 'Mani'),
-        BrokerEntry(phone: '9840012345', displayName: 'Mani K'),
         BrokerEntry(phone: '9444012345', displayName: 'Ravi'),
         BrokerEntry(phone: '9444054321', displayName: 'Ravi'),
       ]));
@@ -23,93 +23,80 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-          child: Column(children: [
-            BrokerSourceFields(nameCtrl: name, numberCtrl: number),
-            const TextField(key: ValueKey('elsewhere')),
-          ]),
+          child: BrokerSourceFields(nameCtrl: name, numberCtrl: number),
         ),
       ),
     ));
     return (name, number);
   }
 
+  bool nameLocked(WidgetTester t) => t
+      .widget<EditableText>(find.descendant(
+          of: find.byKey(const ValueKey('broker-name')),
+          matching: find.byType(EditableText)))
+      .readOnly;
+
+  final number = find.byKey(const ValueKey('broker-number'));
+
   testWidgets('a known number fills and locks the broker name', (t) async {
     final (name, _) = await pump(t);
-    await t.enterText(
-        find.byKey(const ValueKey('broker-number')), '9841309113');
+    await t.enterText(number, '9841309113');
     await t.pump();
     expect(name.text, 'Sebastin');
     expect(find.textContaining('Known broker · Sebastin'), findsOneWidget);
-    final field = t.widget<EditableText>(find.descendant(
-        of: find.byKey(const ValueKey('broker-name')),
-        matching: find.byType(EditableText)));
-    expect(field.readOnly, isTrue);
+    expect(nameLocked(t), isTrue);
   });
 
-  testWidgets('typing a misspelt name suggests the known broker', (t) async {
-    final (name, number) = await pump(t);
-    await t.tap(find.byKey(const ValueKey('broker-name')));
-    await t.enterText(find.byKey(const ValueKey('broker-name')), 'sabastin');
-    await t.pump();
-    final tile = find.byKey(const ValueKey('broker-suggestion-9841309113'));
-    expect(tile, findsOneWidget);
-    await t.tap(tile);
-    await t.pump();
-    expect(name.text, 'Sebastin');
-    expect(number.text, '9841309113');
-  });
-
-  testWidgets('suggestions stay up after leaving the name box', (t) async {
+  testWidgets('no suggestions before 5 digits', (t) async {
     await pump(t);
-    await t.tap(find.byKey(const ValueKey('broker-name')));
-    await t.enterText(find.byKey(const ValueKey('broker-name')), 'man');
+    await t.enterText(number, '9841');
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('broker-number')));
-    await t.pump();
-    // Still listed, so a tap can still fill the number.
-    expect(find.byKey(const ValueKey('broker-suggestion-9514813669')),
-        findsOneWidget);
-    expect(find.byKey(const ValueKey('broker-suggestion-9840012345')),
-        findsOneWidget);
+    expect(find.byKey(const ValueKey('broker-suggestion-9841309113')),
+        findsNothing);
+    expect(find.text('Known brokers show after 5 digits.'), findsOneWidget);
   });
 
-  testWidgets('leaving the box with an exact known name fills the number',
+  testWidgets('5 digits suggest brokers with that number; a tap fills both',
       (t) async {
-    final (name, number) = await pump(t);
-    await t.tap(find.byKey(const ValueKey('broker-name')));
-    await t.enterText(find.byKey(const ValueKey('broker-name')), 'mani');
+    final (name, num) = await pump(t);
+    await t.enterText(number, '98413');
     await t.pump();
-    // Still typing: nothing filled yet ("Mani" could become "Mani K").
-    expect(number.text, isEmpty);
-    await t.tap(find.byKey(const ValueKey('elsewhere')));
+    expect(find.byKey(const ValueKey('broker-suggestion-9841309113')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('broker-suggestion-9841355210')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('broker-suggestion-9514813669')),
+        findsNothing);
+    await t.tap(find.byKey(const ValueKey('broker-suggestion-9841355210')));
     await t.pump();
-    expect(number.text, '9514813669');
-    expect(name.text, 'Mani');
-    expect(find.textContaining('Known broker · Mani'), findsOneWidget);
+    expect(num.text, '9841355210');
+    expect(name.text, 'Selvam K');
   });
 
-  testWidgets('two brokers with the same name still need a tap', (t) async {
-    final (_, number) = await pump(t);
-    await t.tap(find.byKey(const ValueKey('broker-name')));
+  testWidgets('the name box waits for the number; a new number opens it',
+      (t) async {
+    final (name, _) = await pump(t);
+    expect(nameLocked(t), isTrue);
+    await t.enterText(number, '9000011111');
+    await t.pump();
+    expect(nameLocked(t), isFalse);
+    expect(find.text("New number: type the broker's name."), findsOneWidget);
     await t.enterText(find.byKey(const ValueKey('broker-name')), 'Ravi');
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('elsewhere')));
-    await t.pump();
-    expect(number.text, isEmpty);
+    // A same-name broker is never picked from the name.
     expect(find.byKey(const ValueKey('broker-suggestion-9444012345')),
-        findsOneWidget);
-    expect(find.byKey(const ValueKey('broker-suggestion-9444054321')),
-        findsOneWidget);
+        findsNothing);
+    expect(name.text, 'Ravi');
   });
 
-  testWidgets('a number already typed is never replaced', (t) async {
-    final (_, number) = await pump(t);
-    await t.enterText(
-        find.byKey(const ValueKey('broker-number')), '9000011111');
-    await t.tap(find.byKey(const ValueKey('broker-name')));
-    await t.enterText(find.byKey(const ValueKey('broker-name')), 'Mani');
-    await t.tap(find.byKey(const ValueKey('elsewhere')));
+  testWidgets('changing the number off a known broker clears their name',
+      (t) async {
+    final (name, _) = await pump(t);
+    await t.enterText(number, '9514813669');
     await t.pump();
-    expect(number.text, '9000011111');
+    expect(name.text, 'Mani');
+    await t.enterText(number, '951481366');
+    await t.pump();
+    expect(name.text, isEmpty);
   });
 }
