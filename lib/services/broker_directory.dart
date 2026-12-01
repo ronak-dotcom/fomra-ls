@@ -114,17 +114,6 @@ class BrokerDirectory extends ChangeNotifier {
     }
   }
 
-  /// Known brokers whose name, or one of its spellings, is exactly [name]
-  /// (ignoring case, spaces and dots).
-  List<BrokerEntry> exactName(String name) {
-    final q = nameKey(name);
-    if (q.length < 2) return const [];
-    return [
-      for (final b in _byPhone.values)
-        if ({b.displayName, ...b.aliases}.any((n) => nameKey(n) == q)) b,
-    ];
-  }
-
   /// Known brokers whose name or number matches [query], best first: exact
   /// and prefix matches, then near-spellings ("kalai" finds Kalaiarasu,
   /// "sabestin" finds Sebastin). Searches every spelling seen, not just the
