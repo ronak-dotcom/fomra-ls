@@ -73,7 +73,7 @@ Future<bool> confirmSignOut(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('Sign out?'),
       content: const Text('Are you sure you want to sign out?'),
       actions: [
@@ -214,7 +214,7 @@ class MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.icon,
-    this.accent = AppColors.primary,
+    this.accent,
     this.trendLabel,
     this.trendUp,
     this.onTap,
@@ -224,7 +224,8 @@ class MetricCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData? icon;
-  final Color accent;
+  /// Defaults to the theme's primary colour.
+  final Color? accent;
   final String? trendLabel;
   final bool? trendUp;
   final VoidCallback? onTap;
@@ -234,6 +235,7 @@ class MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = this.accent ?? AppColors.primary;
     final numeric = int.tryParse(value.replaceAll(RegExp(r'[^0-9-]'), ''));
 
     return AppCard(
@@ -272,7 +274,7 @@ class MetricCard extends StatelessWidget {
               : Text(
                   value,
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                 ),
@@ -467,7 +469,7 @@ class _TrendPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -477,7 +479,7 @@ class _TrendPill extends StatelessWidget {
           const SizedBox(width: 2),
           Text(label,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+                  fontSize: 11, fontWeight: FontWeight.w600, color: color)),
         ],
       ),
     );
@@ -523,24 +525,30 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _color;
+    // Calm label: faint tint, hairline border, a dot (or the icon) + text.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: filled ? color.withValues(alpha: 0.12) : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: filled ? 0.0 : 0.5)),
+        color: filled ? color.withValues(alpha: 0.07) : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppColors.radiusXs),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 5),
-          ],
+          if (icon != null)
+            Icon(icon, size: 13, color: color)
+          else
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w700, color: color, letterSpacing: 0.1),
+                fontSize: 12, fontWeight: FontWeight.w500, color: color),
           ),
         ],
       ),
@@ -590,7 +598,7 @@ class SectionHeader extends StatelessWidget {
                           : Theme.of(context).textTheme.headlineMedium)
                       ?.copyWith(
                     color: context.fomraTextPrimary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -650,7 +658,7 @@ class EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: context.fomraTextPrimary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
             ),
             if (message != null) ...[
@@ -752,7 +760,7 @@ class InfoCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
-    this.accent = AppColors.primary,
+    this.accent,
     this.trailing,
     this.onTap,
   });
@@ -760,12 +768,14 @@ class InfoCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
-  final Color accent;
+  /// Defaults to the theme's primary colour.
+  final Color? accent;
   final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final accent = this.accent ?? AppColors.primary;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -821,18 +831,20 @@ class DashboardTile extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.accent = AppColors.primary,
+    this.accent,
     this.subtitle,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
-  final Color accent;
+  /// Defaults to the theme's primary colour.
+  final Color? accent;
   final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
+    final accent = this.accent ?? AppColors.primary;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -859,7 +871,7 @@ class DashboardTile extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: context.fomraTextPrimary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
           ),
           if (subtitle != null) ...[
@@ -919,7 +931,7 @@ class AppSearchField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(999),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
@@ -1150,7 +1162,7 @@ class _AnimatedCounterState extends State<AnimatedCounter>
         // Honour a colour the caller passes (e.g. white on a dark banner);
         // only default it when none is given.
         .copyWith(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: widget.style?.color ?? context.fomraTextPrimary,
         );
     return AnimatedBuilder(
@@ -1183,7 +1195,7 @@ class LiveGpsBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
           color: AppColors.success.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColors.success.withValues(alpha: 0.28)),
         ),
         child: Row(
@@ -1195,7 +1207,7 @@ class LiveGpsBadge extends StatelessWidget {
               'Live',
               style: TextStyle(
                 fontSize: 9.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.2,
                 color: AppColors.success,
               ),

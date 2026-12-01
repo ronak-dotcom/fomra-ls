@@ -202,9 +202,9 @@ class _ReasonCardState extends State<_ReasonCard> {
                 height: 36,
                 decoration: BoxDecoration(
                   color: AppColors.error.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.label_off_outlined,
                   size: 18,
                   color: AppColors.error,
@@ -220,7 +220,7 @@ class _ReasonCardState extends State<_ReasonCard> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -277,7 +277,7 @@ class _ReasonCardState extends State<_ReasonCard> {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: count == 0 ? context.fomraTextTertiary : AppColors.error,
         ),
       ),

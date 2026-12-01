@@ -390,7 +390,7 @@ class _TngisParcelMapState extends State<TngisParcelMap> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 9,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: Color(0xFFFFF59D),
                           shadows: [
                             Shadow(color: Colors.black, blurRadius: 2),

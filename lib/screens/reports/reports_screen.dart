@@ -184,7 +184,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             Text('Filters',
                 style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary)),
             const Spacer(),
             if (_hasActiveFilters)
@@ -404,7 +404,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           'Reports',
           style: TextStyle(
             fontSize: FomraLayout.responsiveClamp(context, min: 20, max: 22),
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: context.fomraTextPrimary,
           ),
         ),
@@ -470,7 +470,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   '${tiles[i].leads.length}',
                   style: TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                     color: context.fomraTextPrimary,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -547,7 +547,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         height: 38,
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
         ),
         alignment: Alignment.center,
         child: Icon(icon, size: 19, color: AppColors.primary),
@@ -556,7 +556,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         title,
         style: TextStyle(
           fontSize: 14.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: context.fomraTextPrimary,
         ),
       ),

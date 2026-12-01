@@ -45,7 +45,7 @@ class BiSectionCard extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 18, color: color),
@@ -59,7 +59,7 @@ class BiSectionCard extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -212,7 +212,7 @@ class _PipeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(8);
     final decoration = BoxDecoration(
       color: context.fomraSurfaceVar.withValues(alpha: 0.55),
       borderRadius: radius,
@@ -230,7 +230,7 @@ class _PipeTile extends StatelessWidget {
                   height: 24,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   alignment: Alignment.center,
                   child: Icon(icon, size: 14, color: accent),
@@ -240,7 +240,7 @@ class _PipeTile extends StatelessWidget {
                   value,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                     height: 1.1,
                   ),
@@ -254,7 +254,7 @@ class _PipeTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -343,7 +343,7 @@ class _FunnelRow extends StatelessWidget {
                 row.stage.label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -367,7 +367,7 @@ class _FunnelRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -475,11 +475,11 @@ class _AgeTile extends StatelessWidget {
                   subtitle: '${row.leads.length} lead${row.leads.length == 1 ? '' : 's'}',
                   leads: row.leads,
                 ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Ink(
           decoration: BoxDecoration(
             color: accent.withValues(alpha: overdue ? 0.12 : 0.07),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: accent.withValues(alpha: overdue ? 0.45 : 0.22),
             ),
@@ -498,17 +498,17 @@ class _AgeTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextSecondary,
                       ),
                     ),
                   ),
                   if (overdue)
-                    const Text(
+                    Text(
                       'OVERDUE',
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.error,
                       ),
                     ),
@@ -523,7 +523,7 @@ class _AgeTile extends StatelessWidget {
                     '${row.leadCount}',
                     style: TextStyle(
                       fontSize: 19,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       height: 1.1,
                       color: context.fomraTextPrimary,
                     ),
@@ -573,7 +573,7 @@ class BiBottleneckSection extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.fomraBorder),
                 ),
                 child: Row(
@@ -586,7 +586,7 @@ class BiBottleneckSection extends StatelessWidget {
                             row.label,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: context.fomraTextPrimary,
                             ),
                           ),
@@ -611,13 +611,13 @@ class BiBottleneckSection extends StatelessWidget {
                                 ? AppColors.error
                                 : AppColors.success)
                             .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '${row.count}',
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: row.count > 0
                               ? AppColors.error
                               : AppColors.success,
@@ -665,7 +665,7 @@ class BiExecutiveSection extends StatelessWidget {
                 headingTextStyle:
                     Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: context.fomraTextSecondary,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 0.5,
                         ),
                 columns: const [
@@ -697,7 +697,7 @@ class BiExecutiveSection extends StatelessWidget {
                         DataCell(Text('${entry.value.rank}')),
                         DataCell(Text(
                           entry.value.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         )),
                         DataCell(Text('${entry.value.assignedLeads}')),
                         DataCell(Text('${entry.value.convertedLeads}')),
@@ -781,7 +781,7 @@ class BiHeatmapSection extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: _color(row.level).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: _color(row.level).withValues(alpha: 0.35),
                       ),
@@ -795,7 +795,7 @@ class BiHeatmapSection extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -919,7 +919,7 @@ class _SlaStat extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Column(
@@ -928,7 +928,7 @@ class _SlaStat extends StatelessWidget {
             '$count',
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -971,7 +971,7 @@ class _SlaList extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -996,7 +996,7 @@ class _SlaList extends StatelessWidget {
                         : '${item.daysRemaining}d left',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: color,
                 ),
               ),

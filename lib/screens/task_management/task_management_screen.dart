@@ -116,7 +116,7 @@ Future<void> showLeadTasksSheet(
       builder: (_, controller) => Container(
         decoration: BoxDecoration(
           color: ctx.fomraSurface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
         ),
         child: Column(
           children: [
@@ -130,15 +130,15 @@ Future<void> showLeadTasksSheet(
                       title,
                       style: const TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Text(
                     '${tasks.length}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),
@@ -538,13 +538,13 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
           final item = stats[i];
           return InkWell(
             onTap: () => _tabController.animateTo(item.$5),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             child: Container(
             width: 130,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: glass,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: glassBorder),
             ),
             child: Column(
@@ -555,7 +555,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1,
                   ),
                 ),
@@ -580,7 +580,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
   Widget _buildAddTaskFab() => Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF2563EB), Color(0xFF2563EB)],
+            colors: [Color(0xFF1F4E9C), Color(0xFF1F4E9C)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -635,10 +635,10 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                   Stack(clipBehavior: Clip.none, children: [
                     Material(
                       color: glass,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(8),
                       child: InkWell(
                         onTap: _showNotificationsSheet,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(8),
                         child: const Padding(
                           padding: EdgeInsets.all(10),
                           child: Icon(Icons.notifications_outlined,
@@ -653,7 +653,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                         child: Container(
                           width: 16,
                           height: 16,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                               color: AppColors.error, shape: BoxShape.circle),
                           child: Center(
                             child: Text('$_unread',
@@ -704,10 +704,8 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
   }
 
   PreferredSizeWidget _portalAppBar(String title) => AppBar(
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
         title: Text(title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
@@ -766,10 +764,10 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Material(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               child: InkWell(
                 onTap: _openAddTask,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(children: [
@@ -777,7 +775,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.add_task,
                           color: Colors.white, size: 24),
@@ -789,7 +787,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                         children: [
                           Text('Add New Task',
                               style: TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w700)),
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
                           SizedBox(height: 2),
                           Text('Assign work to employees',
                               style: TextStyle(
@@ -881,7 +879,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
           filled: true,
           fillColor: context.fomraSurfaceVar,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
         ),
@@ -918,7 +916,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
                 child: Container(
                   width: 16,
                   height: 16,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                       color: AppColors.error, shape: BoxShape.circle),
                   child: Center(
                     child: Text('$_unread',
@@ -1046,7 +1044,7 @@ class _TaskList extends StatelessWidget {
               style: TextStyle(
                 color: context.fomraTextPrimary,
                 fontSize: 18,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 6),
@@ -1239,7 +1237,7 @@ class _TaskCard extends StatelessWidget {
                               '${task.reminderOffsets.length} reminder',
                               AppColors.info),
                         if (task.isSlaBreached)
-                          const _MicroChip(
+                          _MicroChip(
                               Icons.timer_off, 'SLA breached', AppColors.error),
                       ]),
                     ],
@@ -1449,7 +1447,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
               decoration: BoxDecoration(
                 color: context.fomraSurface,
                 borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                    const BorderRadius.vertical(top: Radius.circular(12)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.08),
@@ -1546,7 +1544,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
                                         ),
                                         backgroundColor: AppColors.primary,
                                         side:
-                                            const BorderSide(color: AppColors.primary),
+                                            BorderSide(color: AppColors.primary),
                                         deleteIcon: const Icon(Icons.close,
                                             size: 16, color: Colors.white),
                                         onDeleted: () => setState(
@@ -1606,7 +1604,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
                   'Create Task',
                   style: TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -1654,7 +1652,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
           ),
           labelStyle: TextStyle(
             color: selected ? entry.$3 : context.fomraTextPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
           onSelected: (_) => setState(() => _priority = entry.$1),
         );
@@ -1667,13 +1665,13 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
     final dueIn = _dueDate.difference(DateTime(now.year, now.month, now.day)).inDays;
     return InkWell(
       onTap: _pickDueDate,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar,
           border: Border.all(color: context.fomraBorder),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
@@ -1691,7 +1689,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
                     '${_dueDate.day}/${_dueDate.month}/${_dueDate.year}',
                     style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary),
                   ),
                   const SizedBox(height: 2),
@@ -1761,7 +1759,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(96, 46),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             child: const Text('Cancel'),
@@ -1775,7 +1773,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ),
@@ -1794,7 +1792,7 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
         padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(vertical: 4)),
         shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: context.fomraBorder),
         )),
       ),
@@ -1802,14 +1800,14 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
         return InkWell(
           onTap: () =>
               controller.isOpen ? controller.close() : controller.open(),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           child: Container(
             padding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar,
               border: Border.all(color: context.fomraBorder),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(children: [
               Icon(Icons.group_outlined,
@@ -1863,10 +1861,10 @@ class _AddTaskSheetState extends State<_AddTaskSheet>
             backgroundColor: AppColors.primary.withValues(alpha: 0.14),
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 color: AppColors.primary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1928,7 +1926,7 @@ class _TaskDetailSheet extends StatelessWidget {
       builder: (_, controller) => Container(
         decoration: BoxDecoration(
           color: context.fomraSurface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
         ),
         child: Column(children: [
           _SheetHandle(),
@@ -1938,7 +1936,7 @@ class _TaskDetailSheet extends StatelessWidget {
               Expanded(
                   child: Text(task.title,
                       style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700))),
+                          fontSize: 17, fontWeight: FontWeight.w600))),
               _PriorityBadge(priority: task.priority),
             ]),
           ),
@@ -1983,7 +1981,7 @@ class _TaskDetailSheet extends StatelessWidget {
                                     ? _statusColor(s)
                                     : AppColors.textSecondary,
                                 fontWeight: active
-                                    ? FontWeight.w700
+                                    ? FontWeight.w600
                                     : FontWeight.normal)),
                       ]),
                     );
@@ -2013,20 +2011,20 @@ class _TaskDetailSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text('${task.completionPercent}%',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.primary)),
                     ]),
                     if (task.completedAt != null) ...[
                       const SizedBox(height: 6),
                       Row(children: [
-                        const Icon(Icons.check_circle,
+                        Icon(Icons.check_circle,
                             size: 14, color: AppColors.success),
                         const SizedBox(width: 6),
                         Text(
                             'Completed on ${task.completedAt!.day}/${task.completedAt!.month}/${task.completedAt!.year}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12, color: AppColors.success)),
                       ]),
                     ],
@@ -2111,17 +2109,17 @@ class _TaskDetailSheet extends StatelessWidget {
                                       color: AppColors.info
                                           .withValues(alpha: 0.1),
                                       borderRadius:
-                                          BorderRadius.circular(20),
+                                          BorderRadius.circular(10),
                                     ),
                                     child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(Icons.alarm,
+                                          Icon(Icons.alarm,
                                               size: 12,
                                               color: AppColors.info),
                                           const SizedBox(width: 5),
                                           Text(_offsetLabel(d),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                   fontSize: 12,
                                                   color: AppColors.info,
                                                   fontWeight:
@@ -2159,7 +2157,7 @@ class _TaskDetailSheet extends StatelessWidget {
                     icon: Icons.folder_outlined,
                     title: 'Module',
                     child: Text(task.module,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600)),
@@ -2194,7 +2192,7 @@ class _NotificationsSheet extends StatelessWidget {
       builder: (_, controller) => Container(
         decoration: BoxDecoration(
           color: context.fomraSurface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
         ),
         child: Column(children: [
           _SheetHandle(),
@@ -2203,7 +2201,7 @@ class _NotificationsSheet extends StatelessWidget {
             child: Row(children: [
               const Text('Notifications',
                   style:
-                      TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const Spacer(),
               if (notifications.isNotEmpty)
                 TextButton(
@@ -2211,7 +2209,7 @@ class _NotificationsSheet extends StatelessWidget {
                     onMarkAllRead();
                     Navigator.pop(context);
                   },
-                  child: const Text('Mark all read',
+                  child: Text('Mark all read',
                       style: TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w600)),
@@ -2254,7 +2252,7 @@ class _NotificationsSheet extends StatelessWidget {
                           radius: 18,
                           backgroundColor:
                               AppColors.primary.withValues(alpha: 0.1),
-                          child: const Icon(Icons.task_alt,
+                          child: Icon(Icons.task_alt,
                               size: 16, color: AppColors.primary),
                         ),
                         title: Text(n.message,
@@ -2273,7 +2271,7 @@ class _NotificationsSheet extends StatelessWidget {
                             : Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                     color: AppColors.error,
                                     shape: BoxShape.circle),
                               ),
@@ -2342,7 +2340,7 @@ class _FormSectionCard extends StatelessWidget {
                 height: 30,
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 16, color: AppColors.primary),
@@ -2352,7 +2350,7 @@ class _FormSectionCard extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -2398,9 +2396,9 @@ class _DetailSection extends StatelessWidget {
             Icon(icon, size: 15, color: AppColors.primary),
             const SizedBox(width: 6),
             Text(title,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                     letterSpacing: 0.3)),
           ]),
@@ -2423,7 +2421,7 @@ class _EscalationTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.warning.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
               color: AppColors.warning.withValues(alpha: 0.25)),
         ),
@@ -2443,7 +2441,7 @@ class _EscalationTile extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: context.fomraTextPrimary),
           )),
           if (rule.triggered)
-            const _MicroChip(Icons.warning, 'Triggered', AppColors.error),
+            _MicroChip(Icons.warning, 'Triggered', AppColors.error),
         ]),
       );
 }
@@ -2459,7 +2457,7 @@ class _AvatarChip extends StatelessWidget {
             horizontal: large ? 10 : 8, vertical: large ? 5 : 3),
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           CircleAvatar(
@@ -2493,13 +2491,13 @@ class _MicroChip extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20)),
+            borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 10, color: color),
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
-                  fontSize: 9, color: color, fontWeight: FontWeight.w700)),
+                  fontSize: 9, color: color, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -2516,7 +2514,7 @@ class _InfoPill extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(label,
@@ -2526,7 +2524,7 @@ class _InfoPill extends StatelessWidget {
                   fontWeight: FontWeight.w600)),
           Text(value,
               style: TextStyle(
-                  fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+                  fontSize: 11, color: color, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -2542,10 +2540,10 @@ class _PriorityBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
           color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(20)),
+          borderRadius: BorderRadius.circular(10)),
       child: Text(_priorityLabel(priority),
           style: TextStyle(
-              color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+              color: color, fontSize: 10, fontWeight: FontWeight.w600)),
     );
   }
 }

@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
                 min: 20,
                 max: 22,
               ),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -241,7 +241,7 @@ class _SettingsTileState extends State<_SettingsTile> {
           padding: EdgeInsets.all(tilePadding),
           decoration: BoxDecoration(
             color: context.fomraSurface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor, width: _hovered ? 1.5 : 1),
             boxShadow: _hovered ? context.fomraCardShadow : null,
           ),
@@ -254,7 +254,7 @@ class _SettingsTileState extends State<_SettingsTile> {
                 height: compact ? 32 : 38,
                 decoration: BoxDecoration(
                   color: widget.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   widget.icon,
@@ -274,7 +274,7 @@ class _SettingsTileState extends State<_SettingsTile> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: compact ? 11.5 : 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -394,7 +394,7 @@ class _DroppedReasonsPageState extends State<_DroppedReasonsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('Hide this drop reason?'),
         content: Text(
           '"${reason.label}" will no longer be offered when dropping a lead. '
@@ -474,7 +474,7 @@ class _DroppedReasonsPageState extends State<_DroppedReasonsPage> {
               'HIDDEN — not offered when dropping a lead',
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.6,
                 color: context.fomraTextTertiary,
               ),
@@ -628,7 +628,7 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
             'Get started',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -684,14 +684,14 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.visibility_outlined,
+              Icon(Icons.visibility_outlined,
                   size: 18, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(
                 'Preview',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -703,7 +703,7 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: context.fomraSurfaceVar.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: context.fomraBorder,
                 style: BorderStyle.solid,
@@ -726,7 +726,7 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -774,14 +774,14 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
+              Icon(Icons.info_outline_rounded,
                   size: 18, color: AppColors.info),
               const SizedBox(width: 8),
               Text(
                 'Import information',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -804,7 +804,7 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
                           r.$2,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -843,13 +843,13 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.rule_rounded, size: 18, color: AppColors.warning),
+              Icon(Icons.rule_rounded, size: 18, color: AppColors.warning),
               const SizedBox(width: 8),
               Text(
                 'Import guidelines',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -862,7 +862,7 @@ class _BulkLeadImportPageState extends State<_BulkLeadImportPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_outline_rounded,
+                  Icon(Icons.check_circle_outline_rounded,
                       size: 16, color: AppColors.success),
                   const SizedBox(width: 8),
                   Expanded(

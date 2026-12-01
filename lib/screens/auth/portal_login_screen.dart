@@ -81,7 +81,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                     Color(0xFF0F2447),
                     Color(0xFF152A52),
                   ]
-                : const [AppColors.primaryDark, AppColors.primary],
+                : [AppColors.primaryDark, AppColors.primary],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -116,7 +116,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                           height: 72,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.3),
                                 width: 1.5),
@@ -141,7 +141,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                               min: 22,
                               max: 26,
                             ),
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -166,7 +166,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: isDark ? context.fomraSurface : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(10),
                             border: isDark
                                 ? Border.all(color: context.fomraBorder)
                                 : null,
@@ -189,7 +189,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                                   'Sign In',
                                   style: TextStyle(
                                     fontSize: 20,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     color: context.fomraTextPrimary,
                                   ),
                                 ),
@@ -264,18 +264,18 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                                     decoration: BoxDecoration(
                                       color: AppColors.error
                                           .withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
                                           color: AppColors.error
                                               .withValues(alpha: 0.3)),
                                     ),
                                     child: Row(children: [
-                                      const Icon(Icons.error_outline,
+                                      Icon(Icons.error_outline,
                                           size: 15, color: AppColors.error),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(_error!,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                                 fontSize: 12,
                                                 color: AppColors.error)),
                                       ),
@@ -298,7 +298,7 @@ class _PortalLoginScreenState extends State<PortalLoginScreen> {
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(
                                           borderRadius:
-                                              BorderRadius.circular(16)),
+                                              BorderRadius.circular(8)),
                                       elevation: 0,
                                     ),
                                     child: _loading

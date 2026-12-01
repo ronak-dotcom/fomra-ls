@@ -174,14 +174,14 @@ class _GroupColumn extends StatelessWidget {
     final more = rows.length - shown.length;
     return Material(
       color: c.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: onOpen,
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: c.withValues(alpha: 0.25)),
           ),
           child: Column(
@@ -195,7 +195,7 @@ class _GroupColumn extends StatelessWidget {
                     energy.plural,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: c,
                     ),
                   ),
@@ -204,7 +204,7 @@ class _GroupColumn extends StatelessWidget {
                   '${rows.length}',
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: c,
                   ),
                 ),
@@ -236,7 +236,7 @@ class _GroupColumn extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -247,7 +247,7 @@ class _GroupColumn extends StatelessWidget {
                       '${r.meetingRate.round()}%',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: c,
                       ),
                     ),
@@ -260,7 +260,7 @@ class _GroupColumn extends StatelessWidget {
                     '+$more more',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: c,
                     ),
                   ),

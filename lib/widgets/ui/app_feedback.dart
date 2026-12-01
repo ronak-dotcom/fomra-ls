@@ -85,12 +85,12 @@ class AppFeedback {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.fomraSurface,
-        icon: const Icon(Icons.error_outline_rounded, color: AppColors.error),
+        icon: Icon(Icons.error_outline_rounded, color: AppColors.error),
         title: Text(
           title,
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: ctx.fomraTextPrimary,
           ),
         ),

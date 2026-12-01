@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 enum InputSource { broker, landowner, referral, internalTeam, existingDatabase }
 
@@ -565,14 +566,24 @@ const leadStatusPipelineOrder = <LeadStatus>[
 
 extension LeadStatusColor on LeadStatus {
   Color get color => switch (this) {
-        LeadStatus.negotiation => const Color(0xFFEA580C),
-        LeadStatus.legal => const Color(0xFF7C3AED),
-        LeadStatus.signed => const Color(0xFF16A34A),
-        LeadStatus.dropped => const Color(0xFFDC2626),
-        LeadStatus.prospectMeetingPending => const Color(0xFFDB2777),
-        LeadStatus.prospectMeetingCompleted => const Color(0xFF0891B2),
-        LeadStatus.managementMeetingCompleted => const Color(0xFF4F46E5),
-        LeadStatus.onHold => const Color(0xFF64748B),
+        // Same hues as always, in calm deep tones on white and lighter
+        // tints on dark.
+        LeadStatus.negotiation =>
+          AppColors.dark ? const Color(0xFFFB923C) : const Color(0xFFC2410C),
+        LeadStatus.legal =>
+          AppColors.dark ? const Color(0xFFA78BFA) : const Color(0xFF6D28D9),
+        LeadStatus.signed =>
+          AppColors.dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
+        LeadStatus.dropped =>
+          AppColors.dark ? const Color(0xFFF87171) : const Color(0xFFB91C1C),
+        LeadStatus.prospectMeetingPending =>
+          AppColors.dark ? const Color(0xFFF472B6) : const Color(0xFFBE185D),
+        LeadStatus.prospectMeetingCompleted =>
+          AppColors.dark ? const Color(0xFF22D3EE) : const Color(0xFF0E7490),
+        LeadStatus.managementMeetingCompleted =>
+          AppColors.dark ? const Color(0xFF818CF8) : const Color(0xFF4338CA),
+        LeadStatus.onHold =>
+          AppColors.dark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
       };
 }
 

@@ -94,6 +94,24 @@ const Set<String> _restorableRoutes = {
   '/settings',
 };
 
+/// The accent colours ([AppColors.primary] and friends) are deeper on white
+/// and lighter on dark. When the theme flips, every screen is rebuilt so
+/// nothing keeps the other mode's colours.
+void _syncAccentColors(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (AppColors.dark == dark) return;
+  AppColors.dark = dark;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+  });
+}
+
 class FomraLSApp extends StatelessWidget {
   const FomraLSApp({super.key});
 
@@ -111,11 +129,12 @@ class FomraLSApp extends StatelessWidget {
         // so existing spacing/layout is preserved. Still honours the OS
         // accessibility setting, just with a raised floor.
         builder: (context, child) {
+          _syncAccentColors(context);
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(
               textScaler: mq.textScaler.clamp(
-                minScaleFactor: 1.12,
+                minScaleFactor: 1.05,
                 maxScaleFactor: 1.3,
               ),
             ),
@@ -253,7 +272,7 @@ class _StartupScreenState extends State<_StartupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF2563EB),
+      backgroundColor: const Color(0xFF1F4E9C),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -265,7 +284,7 @@ class _StartupScreenState extends State<_StartupScreen> {
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 32,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -305,9 +324,9 @@ class _StartupScreenState extends State<_StartupScreen> {
                           label: const Text('Retry'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF2563EB),
+                            foregroundColor: const Color(0xFF1F4E9C),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
+                                borderRadius: BorderRadius.circular(8)),
                           ),
                         ),
                       ),

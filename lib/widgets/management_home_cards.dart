@@ -90,10 +90,10 @@ class _AllClearLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.success.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(children: [
-          const Icon(Icons.check_circle_outline_rounded,
+          Icon(Icons.check_circle_outline_rounded,
               size: 18, color: AppColors.success),
           const SizedBox(width: 8),
           Expanded(
@@ -101,7 +101,7 @@ class _AllClearLine extends StatelessWidget {
               labels == null
                   ? 'All clear — nothing is waiting right now'
                   : 'All clear: ${labels!.join(' · ')}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.success,
@@ -288,14 +288,14 @@ class _AttentionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: item.color.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: item.onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: item.color.withValues(alpha: 0.30)),
           ),
           child: Row(children: [
@@ -309,7 +309,7 @@ class _AttentionRow extends StatelessWidget {
                   Text(item.title,
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       )),
                   Text(item.subtitle,
@@ -325,7 +325,7 @@ class _AttentionRow extends StatelessWidget {
               '${item.count}',
               style: TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: item.color,
               ),
             ),
@@ -363,7 +363,7 @@ class PropertyPipelineCard extends StatelessWidget {
   final List<LandLead> leads;
   const PropertyPipelineCard({super.key, required this.leads});
 
-  static const _stages = <(String, List<LeadStatus>, Color)>[
+  static final _stages = <(String, List<LeadStatus>, Color)>[
     (
       'Owner meeting pending',
       [LeadStatus.prospectMeetingPending],
@@ -382,7 +382,7 @@ class PropertyPipelineCard extends StatelessWidget {
     ('Closed', [LeadStatus.signed], AppColors.success),
   ];
 
-  static const _termColors = [
+  static final _termColors = [
     AppColors.primary,
     AppColors.purple,
     AppColors.warning,
@@ -461,7 +461,7 @@ class PropertyPipelineCard extends StatelessWidget {
             Text('HOW DEALS ARE STRUCTURED',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.7,
                   color: context.fomraTextTertiary,
                 )),
@@ -530,14 +530,14 @@ class _StageTile extends StatelessWidget {
     final empty = leads.isEmpty;
     return Material(
       color: empty ? Colors.transparent : color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: empty ? null : onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
                 color: empty
                     ? context.fomraBorder
@@ -549,14 +549,14 @@ class _StageTile extends StatelessWidget {
               Text('${leads.length}',
                   style: TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: empty ? context.fomraTextTertiary : color,
                   )),
               Text(label,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.2,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary,
                   )),
               Text('${acres.toStringAsFixed(1)} ac',
@@ -581,7 +581,7 @@ class _InlineLink extends StatelessWidget {
         child: Text(text,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextSecondary,
               decoration: TextDecoration.underline,
             )),

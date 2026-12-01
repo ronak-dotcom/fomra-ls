@@ -20,15 +20,21 @@ enum CompetitorType {
 
 /// Where a competitor project is in its life.
 enum CompetitorStage {
-  upcoming('upcoming', 'Upcoming', AppColors.purple),
-  ongoing('ongoing', 'Ongoing', AppColors.primary),
-  completed('completed', 'Completed', AppColors.success),
-  resale('resale', 'Only resale', AppColors.warning);
+  upcoming('upcoming', 'Upcoming'),
+  ongoing('ongoing', 'Ongoing'),
+  completed('completed', 'Completed'),
+  resale('resale', 'Only resale');
 
-  const CompetitorStage(this.key, this.label, this.color);
+  const CompetitorStage(this.key, this.label);
   final String key;
   final String label;
-  final Color color;
+
+  Color get color => switch (this) {
+        upcoming => AppColors.purple,
+        ongoing => AppColors.primary,
+        completed => AppColors.success,
+        resale => AppColors.warning,
+      };
 
   static CompetitorStage from(String? key) =>
       values.firstWhere((s) => s.key == key, orElse: () => ongoing);

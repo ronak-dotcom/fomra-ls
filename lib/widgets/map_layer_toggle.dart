@@ -59,13 +59,13 @@ class MapLayerToggle extends StatelessWidget {
       color: selected ? selectedBg : unselectedBg,
       elevation: selected ? 2 : 1,
       shadowColor: Colors.black.withValues(alpha: isDark ? 0.5 : 0.2),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -78,7 +78,7 @@ class MapLayerToggle extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: selected ? selectedFg : unselectedFg,
                 ),
               ),

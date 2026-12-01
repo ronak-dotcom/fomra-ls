@@ -480,7 +480,7 @@ class _BiToolbar extends StatelessWidget {
           'Business Intelligence',
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: context.fomraTextPrimary,
           ),
         ),
@@ -727,7 +727,7 @@ class _SignedLeadsRing extends StatelessWidget {
                   strokeWidth: 10,
                   backgroundColor:
                       context.fomraSurfaceVar.withValues(alpha: 0.6),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
+                  valueColor: AlwaysStoppedAnimation<Color>(
                     AppColors.primary,
                   ),
                   strokeCap: StrokeCap.round,
@@ -740,7 +740,7 @@ class _SignedLeadsRing extends StatelessWidget {
                     '${animatedPct.round()}%',
                     style: TextStyle(
                       fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -819,7 +819,7 @@ class _CompactKpiCard extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: def.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(def.icon, color: def.accent, size: 18),
               ),
@@ -835,7 +835,7 @@ class _CompactKpiCard extends StatelessWidget {
             value: def.filterLeads.length,
             style: TextStyle(
               fontSize: 28,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -843,7 +843,7 @@ class _CompactKpiCard extends StatelessWidget {
             def.label,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -878,7 +878,7 @@ class _KpiMetaChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,7 +893,7 @@ class _KpiMetaChip extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -1047,7 +1047,7 @@ class _DealTermsDonutCard extends StatefulWidget {
 class _DealTermsDonutCardState extends State<_DealTermsDonutCard> {
   int _touchedIndex = -1;
 
-  static const _colors = [
+  static final _colors = [
     AppColors.primary,
     AppColors.secondary,
     AppColors.warning,
@@ -1083,7 +1083,7 @@ class _DealTermsDonutCardState extends State<_DealTermsDonutCard> {
           title: touched ? '${pct.round()}%' : '',
           titleStyle: TextStyle(
             fontSize: widget.inline ? 9 : 11,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextPrimary,
           ),
           color: _colors[i % _colors.length],
@@ -1260,12 +1260,12 @@ class _StageMiniCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: color.withValues(alpha: 0.24)),
           ),
           child: Row(
@@ -1275,7 +1275,7 @@ class _StageMiniCard extends StatelessWidget {
                 height: 26,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 14, color: color),
@@ -1288,7 +1288,7 @@ class _StageMiniCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextSecondary,
                   ),
                 ),
@@ -1297,7 +1297,7 @@ class _StageMiniCard extends StatelessWidget {
                 '$count',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: color,
                 ),
               ),
@@ -1333,7 +1333,7 @@ class _LegendChip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: selected ? color.withValues(alpha: 0.14) : context.fomraSurfaceVar,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         border: selected ? Border.all(color: color.withValues(alpha: 0.5)) : null,
       ),
       child: Row(
@@ -1354,7 +1354,7 @@ class _LegendChip extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -1499,7 +1499,7 @@ class _PendingAccordionCardState extends State<_PendingAccordionCard> {
     return Container(
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1527,7 +1527,7 @@ class _PendingAccordionCardState extends State<_PendingAccordionCard> {
                       widget.title,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -1537,13 +1537,13 @@ class _PendingAccordionCardState extends State<_PendingAccordionCard> {
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
                       color: widget.color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       '$count',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: widget.color,
                       ),
                     ),
@@ -1655,7 +1655,7 @@ class _PendingLeadTile extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 textStyle: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -1808,7 +1808,7 @@ class _DistrictTableHeader extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.3,
                 color: active
                     ? AppColors.primary
@@ -1846,7 +1846,7 @@ class _DistrictTableRow extends StatelessWidget {
         color: row.isFocus
             ? AppColors.primary.withValues(alpha: 0.04)
             : context.fomraSurfaceVar.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
@@ -1873,7 +1873,7 @@ class _DistrictTableRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -1903,9 +1903,9 @@ class _DistrictTableRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${row.rate.round()}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.success,
                   ),
                 ),
@@ -2063,7 +2063,7 @@ class _ActivityTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                   ),
@@ -2158,7 +2158,7 @@ class _TeamMonthlyTargetsCardState extends State<_TeamMonthlyTargetsCard> {
     });
   }
 
-  static const _categories = [
+  static final _categories = [
     (TargetCategory.siteVisits, 'Site Visits', AppColors.primary),
     (TargetCategory.selfMeetings, 'Self Meetings', AppColors.success),
     (TargetCategory.managementMeetings, 'Management Meetings', AppColors.warning),
@@ -2216,7 +2216,7 @@ class _TeamMonthlyTargetsCardState extends State<_TeamMonthlyTargetsCard> {
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(
@@ -2233,7 +2233,7 @@ class _TeamMonthlyTargetsCardState extends State<_TeamMonthlyTargetsCard> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -2375,7 +2375,7 @@ class _TeamMonthlyTargetsCardState extends State<_TeamMonthlyTargetsCard> {
                   '${progress.achieved}/${progress.target}',
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -2523,7 +2523,7 @@ class _LeaderboardRow extends StatelessWidget {
                             row.name,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: context.fomraTextPrimary,
                             ),
                           ),
@@ -2537,13 +2537,13 @@ class _LeaderboardRow extends StatelessWidget {
                             color: isTop
                                 ? AppColors.accentLight.withValues(alpha: 0.2)
                                 : context.fomraSurfaceVar,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '#${row.rank}',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: isTop
                                   ? const Color(0xFFB45309)
                                   : context.fomraTextSecondary,
@@ -2569,9 +2569,9 @@ class _LeaderboardRow extends StatelessWidget {
                 children: [
                   Text(
                     '${(row.percent * 100).round()}%',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
@@ -2628,7 +2628,7 @@ class _LeaderStat extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextPrimary,
           ),
         ),

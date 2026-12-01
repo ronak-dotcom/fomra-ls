@@ -129,7 +129,7 @@ class _RenameApprovalDialogState extends State<_RenameApprovalDialog> {
             value.isEmpty ? '—' : value,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: emphasize ? FontWeight.w800 : FontWeight.w500,
+              fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
               color: emphasize ? AppColors.primary : context.fomraTextPrimary,
             ),
           ),

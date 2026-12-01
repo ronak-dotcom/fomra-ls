@@ -36,7 +36,7 @@ class LandWorkspaceStatPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         ),
         child: Row(
@@ -52,7 +52,7 @@ class LandWorkspaceStatPill extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       height: 1,
                     ),
                   ),
@@ -118,56 +118,77 @@ class _LandWorkspaceStatusCardState extends State<LandWorkspaceStatusCard> {
           color: Colors.transparent,
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             splashColor: widget.accent.withValues(alpha: 0.08),
             child: Ink(
               width: 156,
               height: 118,
+              // Calm card: white, hairline border, a small stage dot; the
+              // number in plain text colour.
               decoration: BoxDecoration(
-                color: widget.accent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
+                color: context.fomraSurface,
+                borderRadius: BorderRadius.circular(AppColors.radiusMd),
                 border: Border.all(
-                  color: widget.accent
-                      .withValues(alpha: _hovered ? 0.28 : 0.14),
+                  color: _hovered
+                      ? widget.accent.withValues(alpha: 0.45)
+                      : context.fomraBorder,
                 ),
                 boxShadow: _hovered ? context.fomraCardShadow : null,
               ),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: context.fomraSurface.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(widget.icon, color: widget.accent, size: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: widget.accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          widget.statusName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                            color: context.fomraTextSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const Spacer(),
                   AnimatedCounter(
                     value: widget.value,
                     style: TextStyle(
                       fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: widget.accent,
-                      height: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.statusName,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
                       color: context.fomraTextPrimary,
+                      height: 1,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     widget.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10,
-                      color: context.fomraTextSecondary,
+                      fontSize: 11,
+                      color: context.fomraTextTertiary,
                     ),
                   ),
                 ],
@@ -756,11 +777,11 @@ class _LandWorkspaceSearchBarState extends State<LandWorkspaceSearchBar> {
         filled: true,
         fillColor: context.fomraSurfaceVar,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: _focused
                 ? AppColors.primary.withValues(alpha: 0.35)
@@ -768,7 +789,7 @@ class _LandWorkspaceSearchBarState extends State<LandWorkspaceSearchBar> {
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: AppColors.primary.withValues(alpha: 0.45),
           ),
@@ -792,7 +813,7 @@ class _LandWorkspaceSearchBarState extends State<LandWorkspaceSearchBar> {
             label: Text(
               filterLabel,
               style: const TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
             ),
@@ -814,7 +835,7 @@ class _LandWorkspaceSearchBarState extends State<LandWorkspaceSearchBar> {
                 vertical: isMobile ? 14 : 12,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
           );
@@ -835,7 +856,7 @@ class _LandWorkspaceSearchBarState extends State<LandWorkspaceSearchBar> {
       duration: AppMotion.normal,
       curve: AppMotion.curve,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: _focused
             ? [
                 BoxShadow(
@@ -906,7 +927,7 @@ class LandWorkspaceActiveFilterChips extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.22),
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
             ),
             visualDensity: VisualDensity.compact,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1069,7 +1090,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                             'Filters',
                             style: TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: context.fomraTextPrimary,
                             ),
                           ),
@@ -1273,7 +1294,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                                     filled: true,
                                     fillColor: context.fomraSurfaceVar,
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(8),
                                       borderSide: BorderSide.none,
                                     ),
                                   ),
@@ -1294,7 +1315,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                                     filled: true,
                                     fillColor: context.fomraSurfaceVar,
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(8),
                                       borderSide: BorderSide.none,
                                     ),
                                   ),
@@ -1398,12 +1419,12 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                               style: OutlinedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               child: const Text(
                                 'Reset',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                style: TextStyle(fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
@@ -1417,12 +1438,12 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                                 backgroundColor: AppColors.primary,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               child: const Text(
                                 'Apply Filters',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                style: TextStyle(fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
@@ -1443,7 +1464,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
       text,
       style: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
         color: context.fomraTextSecondary,
       ),
@@ -1467,7 +1488,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           labelStyle: TextStyle(
             fontSize: 12.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             color: isSelected ? AppColors.primary : context.fomraTextPrimary,
           ),
           selectedColor: AppColors.primary.withValues(alpha: 0.12),
@@ -1518,10 +1539,10 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
   }) {
     return Material(
       color: context.fomraSurfaceVar,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Column(
@@ -1543,7 +1564,7 @@ class _LandWorkspaceFilterPanelState extends State<_LandWorkspaceFilterPanel> {
                       value,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -1648,7 +1669,7 @@ class _LandWorkspaceSpeedDialState extends State<LandWorkspaceSpeedDial>
         Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF2563EB), Color(0xFF2563EB)],
+              colors: [Color(0xFF1F4E9C), Color(0xFF1F4E9C)],
             ),
             borderRadius: BorderRadius.circular(999),
             boxShadow: AppColors.coloredShadow(AppColors.primary),
@@ -1674,7 +1695,7 @@ class _LandWorkspaceSpeedDialState extends State<LandWorkspaceSpeedDial>
                     'Add Lead',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),
                   ),
@@ -1702,10 +1723,10 @@ class _DialAction extends StatelessWidget {
       color: context.fomraSurface,
       elevation: 4,
       shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
@@ -1775,7 +1796,7 @@ class LandWorkspaceLeadActions extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       backgroundColor: AppColors.primary.withValues(alpha: 0.06),
       side: BorderSide(color: AppColors.primary.withValues(alpha: 0.15)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onPressed: onTap,
     );
   }

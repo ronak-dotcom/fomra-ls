@@ -107,7 +107,7 @@ class _CompetitorMapState extends State<CompetitorMap> {
         s: pinned.where((p) => p.stage == s).length,
     };
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: Stack(children: [
         FlutterMap(
           key: ValueKey('${widget.focusLead?.leadId}-${widget.radiusKm}'),
@@ -275,7 +275,7 @@ class _Legend extends StatelessWidget {
         );
     return Material(
       color: context.fomraSurface.withValues(alpha: 0.95),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       elevation: 1,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
@@ -285,7 +285,7 @@ class _Legend extends StatelessWidget {
             child: Text('Show',
                 style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextSecondary)),
           ),
           for (final s in CompetitorStage.values)
@@ -320,7 +320,7 @@ class _PinCard extends StatelessWidget {
     return Material(
       color: context.fomraSurface,
       elevation: 4,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
         child: Row(children: [
@@ -333,7 +333,7 @@ class _PinCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary)),
                 const SizedBox(height: 2),
                 Text(

@@ -135,7 +135,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 440, maxHeight: 520),
         child: Padding(
@@ -151,7 +151,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
@@ -169,7 +169,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                           _title,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -218,7 +218,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                           _previousLabel,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextSecondary,
                           ),
                         ),
@@ -294,14 +294,14 @@ class _PreviousVisitTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border.all(color: context.fomraBorder),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle, size: 16, color: AppColors.purple),
+              Icon(Icons.check_circle, size: 16, color: AppColors.purple),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -311,7 +311,7 @@ class _PreviousVisitTile extends StatelessWidget {
                       formatCallDateTime(visit.visitedAt),
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),

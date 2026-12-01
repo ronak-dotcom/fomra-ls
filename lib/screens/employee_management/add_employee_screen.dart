@@ -126,9 +126,9 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: AppColors.primary.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.badge_outlined,
                                 color: AppColors.primary,
                                 size: 22,
@@ -143,7 +143,7 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                                     'Create Employee Profile',
                                     style: TextStyle(
                                       fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   SizedBox(height: 4),
@@ -241,11 +241,11 @@ class _AddEmployeeScreenState extends State<AddEmployeeScreen> {
                                     size: 18),
                             label: const Text(
                               'Create & Send Invite',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             style: FilledButton.styleFrom(
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                             ),
                           ),

@@ -149,8 +149,6 @@ class _BrokerDirectoryScreenState extends State<BrokerDirectoryScreen> {
       backgroundColor: context.fomraPageBg,
       appBar: AppBar(
         title: const Text('Broker Directory'),
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
       ),
       body: !dir.isLoaded
           ? const Center(child: CircularProgressIndicator())
@@ -261,7 +259,7 @@ class _BrokerCard extends StatelessWidget {
                       entry.displayName,
                       style: TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -279,18 +277,18 @@ class _BrokerCard extends StatelessWidget {
                 ),
               ),
               if (entry.displayName.trim().isEmpty)
-                const _Pill(label: 'Blank', color: AppColors.error)
+                _Pill(label: 'Blank', color: AppColors.error)
               else if (entry.needsReview ||
                   PhoneValidation.looksWrong(entry.phone) ||
                   sameNameOthers.isNotEmpty)
-                const _Pill(label: 'Under review', color: AppColors.warning)
+                _Pill(label: 'Under review', color: AppColors.warning)
               else
-                const _Pill(label: 'Completed', color: AppColors.success),
+                _Pill(label: 'Completed', color: AppColors.success),
             ],
           ),
           if (PhoneValidation.looksWrong(entry.phone)) ...[
             const SizedBox(height: 10),
-            const Row(children: [
+            Row(children: [
               Icon(Icons.error_outline_rounded,
                   size: 16, color: AppColors.error),
               SizedBox(width: 6),
@@ -314,7 +312,7 @@ class _BrokerCard extends StatelessWidget {
               'Also typed as',
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextTertiary,
               ),
             ),
@@ -331,7 +329,7 @@ class _BrokerCard extends StatelessWidget {
           if (sameNameOthers.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(children: [
-              const Icon(Icons.info_outline_rounded,
+              Icon(Icons.info_outline_rounded,
                   size: 15, color: AppColors.info),
               const SizedBox(width: 6),
               Expanded(
@@ -393,13 +391,13 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: color,
           ),
         ),

@@ -458,7 +458,7 @@ class _CompetitorFormScreenState extends State<CompetitorFormScreen> {
         child: Text(s,
             style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextSecondary)),
       );
 
@@ -640,8 +640,6 @@ class _CompetitorFormScreenState extends State<CompetitorFormScreen> {
       backgroundColor: context.fomraPageBg,
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit ${_e!.code}' : 'Add competitor project'),
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -751,7 +749,7 @@ class _CompetitorFormScreenState extends State<CompetitorFormScreen> {
                     Row(children: [
                       if (_photo != null) ...[
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                           child: Image.memory(_photo!,
                               width: 84, height: 84, fit: BoxFit.cover),
                         ),

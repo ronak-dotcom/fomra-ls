@@ -23,7 +23,7 @@ class ResetPasswordDialog extends StatelessWidget {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
@@ -39,10 +39,10 @@ class ResetPasswordDialog extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.lock_reset_rounded,
                       color: AppColors.purple,
                       size: 20,
@@ -57,7 +57,7 @@ class ResetPasswordDialog extends StatelessWidget {
                           'Reset Password',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -260,7 +260,7 @@ class ChangePasswordCard extends StatelessWidget {
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: cs.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(Icons.lock_reset_rounded, color: cs.primary, size: 20),
                 ),
@@ -273,7 +273,7 @@ class ChangePasswordCard extends StatelessWidget {
                         'Reset Password',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),

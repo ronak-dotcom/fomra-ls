@@ -159,7 +159,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 460, maxHeight: 720),
         child: Padding(
@@ -209,7 +209,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
                       if (_error != null) ...[
                         const SizedBox(height: 10),
                         Text(_error!,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12, color: AppColors.error)),
                       ],
                       const SizedBox(height: 14),
@@ -236,9 +236,9 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
             height: 38,
             decoration: BoxDecoration(
               color: AppColors.purple.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.notifications_active_outlined,
+            child: Icon(Icons.notifications_active_outlined,
                 color: AppColors.purple, size: 20),
           ),
           const SizedBox(width: 12),
@@ -249,7 +249,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
                 Text('Follow-up',
                     style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary)),
                 Text(AppStore.instance.displayNameForLeadId(widget.leadId),
                     style: TextStyle(
@@ -284,11 +284,11 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
         filled: true,
         fillColor: context.fomraSurfaceVar.withValues(alpha: 0.5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: context.fomraBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: context.fomraBorder),
         ),
       ),
@@ -305,12 +305,12 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: context.fomraBorder),
         ),
         child: Column(
@@ -319,7 +319,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
             Text(label,
                 style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextSecondary)),
             const SizedBox(height: 5),
             Row(children: [
@@ -373,7 +373,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
         Text('Follow-up history',
             style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary)),
         const SizedBox(height: 8),
         if (_loading)
@@ -404,7 +404,7 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       child: Column(
@@ -415,19 +415,19 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
               child: Text(f.title.isEmpty ? 'Follow-up' : f.title,
                   style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary)),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: status.color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(6),
               ),
               child: Text(status.label,
                   style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: status.color)),
             ),
           ]),

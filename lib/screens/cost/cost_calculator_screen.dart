@@ -8,7 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../widgets/fomra_app_bar.dart';
-import '../../widgets/fomra_app_shell.dart';
+import '../../widgets/fomra_app_shell.dart';
+
 import '../../widgets/ui/app_components.dart';
 import '../land_lead/lead_detail_screen.dart';
 
@@ -76,7 +77,8 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
     return FomraAppShell(
       currentRoute: '/cost-calculator',
       appBar: const FomraAppBar(
-        moduleName: 'Cost Calculator',
+        moduleName: 'Cost Calculator',
+
       ),
       body: ListView(
         padding: FomraLayout.pagePadding(context),
@@ -85,7 +87,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
             'Cost Calculator',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -102,7 +104,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
                 Text(
                   'Manual calculation',
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -143,7 +145,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
             'From leads (deal terms)',
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -156,7 +158,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
               filled: true,
               fillColor: context.fomraSurfaceVar,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -189,7 +191,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
                       Text(
                         lead.displayName,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -246,7 +248,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
         color: highlight
             ? AppColors.primary.withValues(alpha: 0.12)
             : context.fomraSurfaceVar,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +259,7 @@ class _CostCalculatorScreenState extends State<CostCalculatorScreen> {
           Text(
             value,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: highlight ? AppColors.primary : context.fomraTextPrimary,
             ),
           ),

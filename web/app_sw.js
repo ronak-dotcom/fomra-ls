@@ -23,6 +23,10 @@ const CORE = [
   '/assets/FontManifest.json',
   '/assets/AssetManifest.bin.json',
   '/assets/fonts/MaterialIcons-Regular.otf',
+  '/assets/assets/fonts/Inter-Regular.ttf',
+  '/assets/assets/fonts/Inter-Medium.ttf',
+  '/assets/assets/fonts/Inter-SemiBold.ttf',
+  '/assets/assets/fonts/Inter-Bold.ttf',
   '/assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
 ];
 
@@ -55,7 +59,7 @@ function isEngineAsset(url) {
     return url.pathname.startsWith('/flutter-canvaskit/') ||
       url.pathname.startsWith('/firebasejs/');
   }
-  // The Inter font (Google Fonts stylesheet + font files).
+  // Fallback fonts for other scripts (Tamil, emoji) that the engine fetches.
   return url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com';
 }

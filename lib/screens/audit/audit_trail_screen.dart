@@ -182,7 +182,7 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
             'Audit Trail',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -201,7 +201,7 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
               filled: true,
               fillColor: context.fomraSurfaceVar,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -324,7 +324,7 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
           filled: true,
           fillColor: context.fomraSurfaceVar,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
         ),
@@ -361,9 +361,9 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
                   ),
                   child: Text(
                     e.action.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
@@ -374,7 +374,7 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
                     '${e.entityType} · ${e.entityId}',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -436,7 +436,7 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
             label,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextSecondary,
             ),
           ),
@@ -505,7 +505,7 @@ class _CompactDateRangePopupState extends State<_CompactDateRangePopup> {
     );
     return Material(
       color: context.fomraSurface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         width: 300,
         child: Column(
@@ -602,14 +602,14 @@ class _CompactDateRangePopupState extends State<_CompactDateRangePopup> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.primary.withValues(alpha: 0.12)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.4)
@@ -620,7 +620,7 @@ class _CompactDateRangePopupState extends State<_CompactDateRangePopup> {
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: selected ? AppColors.primary : context.fomraTextSecondary,
           ),
           overflow: TextOverflow.ellipsis,

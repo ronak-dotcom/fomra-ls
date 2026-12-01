@@ -125,7 +125,7 @@ class _CheckDialogState extends State<_CheckDialog> {
               const SizedBox(height: 14),
               Text('₹ per sq ft',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary)),
               const SizedBox(height: 8),
               _num3([
@@ -137,7 +137,7 @@ class _CheckDialogState extends State<_CheckDialog> {
                 const SizedBox(height: 16),
                 Text('Plots sold / left',
                     style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary)),
                 for (var i = 0; i < p.phases.length; i++) ...[
                   const SizedBox(height: 8),

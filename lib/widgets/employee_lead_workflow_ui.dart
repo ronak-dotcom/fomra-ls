@@ -129,7 +129,7 @@ class _CardHeader extends StatelessWidget {
           title,
           style: TextStyle(
             fontSize: 9.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.6,
             color: color,
           ),
@@ -165,11 +165,11 @@ class _NextActionBanner extends StatelessWidget {
       child: InkWell(
         // Nothing to open once the pipeline is done.
         onTap: action.isPending ? onTap : null,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         child: Ink(
           decoration: BoxDecoration(
             color: accent.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: accent.withValues(alpha: 0.35)),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -189,7 +189,7 @@ class _NextActionBanner extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: priority!.color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -202,7 +202,7 @@ class _NextActionBanner extends StatelessWidget {
                               style: TextStyle(
                                 color: priority!.color,
                                 fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -218,7 +218,7 @@ class _NextActionBanner extends StatelessWidget {
                     height: 30,
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(_actionIcon(action.kind), size: 17, color: accent),
                   ),
@@ -233,7 +233,7 @@ class _NextActionBanner extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -281,11 +281,11 @@ class _FollowUpCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         child: Ink(
           decoration: BoxDecoration(
             color: context.fomraSurface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.fomraBorder),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -312,7 +312,7 @@ class _FollowUpCard extends StatelessWidget {
                   'No follow-up scheduled',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -333,14 +333,14 @@ class _FollowUpCard extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       status!.label,
                       style: TextStyle(
                         color: accent,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -378,7 +378,7 @@ class _StatPair extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: context.fomraTextPrimary,
           ),
         ),
@@ -400,11 +400,11 @@ class _TasksCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         child: Ink(
           decoration: BoxDecoration(
             color: context.fomraSurface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.fomraBorder),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -459,7 +459,7 @@ class _MicroLabel extends StatelessWidget {
       text.toUpperCase(),
       style: TextStyle(
         fontSize: 9,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
         color: context.fomraTextSecondary,
       ),
@@ -484,7 +484,7 @@ class _TaskStat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
@@ -499,7 +499,7 @@ class _TaskStat extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 height: 1,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
@@ -626,7 +626,7 @@ class _EmployeeLeadQuickFabState extends State<EmployeeLeadQuickFab>
                         Material(
                           color: context.fomraSurface,
                           elevation: 2,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(10),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -636,7 +636,7 @@ class _EmployeeLeadQuickFabState extends State<EmployeeLeadQuickFab>
                               actions[i].label,
                               style: const TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),

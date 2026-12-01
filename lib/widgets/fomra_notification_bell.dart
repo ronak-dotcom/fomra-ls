@@ -216,7 +216,7 @@ class _FomraNotificationBellState extends State<FomraNotificationBell> {
                     constraints:
                         const BoxConstraints(minWidth: 18, minHeight: 18),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.accent,
                       shape: BoxShape.circle,
                     ),
@@ -226,7 +226,7 @@ class _FomraNotificationBellState extends State<FomraNotificationBell> {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -287,7 +287,7 @@ class _NotificationsDropdown extends StatelessWidget {
                       child: Row(children: [
                         const Text('Notifications',
                             style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
+                                fontSize: 16, fontWeight: FontWeight.w600)),
                         const Spacer(),
                         if (notifications.isNotEmpty)
                           TextButton(
@@ -353,7 +353,7 @@ class _NotificationsDropdown extends StatelessWidget {
                                       : Container(
                                           width: 7,
                                           height: 7,
-                                          decoration: const BoxDecoration(
+                                          decoration: BoxDecoration(
                                               color: AppColors.primary,
                                               shape: BoxShape.circle),
                                         ),
@@ -587,7 +587,7 @@ class _ToastCardState extends State<_ToastCard>
                         height: 34,
                         decoration: BoxDecoration(
                           color: d.type.color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Icon(d.type.icon, color: d.type.color, size: 20),
                       ),
@@ -603,7 +603,7 @@ class _ToastCardState extends State<_ToastCard>
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             if (d.message.isNotEmpty)
@@ -614,14 +614,14 @@ class _ToastCardState extends State<_ToastCard>
                                 style: const TextStyle(
                                     color: AppColors.textSecondary),
                               ),
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(top: 4),
                               child: Text(
                                 'Tap to open',
                                 style: TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),

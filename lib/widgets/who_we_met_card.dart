@@ -87,9 +87,9 @@ class _WhoWeMetCardState extends State<WhoWeMetCard> {
 
     return Material(
       color: tone.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(8),
         onTap: meetings.isEmpty
             ? null
             : widget.collapsible
@@ -98,7 +98,7 @@ class _WhoWeMetCardState extends State<WhoWeMetCard> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: tone.withValues(alpha: 0.35), width: 1.4),
           ),
           child: Column(
@@ -113,7 +113,7 @@ class _WhoWeMetCardState extends State<WhoWeMetCard> {
                             'MEETING${meetings.length == 1 ? '' : 'S'}',
                     style: TextStyle(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                       color: context.fomraTextTertiary,
                     ),
@@ -138,7 +138,7 @@ class _WhoWeMetCardState extends State<WhoWeMetCard> {
                     headline,
                     style: TextStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: tone,
                     ),
                   ),
@@ -157,7 +157,7 @@ class _WhoWeMetCardState extends State<WhoWeMetCard> {
                     '${sorted.length - maxRows == 1 ? '' : 's'}',
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary,
                     ),
                   ),
@@ -244,13 +244,13 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.13),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           text,
           style: TextStyle(
             fontSize: 12.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: color,
           ),
         ),

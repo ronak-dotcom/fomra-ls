@@ -247,7 +247,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
             'Broker Management',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: context.fomraTextPrimary,
             ),
           ),
@@ -350,7 +350,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
                                 '#$rank',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: context.fomraTextTertiary,
                                 ),
                               ),
@@ -360,7 +360,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
                               r.name,
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: context.fomraTextPrimary,
                               ),
                             ),
@@ -396,8 +396,8 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
                           const Spacer(),
                           Text(
                             '${pct.format(r.successRate)}%',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
                               color: AppColors.success,
                             ),
                           ),
@@ -437,7 +437,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -445,7 +445,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
         children: [
           Text(value,
               style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+                  fontSize: 18, fontWeight: FontWeight.w700, color: color)),
           Text(label,
               style: TextStyle(
                   fontSize: 11, color: context.fomraTextSecondary)),
@@ -464,7 +464,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.secondary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.secondary.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -472,7 +472,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.emoji_events_outlined,
+              Icon(Icons.emoji_events_outlined,
                   size: 16, color: AppColors.secondary),
               const SizedBox(width: 6),
               Text(
@@ -489,9 +489,9 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
             broker.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: AppColors.secondary,
             ),
           ),
@@ -511,14 +511,14 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
             color: status.color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(color: status.color.withValues(alpha: 0.3)),
           ),
           child: Text(
             status.label,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: status.color,
             ),
           ),
@@ -529,7 +529,7 @@ class _BrokerManagementScreenState extends State<BrokerManagementScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(text, style: const TextStyle(fontSize: 11)),
       );
@@ -547,14 +547,14 @@ class _DirectoryLink extends StatelessWidget {
     final c = reviewCount > 0 ? AppColors.warning : AppColors.primary;
     return Material(
       color: c.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: c.withValues(alpha: 0.3)),
           ),
           child: Row(children: [
@@ -568,7 +568,7 @@ class _DirectoryLink extends StatelessWidget {
                     : 'Broker Directory · names and numbers',
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -601,14 +601,14 @@ class _BrokerRankingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.leaderboard_outlined,
+            Icon(Icons.leaderboard_outlined,
                 size: 18, color: AppColors.primary),
             const SizedBox(width: 8),
             Text(
               'Broker Ranking · Last 120 days',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -666,14 +666,14 @@ class _EnergyTile extends StatelessWidget {
     final c = energy.color;
     return Material(
       color: c.withValues(alpha: selected ? 0.16 : 0.07),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: c.withValues(alpha: selected ? 0.8 : 0.25),
               width: selected ? 1.6 : 1,
@@ -691,7 +691,7 @@ class _EnergyTile extends StatelessWidget {
                       energy.plural,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: c,
                       ),
                     ),
@@ -709,7 +709,7 @@ class _EnergyTile extends StatelessWidget {
                 count == null ? '–' : '$count',
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: c,
                 ),
               ),
@@ -735,7 +735,7 @@ class BrokerEnergyBadge extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
         decoration: BoxDecoration(
           color: c.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: c.withValues(alpha: 0.35)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -745,7 +745,7 @@ class BrokerEnergyBadge extends StatelessWidget {
             energy.label,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: c,
             ),
           ),
@@ -779,7 +779,7 @@ class _OwnerMeetingLine extends StatelessWidget {
             '${row.meetingRate.round()}%',
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: c,
             ),
           ),
@@ -869,7 +869,7 @@ class _BrokerFilterDropdown<T> extends StatelessWidget {
         color: isDefault
             ? context.fomraSurface
             : AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isDefault
               ? context.fomraBorder
@@ -881,11 +881,11 @@ class _BrokerFilterDropdown<T> extends StatelessWidget {
         child: DropdownButton<T>(
           value: value,
           isDense: true,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           icon: const Icon(Icons.expand_more_rounded, size: 18),
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextPrimary,
           ),
           selectedItemBuilder: (_) => [
@@ -905,7 +905,7 @@ class _BrokerFilterDropdown<T> extends StatelessWidget {
                     selected?.label ?? i.label,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: isDefault
                           ? context.fomraTextPrimary
                           : AppColors.primary,

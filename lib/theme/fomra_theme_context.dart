@@ -40,15 +40,25 @@ extension FomraThemeContext on BuildContext {
       isDarkMode ? AppColors.darkElevatedShadow : AppColors.elevatedShadow;
 
   Color get fomraHoverBg =>
-      isDarkMode ? const Color(0xFF2C2C2E) : const Color(0xFFF5F5F7);
+      isDarkMode ? AppColors.darkSurfaceVar : const Color(0xFFF4F6F9);
 
   Color get fomraIconChipBg =>
-      isDarkMode ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F5);
+      isDarkMode ? AppColors.darkSurfaceVar : AppColors.surfaceVar;
 
   Color get fomraSidebarBg =>
       isDarkMode ? AppColors.sidebarDark : AppColors.ink;
 
-  /// App bar / header chrome — ink black in light, dark wash in dark mode.
+  /// Navy hero surfaces (sign-in panel, welcome card).
   LinearGradient get fomraHeroGradient =>
       isDarkMode ? AppColors.darkNavGradient : AppColors.heroGradient;
+
+  /// The top bar: white with navy text in light mode, deep navy in dark.
+  Color get fomraHeaderBg =>
+      isDarkMode ? const Color(0xFF111A2D) : AppColors.surface;
+
+  Color get fomraHeaderFg =>
+      isDarkMode ? AppColors.darkTextPrimary : AppColors.navy;
+
+  Color get fomraHeaderFgMuted =>
+      isDarkMode ? AppColors.darkTextSecondary : AppColors.textSecondary;
 }

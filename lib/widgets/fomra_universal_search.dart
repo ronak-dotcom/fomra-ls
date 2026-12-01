@@ -147,13 +147,13 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
           child: Material(
             elevation: 8,
             shadowColor: Colors.black26,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             color: overlayContext.fomraSurface,
             child: Container(
               width: width,
               constraints: const BoxConstraints(maxHeight: 320),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: overlayContext.fomraBorder),
               ),
               child: _results.isEmpty
@@ -323,30 +323,19 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
 
   InputDecoration _headerDecoration(BuildContext context) {
     final isDark = context.isDarkMode;
-    // The header field sits on the blue app bar (white-on-blue). In the mobile
-    // search dialog it sits on a light card, so it needs solid-surface, dark-
-    // text styling to stay readable; dark mode is already surface-styled.
-    final onSurface = widget.onSurface || isDark;
-
-    final fillColor = onSurface
-        ? (isDark
-            ? AppColors.darkSurfaceVar.withValues(alpha: _focused ? 0.95 : 0.75)
-            : const Color(0xFFF1F5F9))
-        : Colors.white.withValues(alpha: _focused ? 0.22 : 0.14);
-    final hintColor = onSurface
-        ? context.fomraTextSecondary
-        : Colors.white.withValues(alpha: 0.65);
-    final iconColor = onSurface
-        ? (_focused ? AppColors.primary : context.fomraTextSecondary)
-        : (_focused ? Colors.white : Colors.white.withValues(alpha: 0.75));
-    final borderColor =
-        onSurface ? context.fomraBorder : Colors.white.withValues(alpha: 0.28);
-    final focusedColor = onSurface
-        ? AppColors.primary.withValues(alpha: 0.65)
-        : Colors.white.withValues(alpha: 0.55);
+    // The header is a plain surface (white / deep navy), so the field always
+    // uses surface styling.
+    final fillColor = isDark
+        ? AppColors.darkSurfaceVar.withValues(alpha: _focused ? 0.95 : 0.75)
+        : AppColors.surfaceVar;
+    final hintColor = context.fomraTextSecondary;
+    final iconColor =
+        _focused ? AppColors.primary : context.fomraTextSecondary;
+    final borderColor = context.fomraBorder;
+    final focusedColor = AppColors.primary.withValues(alpha: 0.65);
 
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: borderColor),
     );
     return InputDecoration(
@@ -367,7 +356,7 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: focusedColor, width: 1.5),
       ),
     );
@@ -375,7 +364,6 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = widget.onSurface || context.isDarkMode;
     return CompositedTransformTarget(
       link: _layerLink,
       child: KeyedSubtree(
@@ -388,10 +376,10 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
           textInputAction: TextInputAction.search,
           style: TextStyle(
             fontSize: 12,
-            color: onSurface ? context.fomraTextPrimary : Colors.white,
+            color: context.fomraTextPrimary,
             fontWeight: FontWeight.w500,
           ),
-          cursorColor: onSurface ? AppColors.primary : Colors.white,
+          cursorColor: AppColors.primary,
           decoration: _headerDecoration(context),
         ),
       ),
@@ -422,7 +410,7 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
             _sectionLabel(kind),
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
               color: context.fomraTextSecondary,
             ),
@@ -442,7 +430,7 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
               height: 34,
               decoration: BoxDecoration(
                 color: _accentFor(kind).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Icon(
@@ -457,7 +445,7 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -485,17 +473,17 @@ class _FomraUniversalSearchBarState extends State<FomraUniversalSearchBar> {
               height: 34,
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.list_alt_rounded,
+              child: Icon(Icons.list_alt_rounded,
                   size: 18, color: AppColors.primary),
             ),
             title: Text(
               'See all ${items.length} leads',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
               ),
             ),

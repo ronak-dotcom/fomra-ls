@@ -79,7 +79,7 @@ class AddLeadAppBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
                     color: context.fomraTextPrimary,
                   ),
@@ -226,7 +226,7 @@ class _ProgressChipState extends State<_ProgressChip> {
                         '${widget.index + 1}',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: active ? Colors.white : context.fomraTextSecondary,
                         ),
                       ),
@@ -236,7 +236,7 @@ class _ProgressChipState extends State<_ProgressChip> {
                 widget.step.label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w600,
                   color: active ? AppColors.primary : context.fomraTextPrimary,
                 ),
               ),
@@ -345,14 +345,14 @@ class _SectionHeader extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
           ),
           alignment: Alignment.center,
           child: Text(
             number,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.primary,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
@@ -366,7 +366,7 @@ class _SectionHeader extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: context.fomraTextPrimary,
                 ),
@@ -391,7 +391,7 @@ class _SectionHeader extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, size: 18, color: AppColors.primary),
           ),
@@ -418,14 +418,14 @@ class AddLeadHeaderTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: AppColors.primary,
         ),
       ),
@@ -468,7 +468,7 @@ Widget addLeadFieldIcon(IconData icon, {Color? color}) {
       height: 32,
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
       ),
       alignment: Alignment.center,
       child: Icon(icon, size: 18, color: c),
@@ -557,7 +557,7 @@ class AddLeadStickyFooter extends StatelessWidget {
                     minimumSize: const Size(0, 44),
                     side: const BorderSide(color: AddLeadUi.cardBorder),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   child: const Text('Cancel'),
@@ -574,7 +574,7 @@ class AddLeadStickyFooter extends StatelessWidget {
                         ? AppColors.primary
                         : AppColors.primary.withValues(alpha: 0.45),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   child: saving
@@ -588,7 +588,7 @@ class AddLeadStickyFooter extends StatelessWidget {
                         )
                       : const Text(
                           'Save Lead',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                 ),
               ),
@@ -620,7 +620,7 @@ class AddLeadLocationSegment extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AddLeadUi.cardBorder),
       ),
       child: Row(
@@ -648,7 +648,7 @@ class AddLeadLocationSegment extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: active ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(6),
             boxShadow: active
                 ? [
                     BoxShadow(
@@ -672,7 +672,7 @@ class AddLeadLocationSegment extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                   color: active ? AppColors.primary : context.fomraTextSecondary,
                 ),
               ),
@@ -803,11 +803,11 @@ class _AddLeadLocationSearchState extends State<AddLeadLocationSearch> {
                   filled: true,
                   fillColor: context.fomraSurfaceVar.withValues(alpha: 0.55),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: const BorderSide(color: AddLeadUi.cardBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: const BorderSide(color: AddLeadUi.cardBorder),
                   ),
                 ),
@@ -822,7 +822,7 @@ class _AddLeadLocationSearchState extends State<AddLeadLocationSearch> {
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
                 child: _searching
@@ -855,7 +855,7 @@ class _AddLeadLocationSearchState extends State<AddLeadLocationSearch> {
             constraints: const BoxConstraints(maxHeight: 180),
             decoration: BoxDecoration(
               border: Border.all(color: AddLeadUi.cardBorder),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: ListView.separated(
               shrinkWrap: true,
@@ -868,7 +868,7 @@ class _AddLeadLocationSearchState extends State<AddLeadLocationSearch> {
                 final hit = _results[i];
                 return ListTile(
                   dense: true,
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.place_outlined,
                     size: 18,
                     color: AppColors.primary,
@@ -947,7 +947,7 @@ class _AddLeadMapPickerState extends State<AddLeadMapPicker> {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AddLeadUi.cardBorder),
         boxShadow: AddLeadUi.cardShadow(),
       ),
@@ -1022,7 +1022,7 @@ class _AddLeadMapPickerState extends State<AddLeadMapPicker> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AddLeadUi.cardBorder),
                   ),
                   child: Row(
@@ -1054,11 +1054,11 @@ class _AddLeadMapPickerState extends State<AddLeadMapPicker> {
               child: Material(
                 elevation: 3,
                 shadowColor: Colors.black26,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 color: Colors.white,
                 child: InkWell(
                   onTap: fetchingMyLocation || resolving ? null : onMyLocation,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     child: Row(
@@ -1071,9 +1071,9 @@ class _AddLeadMapPickerState extends State<AddLeadMapPicker> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         else
-                          const Icon(Icons.my_location_rounded, size: 18, color: AppColors.primary),
+                          Icon(Icons.my_location_rounded, size: 18, color: AppColors.primary),
                         const SizedBox(width: 6),
-                        const Text(
+                        Text(
                           'My Location',
                           style: TextStyle(
                             fontSize: 12,
@@ -1206,7 +1206,7 @@ class AddLeadSaveOverlay extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 320),
             child: Material(
               color: context.fomraSurface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
               elevation: 12,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -1224,7 +1224,7 @@ class AddLeadSaveOverlay extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -1304,7 +1304,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.22),
               ),
@@ -1325,7 +1325,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
                         'Compressing photo…',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -1375,7 +1375,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
         if (widget.compressing)
           _dropZone(
             context,
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
@@ -1418,7 +1418,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
                       : (widget.cameraOnly
                           ? 'Take another photo'
                           : 'Add another photo'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
@@ -1450,7 +1450,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
           width: 88,
           height: 88,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: AddLeadUi.cardBorder),
             boxShadow: AddLeadUi.cardShadow(),
           ),
@@ -1463,10 +1463,10 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
             right: 4,
             child: Material(
               color: Colors.black54,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(6),
               child: InkWell(
                 onTap: onRemove,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(Icons.close_rounded, size: 14, color: Colors.white),
@@ -1498,7 +1498,7 @@ class _AddLeadPhotoUploadState extends State<AddLeadPhotoUpload> {
             color: _hoveringDrop && onTap != null
                 ? AppColors.primary.withValues(alpha: 0.04)
                 : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: _hoveringDrop && onTap != null
                   ? AppColors.primary.withValues(alpha: 0.45)

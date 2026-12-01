@@ -235,7 +235,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
       ),
       child: Row(
@@ -248,7 +248,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 13,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(width: 4),
@@ -324,7 +324,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -345,10 +345,10 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
             top: 12,
             child: Material(
               color: context.fomraSurface.withValues(alpha: 0.95),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               elevation: 2,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 onTap: () => FilteredLeadsScreen.openList(
                   context,
                   title: 'Sites without GPS',
@@ -418,7 +418,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
               ],
               Material(
                 color: context.fomraSurface.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 elevation: 2,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -497,7 +497,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
                 icon: Badge(
@@ -550,7 +550,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
                                 'Filters',
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: context.fomraTextPrimary,
                                 ),
                               ),
@@ -726,7 +726,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
                   ? 'More filters (${_moreFilters.activeCount})'
                   : 'More filters — location, type, acres…',
               style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w700),
+                  fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               side: BorderSide(color: context.fomraBorder),
@@ -746,7 +746,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
               onPressed: () => apply(_clearFilters),
               icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
               label: const Text('Clear All Filters',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: context.fomraTextSecondary,
                 side: BorderSide(color: context.fomraBorder),
@@ -767,7 +767,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
       text,
       style: TextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
         color: context.fomraTextSecondary,
       ),
@@ -789,7 +789,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
       ),
       floatingLabelStyle: TextStyle(
         fontSize: 12.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: context.fomraTextSecondary,
       ),
       isDense: true,
@@ -878,7 +878,7 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
               'No sites with GPS coordinates',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -1019,11 +1019,11 @@ class _PropertyPopup extends StatelessWidget {
     return Material(
       color: context.fomraSurface,
       elevation: 12,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(8),
       shadowColor: Colors.black.withValues(alpha: 0.4),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: context.fomraBorder),
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
@@ -1044,7 +1044,7 @@ class _PropertyPopup extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           height: 1.2,
                           color: context.fomraTextPrimary,
                         ),
@@ -1062,7 +1062,7 @@ class _PropertyPopup extends StatelessWidget {
                 ),
                 InkWell(
                   onTap: onClose,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
                     child: Icon(Icons.close_rounded,
@@ -1081,13 +1081,13 @@ class _PropertyPopup extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: lead.status.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     lead.status.label,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: lead.status.color,
                     ),
                   ),
@@ -1104,7 +1104,7 @@ class _PropertyPopup extends StatelessWidget {
                     '${acres.toStringAsFixed(2)} ac',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary,
                     ),
                   ),
@@ -1146,7 +1146,7 @@ class _PropertyPopup extends StatelessWidget {
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
                     label: const Text('View Details',
                         style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700)),
+                            fontSize: 13, fontWeight: FontWeight.w600)),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       minimumSize: const Size(0, 42),
@@ -1166,7 +1166,7 @@ class _PropertyPopup extends StatelessWidget {
                     icon: const Icon(Icons.directions_rounded, size: 18),
                     label: const Text('Navigate',
                         style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700)),
+                            fontSize: 13, fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side:
@@ -1201,7 +1201,7 @@ class _PropertyPopup extends StatelessWidget {
                 label.toUpperCase(),
                 style: TextStyle(
                   fontSize: 9,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
                   color: context.fomraTextSecondary,
                 ),

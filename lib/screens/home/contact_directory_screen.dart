@@ -95,7 +95,7 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
       context: context,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -109,7 +109,7 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
                   entry.name,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -148,7 +148,7 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
                         title: Text(
                           lead.displayName,
                           style: TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -183,7 +183,8 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
     return FomraAppShell(
       currentRoute: '/home',
       appBar: FomraAppBar(
-        moduleName: _title,
+        moduleName: _title,
+
       ),
       backgroundColor: context.fomraPageBg,
       body: Column(
@@ -209,11 +210,11 @@ class _ContactDirectoryScreenState extends State<ContactDirectoryScreen> {
                     filled: true,
                     fillColor: context.fomraSurface,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: context.fomraBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: context.fomraBorder),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
@@ -290,7 +291,7 @@ class _ContactDirectoryRow extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
@@ -308,7 +309,7 @@ class _ContactDirectoryRow extends StatelessWidget {
                       entry.name,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: context.fomraTextPrimary,
                       ),
                     ),

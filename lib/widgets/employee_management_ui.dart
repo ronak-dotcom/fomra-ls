@@ -42,7 +42,7 @@ class _EmployeeManagementSearchBarState
       duration: AppMotion.normal,
       curve: AppMotion.curve,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: _focused
             ? [
                 BoxShadow(
@@ -89,15 +89,15 @@ class _EmployeeManagementSearchBarState
             vertical: 14,
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: context.fomraBorder),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: context.fomraBorder),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(
               color: AppColors.primary.withValues(alpha: 0.45),
             ),
@@ -135,7 +135,7 @@ class _EmployeeManagementAddButtonState
             ? Matrix4.translationValues(0, -1, 0)
             : Matrix4.identity(),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           boxShadow: _hovered ? AppColors.coloredShadow(AppColors.primary) : null,
         ),
         child: FilledButton.icon(
@@ -145,7 +145,7 @@ class _EmployeeManagementAddButtonState
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
             ),
           ),
         ),
@@ -168,14 +168,14 @@ class EmployeeStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Text(
         status.label,
         style: TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: color,
           letterSpacing: 0.2,
         ),
@@ -238,7 +238,7 @@ class EmployeeManagementCard extends StatelessWidget {
                           employee.fullName,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: -0.2,
                             color: context.fomraTextPrimary,
                           ),
@@ -250,7 +250,7 @@ class EmployeeManagementCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     employee.email,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
@@ -307,7 +307,7 @@ class EmployeeManagementCard extends StatelessWidget {
               icon: Icon(Icons.more_vert_rounded,
                   color: context.fomraTextSecondary),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
               elevation: 8,
               shadowColor: Colors.black26,
@@ -344,7 +344,7 @@ class EmployeeManagementCard extends StatelessWidget {
                     title: Text('Resend invite'),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'remove',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,

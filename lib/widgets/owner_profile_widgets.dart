@@ -54,14 +54,14 @@ class _OwnerProfileFieldsState extends State<OwnerProfileFields> {
         labelText: label,
         helperText: helper,
         isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       );
 
   @override
   Widget build(BuildContext context) {
     final label = TextStyle(
       fontSize: 12,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: context.fomraTextSecondary,
     );
     return Column(
@@ -83,7 +83,7 @@ class _OwnerProfileFieldsState extends State<OwnerProfileFields> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(widget.typeError!,
-                style: const TextStyle(fontSize: 12, color: AppColors.error)),
+                style: TextStyle(fontSize: 12, color: AppColors.error)),
           ),
         const SizedBox(height: 12),
         TextField(
@@ -156,7 +156,7 @@ class OwnerProfileStrip extends StatelessWidget {
         color: empty
             ? context.fomraSurfaceVar
             : AppColors.gold.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
             color: empty
                 ? context.fomraBorder
@@ -183,7 +183,7 @@ class OwnerProfileStrip extends StatelessWidget {
                     Text('OWNER',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
                           color: context.fomraTextTertiary,
                         )),
@@ -193,12 +193,12 @@ class OwnerProfileStrip extends StatelessWidget {
                             horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(
                           color: AppColors.gold.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(OwnerProfile.typeLabel(v.type),
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: context.fomraTextPrimary,
                             )),
                       ),

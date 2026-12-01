@@ -40,14 +40,14 @@ class MultiSelectField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasSelection = selected.isNotEmpty;
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       onTap: () async {
         final result = await showModalBottomSheet<Set<T>>(
           context: context,
           isScrollControlled: true,
           backgroundColor: context.fomraSurface,
           shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
           builder: (ctx) => _MultiSelectSheet<T>(
             title: label,
             options: options,
@@ -74,7 +74,7 @@ class MultiSelectField<T> extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: context.fomraBorder),
           ),
         ),
@@ -83,7 +83,7 @@ class MultiSelectField<T> extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: hasSelection ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: hasSelection ? FontWeight.w600 : FontWeight.w400,
             color: hasSelection
                 ? AppColors.primary
                 : context.fomraTextPrimary,
@@ -139,7 +139,7 @@ class _MultiSelectSheetState<T> extends State<_MultiSelectSheet<T>> {
                     child: Text(widget.title,
                         style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary)),
                   ),
                   TextButton(
@@ -166,7 +166,7 @@ class _MultiSelectSheetState<T> extends State<_MultiSelectSheet<T>> {
                     contentPadding:
                         const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),

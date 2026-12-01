@@ -122,11 +122,11 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
       filled: true,
       fillColor: context.fomraSurfaceVar.withValues(alpha: 0.55),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: context.fomraBorder),
       ),
     );
@@ -299,7 +299,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: fomraDialogConstraints(context, maxWidth: 440, maxHeight: 620),
         child: Padding(
@@ -315,10 +315,10 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.purple.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.groups_outlined,
                       color: AppColors.purple,
                       size: 20,
@@ -333,7 +333,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
                           'Meeting',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -449,7 +449,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
           'Also present (optional)',
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: context.fomraTextSecondary,
           ),
         ),
@@ -481,7 +481,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.gold.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border:
                   Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
             ),
@@ -491,7 +491,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
                 Text('Owner profile',
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary,
                     )),
                 const SizedBox(height: 8),
@@ -572,7 +572,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         color: poc && owners > 1
             ? AppColors.gold.withValues(alpha: 0.06)
             : null,
@@ -619,7 +619,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
   Widget _buildPeopleMet(BuildContext context) {
     final label = TextStyle(
       fontSize: 12,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: context.fomraTextSecondary,
     );
     return Column(
@@ -678,7 +678,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
                       _pocIndex = _pocIndex! - 1;
                     }
                   }),
-                  icon: const Icon(Icons.close_rounded,
+                  icon: Icon(Icons.close_rounded,
                       size: 18, color: AppColors.error),
                 ),
             ],
@@ -749,13 +749,13 @@ class _MiniTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 10.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: color,
         ),
       ),
@@ -775,7 +775,7 @@ class _PreviousMeetingTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border.all(color: context.fomraBorder),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -787,14 +787,14 @@ class _PreviousMeetingTile extends StatelessWidget {
                   formatCallDateTime(meeting.metAt),
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary,
                   ),
                 ),
               ),
               Text(
                 '${meeting.duration} min',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.purple,

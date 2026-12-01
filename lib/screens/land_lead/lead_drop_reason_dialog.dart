@@ -62,7 +62,7 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Padding(
@@ -78,10 +78,10 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       Icons.cancel_outlined,
                       color: AppColors.error,
                       size: 20,
@@ -96,7 +96,7 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                           'Request drop approval',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: context.fomraTextPrimary,
                           ),
                         ),
@@ -121,7 +121,7 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                 'Reason',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.3,
                   color: context.fomraTextSecondary,
                 ),
@@ -144,7 +144,7 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
                       border: Border.all(color: context.fomraBorder),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<LeadDropReason>(
@@ -190,7 +190,7 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                     hintText: 'Add details for management review…',
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                 ),

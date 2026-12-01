@@ -26,12 +26,6 @@ const _menuItems = [
 ];
 
 /// Same blue rail gradient as the web side nav, so the mobile menu matches.
-const _drawerGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
-);
-
 class AppDrawer extends StatelessWidget {
   final String currentRoute;
 
@@ -43,11 +37,10 @@ class AppDrawer extends StatelessWidget {
     final isDark = context.isDarkMode;
 
     return Drawer(
-      // Blue rail (light) / sidebar surface (dark) — no white flash behind the
-      // gradient — so the white icons read the same as the web side nav.
-      backgroundColor: isDark ? context.fomraSidebarBg : AppColors.ink,
+      // Navy, like the web side rail.
+      backgroundColor: isDark ? context.fomraSidebarBg : AppColors.navy,
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: isDark ? null : _drawerGradient),
+        decoration: const BoxDecoration(),
         child: Column(
           children: [
             _DrawerHeader(),
@@ -87,21 +80,12 @@ class _DrawerHeader extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 52, 20, 18),
           decoration: BoxDecoration(
-          gradient: isDark
-              ? const LinearGradient(
-                  colors: [
-                    Color(0xFF152A52),
-                    Color(0xFF1E293B),
-                    Color(0xFF2A2258),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isDark ? null : AppColors.primaryDark,
-          border: isDark
-              ? Border(bottom: BorderSide(color: context.fomraBorder))
-              : null,
+          color: isDark ? const Color(0xFF111A2D) : AppColors.navy,
+          border: Border(
+              bottom: BorderSide(
+                  color: isDark
+                      ? context.fomraBorder
+                      : Colors.white.withValues(alpha: 0.08))),
           ),
           // Just the account row — the app header already shows the brand, so
           // the drawer skips the logo/name block.
@@ -132,7 +116,7 @@ class _DrawerHeader extends StatelessWidget {
                           style: TextStyle(
                             color: isDark ? context.fomraTextPrimary : Colors.white,
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
@@ -173,7 +157,6 @@ class _DrawerTile extends StatelessWidget {
     // item as a white rounded box with a brand-blue icon.
     final Color iconBg;
     final Color iconColor;
-    List<BoxShadow>? iconShadow;
     if (isDark) {
       iconBg =
           isActive ? AppColors.primary.withValues(alpha: 0.18) : Colors.transparent;
@@ -181,24 +164,15 @@ class _DrawerTile extends StatelessWidget {
           ? AppColors.primaryLight
           : AppColors.darkTextSecondary.withValues(alpha: 0.85);
     } else {
-      iconBg = isActive ? Colors.white : Colors.transparent;
-      iconColor = isActive ? AppColors.primary : Colors.white.withValues(alpha: 0.82);
-      iconShadow = isActive
-          ? [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ]
-          : null;
+      iconBg = Colors.transparent;
+      iconColor = isActive ? Colors.white : const Color(0xFF9AA8BD);
     }
 
     final textColor = isDark
         ? (isActive
             ? AppColors.darkTextPrimary
             : AppColors.darkTextSecondary.withValues(alpha: 0.9))
-        : Colors.white.withValues(alpha: isActive ? 1.0 : 0.88);
+        : (isActive ? Colors.white : const Color(0xFFC3CCDA));
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -206,9 +180,9 @@ class _DrawerTile extends StatelessWidget {
         color: isActive
             ? (isDark
                 ? AppColors.primary.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.12))
+                : AppColors.navySoft)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: ListTile(
         leading: Container(
@@ -217,8 +191,7 @@ class _DrawerTile extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: iconBg,
-            borderRadius: BorderRadius.circular(9),
-            boxShadow: iconShadow,
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Icon(
             item.icon,
@@ -231,7 +204,7 @@ class _DrawerTile extends StatelessWidget {
           style: TextStyle(
             color: textColor,
             fontSize: 14,
-            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
         onTap: () {
@@ -241,7 +214,7 @@ class _DrawerTile extends StatelessWidget {
           }
         },
         dense: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

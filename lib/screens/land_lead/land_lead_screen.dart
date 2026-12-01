@@ -123,7 +123,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
       context: context,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
@@ -132,7 +132,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
               Text('Assign ${_selectedLeadIds.length} lead(s) to',
                   style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary)),
             ]),
           ),
@@ -146,7 +146,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                           backgroundColor:
                               AppColors.primary.withValues(alpha: 0.12),
                           child: Text(n.isNotEmpty ? n[0].toUpperCase() : '?',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold)),
                         ),
@@ -345,14 +345,12 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
       icon: Icons.map_outlined,
       label: 'View all leads',
       foreground: const Color(0xFF0F766E),
-      background: const Color(0xFF0F766E).withValues(alpha: 0.10),
     );
     final district = _actionPill(
       onTap: () => setState(() => _showDistrict = !_showDistrict),
       icon: _showDistrict ? Icons.list_alt_outlined : Icons.insights_outlined,
       label: _showDistrict ? 'Back to Leads' : 'District Performance',
       foreground: AppColors.purple,
-      background: AppColors.purple.withValues(alpha: 0.10),
     );
     // Mobile: let the pills flow and wrap (full width / two per row) instead of
     // crowding to the right of the summary.
@@ -381,33 +379,34 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
     );
   }
 
+  /// A plain outlined button: white, hairline border, coloured icon.
   Widget _actionPill({
     required VoidCallback onTap,
     required IconData icon,
     required String label,
     Color? foreground,
-    Color? background,
   }) {
-    final fg = foreground ?? AppColors.primary;
-    final bg = background ?? AppColors.primary.withValues(alpha: 0.10);
+    final iconColor = foreground ?? AppColors.primary;
     return Material(
-      color: Colors.transparent,
+      color: context.fomraSurface,
+      borderRadius: BorderRadius.circular(AppColors.radiusSm),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppColors.radiusSm),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: fg.withValues(alpha: 0.25)),
+            borderRadius: BorderRadius.circular(AppColors.radiusSm),
+            border: Border.all(color: context.fomraBorder),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 18, color: fg),
+            Icon(icon, size: 17, color: iconColor),
             const SizedBox(width: 7),
             Text(label,
                 style: TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w700, color: fg)),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.fomraTextPrimary)),
           ]),
         ),
       ),
@@ -427,7 +426,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
             AppColors.primary.withValues(alpha: 0.12),
             AppColors.primary.withValues(alpha: 0.05),
           ]),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(8),
           border:
               Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         ),
@@ -436,13 +435,13 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
             width: 30,
             height: 30,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
                 color: AppColors.primary, shape: BoxShape.circle),
             child: Text('$count',
                 style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800)),
+                    fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 10),
           Text(count == 1 ? 'lead selected' : 'leads selected',
@@ -471,7 +470,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                        colors: [Color(0xFF2563EB), Color(0xFF2563EB)]),
+                        colors: [Color(0xFF1F4E9C), Color(0xFF1F4E9C)]),
                     borderRadius: BorderRadius.circular(999),
                     boxShadow: canAssign
                         ? AppColors.coloredShadow(AppColors.primary)
@@ -484,7 +483,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                     Text('Assign',
                         style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white)),
                   ]),
                 ),
@@ -649,7 +648,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                     background: Container(
                       decoration: BoxDecoration(
                         color: AppColors.error,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.only(right: 20),
@@ -803,7 +802,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
       context: context,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(10))),
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
@@ -812,7 +811,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
               Text('Assign lead ${lead.leadId} to',
                   style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary)),
             ]),
           ),
@@ -826,7 +825,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                           backgroundColor:
                               AppColors.primary.withValues(alpha: 0.12),
                           child: Text(n.isNotEmpty ? n[0].toUpperCase() : '?',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold)),
                         ),
@@ -1003,7 +1002,7 @@ class _LeadsLoadingSkeleton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: context.fomraSurface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: context.fomraBorder.withValues(alpha: 0.75),
                   ),
@@ -1072,7 +1071,7 @@ class _LeadSummary extends StatelessWidget {
         subtitle: 'All leads',
         count: leads.length,
         icon: Icons.layers_outlined,
-        color: const Color(0xFF0F172A),
+        color: AppColors.primary,
         onTap: () => onOpenFilter(LeadListFilter.totalLeads),
       ),
       (
@@ -1080,7 +1079,7 @@ class _LeadSummary extends StatelessWidget {
         subtitle: 'Owner meeting stage',
         count: leads.where((l) => l.status.isProspect).length,
         icon: Icons.person_search_outlined,
-        color: const Color(0xFF2563EB),
+        color: const Color(0xFF1F4E9C),
         onTap: () => onOpenFilter(LeadListFilter.prospect),
       ),
       (
@@ -1239,7 +1238,7 @@ class _LeadListRowState extends State<_LeadListRow> {
           color: widget.selected
               ? AppColors.primary.withValues(alpha: 0.06)
               : context.fomraSurface,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: hoverActive
                 ? AppColors.primary.withValues(alpha: 0.45)
@@ -1252,10 +1251,10 @@ class _LeadListRowState extends State<_LeadListRow> {
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(8),
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
               child: Column(
@@ -1301,7 +1300,7 @@ class _LeadListRowState extends State<_LeadListRow> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 height: 1.2,
                                 color: context.fomraTextPrimary,
                               ),
@@ -1313,7 +1312,7 @@ class _LeadListRowState extends State<_LeadListRow> {
                                   '#${lead.leadId}',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     letterSpacing: 0.2,
                                     color: context.fomraTextSecondary,
                                   ),
@@ -1348,9 +1347,9 @@ class _LeadListRowState extends State<_LeadListRow> {
                                         .withValues(alpha: 0.12),
                                     child: Text(
                                       _initialsFromName(assignee),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 9,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         color: AppColors.primary,
                                       ),
                                     ),
@@ -1424,14 +1423,14 @@ class _LeadPriorityBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 9.5,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
           color: color,
         ),
@@ -1449,19 +1448,30 @@ class _CrmStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        color: color.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppColors.radiusXs),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1494,7 +1504,7 @@ class _LeadCompactMetaRow extends StatelessWidget {
     );
     final areaStyle = metaStyle.copyWith(
       fontSize: 12.5,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: context.fomraTextPrimary,
     );
 
@@ -1620,9 +1630,9 @@ class _DistrictBadge extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 9.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: AppColors.info,
         ),
       ),
@@ -1691,7 +1701,7 @@ class _LeadHoverActions extends StatelessWidget {
             if (onEdit != null)
               const PopupMenuItem(value: 'edit', child: Text('Edit')),
             if (onDelete != null)
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: Text('Delete', style: TextStyle(color: AppColors.error)),
               ),
@@ -1719,12 +1729,12 @@ class _HoverActionButton extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.14)),
           ),
@@ -1735,9 +1745,9 @@ class _HoverActionButton extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.primary,
                 ),
               ),
@@ -1771,8 +1781,10 @@ String _leadPriorityLabel(LandLead lead) {
 Color _leadPriorityColor(LandLead lead) {
   return switch (lead.status) {
     LeadStatus.signed => AppColors.success,
-    LeadStatus.dropped => AppColors.textSecondary,
-    LeadStatus.onHold => AppColors.textSecondary,
+    LeadStatus.dropped =>
+      AppColors.dark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+    LeadStatus.onHold =>
+      AppColors.dark ? AppColors.darkTextSecondary : AppColors.textSecondary,
     LeadStatus.prospectMeetingCompleted => AppColors.warning,
     LeadStatus.legal => AppColors.warning,
     _ => AppColors.error,

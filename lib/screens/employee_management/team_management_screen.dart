@@ -79,7 +79,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       isScrollControlled: true,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
       ),
       builder: (ctx) => _EmployeePickerSheet(title: title, options: options),
     );
@@ -124,7 +124,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                       filled: true,
                       fillColor: context.fomraSurfaceVar,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -287,7 +287,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   e.fullName,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: context.fomraTextPrimary,
                   ),
                 ),
@@ -373,7 +373,7 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
                         widget.title,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: context.fomraTextPrimary,
                         ),
                       ),
@@ -400,7 +400,7 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
                     filled: true,
                     fillColor: context.fomraSurfaceVar,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -461,7 +461,7 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         ),
                         child: const Text('Cancel'),
@@ -483,14 +483,14 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
                           backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         ),
                         child: Text(
                           _selected.isEmpty
                               ? 'Add'
                               : 'Add ${_selected.length}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -533,7 +533,7 @@ class _ManagerExpansionCardState extends State<_ManagerExpansionCard> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -559,7 +559,7 @@ class _ManagerExpansionCardState extends State<_ManagerExpansionCard> {
                           widget.manager.fullName,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary,
                           ),
                         ),

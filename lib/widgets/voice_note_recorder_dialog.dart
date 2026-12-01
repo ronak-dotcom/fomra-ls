@@ -208,7 +208,7 @@ class _VoiceNoteRecorderDialogState extends State<_VoiceNoteRecorderDialog> {
               Text('What is this voice note about?',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: _topicMissing
                         ? AppColors.error
                         : context.fomraTextSecondary,
@@ -228,7 +228,7 @@ class _VoiceNoteRecorderDialogState extends State<_VoiceNoteRecorderDialog> {
                   ),
               ]),
               if (_topicMissing)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text('Choose one before recording.',
                       style: TextStyle(fontSize: 12, color: AppColors.error)),
@@ -270,7 +270,7 @@ class _VoiceNoteRecorderDialogState extends State<_VoiceNoteRecorderDialog> {
                       Text(_fmt(_elapsed),
                           style: TextStyle(
                             fontSize: 28,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: _recording
                                 ? AppColors.error
                                 : context.fomraTextPrimary,
@@ -310,7 +310,7 @@ class _VoiceNoteRecorderDialogState extends State<_VoiceNoteRecorderDialog> {
                       'needed',
                   alignLabelWithHint: true,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                      borderRadius: BorderRadius.circular(8)),
                 ),
               ),
               DictationBar(
@@ -337,7 +337,7 @@ class _VoiceNoteRecorderDialogState extends State<_VoiceNoteRecorderDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.error, fontSize: 12.5)),
                 ),
             ],

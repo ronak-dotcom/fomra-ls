@@ -122,7 +122,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline_rounded,
+            Icon(Icons.lock_outline_rounded,
                 size: 40, color: AppColors.primary),
             const SizedBox(height: 12),
             Text(
@@ -130,7 +130,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: context.fomraTextPrimary,
               ),
             ),
@@ -169,7 +169,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(8)),
               ),
             ),
             const SizedBox(height: 14),
@@ -187,7 +187,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                 labelText: 'Confirm password',
                 prefixIcon: const Icon(Icons.lock_outline, size: 20),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(8)),
               ),
             ),
             const SizedBox(height: 8),
@@ -244,7 +244,7 @@ class _LinkError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.link_off_rounded, size: 40, color: AppColors.error),
+          Icon(Icons.link_off_rounded, size: 40, color: AppColors.error),
           const SizedBox(height: 12),
           Text(message,
               textAlign: TextAlign.center,

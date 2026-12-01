@@ -48,7 +48,7 @@ class ProfileAvatar extends StatelessWidget {
             initial,
             style: TextStyle(
               color: foregroundColor ?? context.fomraTextPrimary,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: radius * 0.85,
             ),
           ),
@@ -89,7 +89,7 @@ Future<void> uploadProfilePhotoFlow(BuildContext context) async {
         context: context,
         backgroundColor: context.fomraSurface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
         ),
         builder: (ctx) => SafeArea(
           child: Column(
@@ -250,7 +250,7 @@ class _CircleCropperDialogState extends State<_CircleCropperDialog> {
 
     return Dialog(
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
@@ -264,7 +264,7 @@ class _CircleCropperDialogState extends State<_CircleCropperDialog> {
                 'Adjust photo',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),

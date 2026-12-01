@@ -82,7 +82,7 @@ class _MergeLeadDialogState extends State<MergeLeadDialog> {
     return Dialog(
       insetPadding: fomraDialogInset(context),
       backgroundColor: context.fomraSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints:
             fomraDialogConstraints(context, maxWidth: 460, maxHeight: 520),
@@ -99,7 +99,7 @@ class _MergeLeadDialogState extends State<MergeLeadDialog> {
                       'Merge Another Lead In',
                       style: TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: context.fomraTextPrimary,
                       ),
                     ),
@@ -140,13 +140,13 @@ class _MergeLeadDialogState extends State<MergeLeadDialog> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_found!.ownerName.isEmpty ? '(no name)' : _found!.ownerName,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text(
                         'Survey ${_found!.surveyNumber} · ${_found!.village} · ${_found!.status.label}',
                         style: TextStyle(fontSize: 12, color: context.fomraTextSecondary),
@@ -157,7 +157,7 @@ class _MergeLeadDialogState extends State<MergeLeadDialog> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 10),
-                Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 12.5)),
+                Text(_error!, style: TextStyle(color: AppColors.error, fontSize: 12.5)),
               ],
               const SizedBox(height: 16),
               Row(

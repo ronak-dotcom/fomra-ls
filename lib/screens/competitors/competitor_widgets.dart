@@ -17,12 +17,12 @@ class CompetitorStageChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: stage.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         stage.label,
         style: TextStyle(
-            fontSize: 11.5, fontWeight: FontWeight.w700, color: stage.color),
+            fontSize: 11.5, fontWeight: FontWeight.w600, color: stage.color),
       ),
     );
   }
@@ -51,7 +51,7 @@ class CompetitorFreshness extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: due ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: due ? FontWeight.w600 : FontWeight.w500,
             color: due ? AppColors.warning : context.fomraTextSecondary,
           ),
         ),
@@ -101,14 +101,14 @@ class CompetitorTile extends StatelessWidget {
                   text: '${p.code}  ',
                   style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary),
                 ),
                 TextSpan(
                   text: p.name,
                   style: TextStyle(
                       fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary),
                 ),
               ]),
@@ -220,7 +220,7 @@ class CompetitorPricePin extends StatelessWidget {
             price == null ? project.code : '₹${count(price)}',
             maxLines: 1,
             style: const TextStyle(
-                color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
+                color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
           ),
         ),
         Icon(Icons.apartment_rounded,
@@ -253,7 +253,7 @@ class OurLeadPin extends StatelessWidget {
         child: Text(label,
             maxLines: 1,
             style: TextStyle(
-                color: color, fontSize: 9.5, fontWeight: FontWeight.w800)),
+                color: color, fontSize: 9.5, fontWeight: FontWeight.w700)),
       ),
       Icon(Icons.location_on, color: color, size: highlight ? 32 : 26),
     ]);
@@ -278,7 +278,7 @@ class _LinkedLeads extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       children: [
-        const Icon(Icons.link_rounded, size: 15, color: AppColors.purple),
+        Icon(Icons.link_rounded, size: 15, color: AppColors.purple),
         Text('Linked:',
             style: TextStyle(
                 fontSize: 13,
@@ -295,9 +295,9 @@ class _LinkedLeads extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text('#$id',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.purple)),
             ),
           ),

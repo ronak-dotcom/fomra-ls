@@ -502,7 +502,7 @@ class _DealFieldsPanel extends StatelessWidget {
                 'Deal Details',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.fomraTextSecondary,
                   letterSpacing: 0.2,
                 ),

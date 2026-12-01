@@ -144,7 +144,7 @@ class _CroreLakhFieldState extends State<CroreLakhField> {
         suffixText: unit,
         filled: true,
         fillColor: context.fomraSurfaceVar.withValues(alpha: 0.55),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       );
 
   @override
@@ -158,7 +158,7 @@ class _CroreLakhFieldState extends State<CroreLakhField> {
         Text(widget.label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: context.fomraTextSecondary,
             )),
         const SizedBox(height: 6),
@@ -195,15 +195,15 @@ class _CroreLakhFieldState extends State<CroreLakhField> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
               color: AppColors.success.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '= ${CroreLakh.format(cr, lk)}'
               '${widget.suffix.isEmpty ? '' : ' ${widget.suffix}'}  '
               '(₹${CroreLakh.grouped(total)})',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppColors.success,
               ),
             ),

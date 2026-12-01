@@ -217,7 +217,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
           child: Card(
             margin: const EdgeInsets.only(bottom: 12),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+                borderRadius: BorderRadius.circular(8)),
             elevation: 1,
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -226,9 +226,9 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.gavel_outlined,
+                  child: Icon(Icons.gavel_outlined,
                       color: AppColors.primary, size: 22),
                 ),
                 const SizedBox(width: 12),
@@ -241,7 +241,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                               ? lead.ownerName
                               : lead.leadId,
                           style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w700),
+                              fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text('${lead.leadId}  •  ${lead.location}',
@@ -277,12 +277,12 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(result,
           style: TextStyle(
-              fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+              fontSize: 10, fontWeight: FontWeight.w600, color: color)),
     );
   }
 
@@ -310,7 +310,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700),
+                        fontWeight: FontWeight.w600),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
@@ -414,7 +414,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: AppColors.primary, size: 18),
         ),
@@ -441,15 +441,15 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
             hintStyle: const TextStyle(
                 fontSize: 12, color: AppColors.textSecondary),
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: context.fomraBorder)),
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: context.fomraBorder)),
             focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide:
-                    const BorderSide(color: AppColors.primary, width: 1.5)),
+                    BorderSide(color: AppColors.primary, width: 1.5)),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             filled: true,
@@ -469,7 +469,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: context.fomraSurfaceVar,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: context.fomraBorder),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -495,14 +495,14 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                 hintStyle: const TextStyle(
                     fontSize: 12, color: AppColors.textSecondary),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: context.fomraBorder)),
                 enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: context.fomraBorder)),
                 focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
                         color: AppColors.primary, width: 1.5)),
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 10),
@@ -523,7 +523,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
           decoration: BoxDecoration(
             color: selected ? color.withValues(alpha: 0.12) : context.fomraSurface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected ? color : context.fomraBorder,
               width: selected ? 1.5 : 1,
@@ -560,7 +560,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                 color: selected
                     ? color.withValues(alpha: 0.1)
                     : context.fomraSurfaceVar,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: selected ? color : context.fomraBorder,
                   width: selected ? 2 : 1,
@@ -573,7 +573,7 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
                 Text(label,
                     style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: selected ? color : AppColors.textSecondary)),
               ]),
             ),
@@ -593,14 +593,14 @@ class _LegalVerificationScreenState extends State<LegalVerificationScreen> {
             hintStyle: const TextStyle(
                 fontSize: 12, color: AppColors.textSecondary),
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: context.fomraBorder)),
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: context.fomraBorder)),
             focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
                     color: AppColors.primary, width: 1.5)),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

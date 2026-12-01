@@ -145,7 +145,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
                 '${e.fullName}${e.designation.isEmpty ? '' : ' · ${e.designation}'}',
                 style: TextStyle(
                   fontWeight: e.email.toLowerCase() == p.ownerEmail.toLowerCase()
-                      ? FontWeight.w800
+                      ? FontWeight.w700
                       : FontWeight.w500,
                 ),
               ),
@@ -317,7 +317,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
               child: Text(title,
                   style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary)),
             ),
             if (trailing != null) trailing,
@@ -354,7 +354,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
           Text(value,
               style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: color ?? context.fomraTextPrimary)),
           Text(label,
               style: TextStyle(fontSize: 12, color: context.fomraTextSecondary)),
@@ -569,7 +569,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
                     Text(c.name.isEmpty ? 'No name' : c.name,
                         style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: context.fomraTextPrimary)),
                     Text(
                       [c.role.label, if (c.phone.isNotEmpty) c.phone,
@@ -709,7 +709,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
           margin: const EdgeInsets.only(top: 4),
           width: 10,
           height: 10,
-          decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -720,7 +720,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
                   '${_date(c.checkedAt)}${c.checkedByName.isEmpty ? '' : ' · ${c.checkedByName}'}',
                   style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextPrimary),
                 ),
               ),
@@ -729,7 +729,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
                   '${diff > 0 ? '▲' : '▼'} ${rupees(diff.abs())}',
                   style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: diff > 0 ? AppColors.success : AppColors.error),
                 ),
             ]),
@@ -771,7 +771,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
                   onLongPress:
                       canEdit ? () => _removeMedia(m) : null,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     child: _urls[m.storagePath] == null
                         ? Container(width: 96, height: 96, color: context.fomraBorder)
                         : Image.network(_urls[m.storagePath]!,
@@ -881,8 +881,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
     if (p == null) {
       return Scaffold(
         backgroundColor: context.fomraPageBg,
-        appBar: AppBar(
-            backgroundColor: AppColors.ink, foregroundColor: Colors.white),
+        appBar: AppBar(),
         body: Center(
           child: CompetitorService.instance.isLoaded
               ? const Text('This project is no longer in the list.')
@@ -908,12 +907,12 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
               Text(p.code,
                   style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: context.fomraTextSecondary)),
               Text(p.name,
                   style: TextStyle(
                       fontSize: FomraLayout.responsiveClamp(context, min: 20, max: 24),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary)),
               const SizedBox(height: 2),
               Text(
@@ -991,8 +990,6 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
       backgroundColor: context.fomraPageBg,
       appBar: AppBar(
         title: Text('${p.code} · ${p.name}'),
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
         actions: [
           if (RoleAccess.canDelete)
             PopupMenuButton<String>(

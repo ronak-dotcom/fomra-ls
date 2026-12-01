@@ -115,7 +115,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('Resend invite'),
         content: Text(
           'Email ${employee.email} a link to set their own password? If they '
@@ -162,7 +162,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('Delete user?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -229,8 +229,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        icon: const Icon(Icons.visibility_outlined, color: AppColors.warning),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        icon: Icon(Icons.visibility_outlined, color: AppColors.warning),
         title: const Text('Access as this user?'),
         content: Text(
           'You will use the app exactly as ${employee.fullName} '
@@ -275,7 +275,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       context: context,
       backgroundColor: context.fomraSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -299,7 +299,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                 'Change role',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -332,7 +332,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         : role,
                     style: TextStyle(
                       fontWeight:
-                          role == current ? FontWeight.w800 : FontWeight.w600,
+                          role == current ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                   onTap: () => Navigator.pop(ctx, role),
@@ -414,7 +414,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
               showCheckmark: false,
               labelStyle: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: _roleFilter == f
                     ? Colors.white
                     : context.fomraTextSecondary,

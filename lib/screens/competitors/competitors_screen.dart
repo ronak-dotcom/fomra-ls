@@ -130,7 +130,7 @@ class _CompetitorsScreenState extends State<CompetitorsScreen> {
               Text(widget.title ?? 'Competitors',
                   style: TextStyle(
                       fontSize: FomraLayout.responsiveClamp(context, min: 20, max: 22),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: context.fomraTextPrimary)),
               const SizedBox(height: 2),
               Text(

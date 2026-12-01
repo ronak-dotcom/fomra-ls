@@ -40,12 +40,12 @@ class MapZoomControls extends StatelessWidget {
   Widget _btn(IconData icon, VoidCallback onTap) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       elevation: 3,
       shadowColor: Colors.black26,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         child: Padding(
           padding: const EdgeInsets.all(7),
           child: Icon(icon, size: 18, color: AppColors.primary),
@@ -132,8 +132,6 @@ class _FullscreenLeadMapState extends State<_FullscreenLeadMap> {
     return Scaffold(
       backgroundColor: AppColors.primary,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
         title: Text(widget.title),
       ),
       body: Stack(
@@ -232,7 +230,7 @@ class _LeadLocationMapCardState extends State<LeadLocationMapCard> {
     return Container(
       decoration: BoxDecoration(
         color: context.fomraSurface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.fomraBorder),
         boxShadow: context.fomraCardShadow,
       ),
@@ -242,13 +240,13 @@ class _LeadLocationMapCardState extends State<LeadLocationMapCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.map_outlined, size: 15, color: AppColors.purple),
+              Icon(Icons.map_outlined, size: 15, color: AppColors.purple),
               const SizedBox(width: 7),
               Text(
                 'Location',
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: context.fomraTextPrimary,
                 ),
               ),
@@ -256,7 +254,7 @@ class _LeadLocationMapCardState extends State<LeadLocationMapCard> {
           ),
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             child: SizedBox(
               height: 160,
               child: Stack(

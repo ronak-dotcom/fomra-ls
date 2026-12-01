@@ -163,7 +163,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
 
   TextStyle _h(BuildContext context) => TextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
         color: context.fomraTextTertiary,
       );
@@ -256,7 +256,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
       '${target > 0 ? '/$target' : ''}',
       style: TextStyle(
         fontSize: 13.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: context.fomraTextSecondary,
       ),
     );
@@ -267,7 +267,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
     final top = showRank && r.rank == 1;
     Widget stat(String label, List<LandLead> leads, Color color, String sub) =>
         InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
           onTap: () => _openList(
               'Site visits · ${r.executive}', '$sub · new Lead IDs', leads),
           child: Padding(
@@ -276,7 +276,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
               Text('${leads.length}',
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: leads.isEmpty ? context.fomraTextTertiary : color,
                   )),
               Text(label, style: _h(context).copyWith(fontSize: 10)),
@@ -287,7 +287,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
       margin: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
         color: context.fomraSurfaceVar,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color:
               top ? AppColors.gold.withValues(alpha: 0.6) : context.fomraBorder,
@@ -362,7 +362,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
           {String? listLabel}) =>
       Expanded(
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
           onTap: () => _openLine(r, listLabel ?? label, t),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -390,7 +390,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
   Widget _phoneLine(TeamPerformanceRow r, String label, TargetLine t,
       {String? listLabel}) {
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       onTap: () => _openLine(r, listLabel ?? label, t),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -429,7 +429,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: size,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: context.fomraTextPrimary,
         ),
       );
@@ -437,7 +437,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
   Widget _count(List<LandLead> leads, Color color, VoidCallback onTap) =>
       Center(
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           onTap: leads.isEmpty ? null : onTap,
           child: Container(
             constraints: const BoxConstraints(minWidth: 44),
@@ -446,14 +446,14 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
               color: leads.isEmpty
                   ? Colors.transparent
                   : color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '${leads.length}',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: leads.isEmpty ? context.fomraTextTertiary : color,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -470,7 +470,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
           text: '${t.achieved}',
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: color,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -489,7 +489,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
   }
 
   Widget _target(TeamPerformanceRow r, String label, TargetLine t) => InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => _openLine(r, label, t),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -506,7 +506,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
             {String? extra, String? short, String sub = 'Pipeline'}) =>
         Expanded(
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             onTap: () => _openList('$label · ${r.executive}', sub, leads),
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -515,7 +515,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                 color: leads.isEmpty
                     ? Colors.transparent
                     : color.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: context.fomraDivider),
               ),
               child: Column(children: [
@@ -524,7 +524,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: leads.isEmpty ? context.fomraTextTertiary : color,
                   ),
                 ),
@@ -536,7 +536,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                       maxLines: 1,
                       style: TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: color,
                       )),
               ]),
@@ -588,7 +588,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
   }
 }
 
-const _ageColors = [
+final _ageColors = [
   AppColors.success,
   AppColors.info,
   AppColors.warning,
@@ -648,7 +648,7 @@ class _Rank extends StatelessWidget {
         '#$rank',
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: gold ? AppColors.gold : context.fomraTextSecondary,
         ),
       ),
