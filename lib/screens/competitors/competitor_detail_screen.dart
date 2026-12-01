@@ -499,6 +499,19 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
   Future<void> _addContact(CompetitorProject p) async {
     final c = await showContactDialog(context);
     if (c == null) return;
+    if (!CompetitorService.canEdit(p)) {
+      // Anyone may add a contact; only editors change the others.
+      try {
+        await CompetitorService.instance.addContact(p, c);
+        if (mounted) {
+          AppFeedback.success(
+              context, 'Added ${c.name.isEmpty ? c.phone : c.name}.');
+        }
+      } catch (e) {
+        if (mounted) AppFeedback.error(context, 'Could not save: $e');
+      }
+      return;
+    }
     final list = [
       for (final x in p.allContacts) c.isMain ? x.copyWith(isMain: false) : x,
       c,
@@ -569,7 +582,8 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
               ),
               ContactCallWhatsApp(
                   contact: c.phone, accent: AppColors.primary, size: 32, iconSize: 16),
-              PopupMenuButton<String>(
+              if (CompetitorService.canEdit(p))
+                PopupMenuButton<String>(
                   tooltip: 'More',
                   onSelected: (a) => _contactAction(p, i, a),
                   itemBuilder: (_) => [
@@ -735,6 +749,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
     final media = _media;
     final photos = media?.where((m) => m.isPhoto).toList() ?? const [];
     final docs = media?.where((m) => !m.isPhoto).toList() ?? const [];
+    final canEdit = CompetitorService.canEdit(p);
     return _card(
       'Photos & documents',
       Icons.photo_library_outlined,
@@ -753,7 +768,8 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
               for (final m in photos)
                 GestureDetector(
                   onTap: () => _openMedia(m),
-                  onLongPress: () => _removeMedia(m),
+                  onLongPress:
+                      canEdit ? () => _removeMedia(m) : null,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: _urls[m.storagePath] == null
@@ -775,16 +791,21 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
               subtitle: Text(
                   '${_date(m.createdAt)}${m.uploadedByName.isEmpty ? '' : ' · ${m.uploadedByName}'}'),
               onTap: () => _openMedia(m),
-              trailing: IconButton(
-                tooltip: 'Remove',
-                icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                onPressed: () => _removeMedia(m),
-              ),
+              trailing: canEdit
+                  ? IconButton(
+                      tooltip: 'Remove',
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      onPressed: () => _removeMedia(m),
+                    )
+                  : null,
             ),
           if (photos.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('Tap a photo to view · long-press to remove.',
+              child: Text(
+                  canEdit
+                      ? 'Tap a photo to view · long-press to remove.'
+                      : 'Tap a photo to view.',
                   style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary)),
             ),
         ],
@@ -834,6 +855,25 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
         TextButton(onPressed: () => _reassign(p), child: const Text('Change owner')),
     ]);
   }
+
+  /// For someone who can't edit: who can, and what they can still do.
+  Widget _readOnlyNote(CompetitorProject p) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.lock_outline_rounded,
+              size: 15, color: context.fomraTextTertiary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Only ${p.ownerName.isEmpty ? 'the owner' : p.ownerName}, their '
+              'RM / Head and management can edit this project. You can log a '
+              'price check, add photos or a sales contact, and link your leads.',
+              style: TextStyle(
+                  fontSize: 12, color: context.fomraTextTertiary),
+            ),
+          ),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -892,6 +932,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
         CompetitorFreshness(project: p),
         const SizedBox(height: 6),
         _ownerLine(p),
+        if (!CompetitorService.canEdit(p)) _readOnlyNote(p),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
@@ -899,11 +940,12 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
             icon: const Icon(Icons.price_check_rounded, size: 18),
             label: const Text('Price check'),
           ),
-          OutlinedButton.icon(
-            onPressed: () => _edit(p),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Edit'),
-          ),
+          if (CompetitorService.canEdit(p))
+            OutlinedButton.icon(
+              onPressed: () => _edit(p),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Edit'),
+            ),
           OutlinedButton.icon(
             onPressed: () => _linkLead(p),
             icon: const Icon(Icons.add_link_rounded, size: 18),

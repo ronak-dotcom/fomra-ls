@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/competitor_project.dart';
 import 'auth_service.dart';
+import 'team_hierarchy.dart';
 
 /// Competitor projects: one shared list (with phases and lead links) for the
 /// Competitors menu, the lead page tab and the Home re-check reminders.
@@ -83,6 +84,19 @@ class CompetitorService extends ChangeNotifier {
   }
 
   static String get _me => AuthService.instance.currentUser?.fullName ?? '';
+
+  /// Who may edit a project (details, phases, contacts, remove media): its
+  /// owner, the owner's RM / Head and management. Everyone else can still
+  /// log a price check, link their leads, add photos and add a contact.
+  /// The database enforces the same rule (can_edit_competitor).
+  static bool canEdit(CompetitorProject p) {
+    if (AuthService.instance.isManagement) return true;
+    final me = _myEmail;
+    final owner = p.ownerEmail.trim().toLowerCase();
+    if (me.isEmpty || owner.isEmpty) return false;
+    return me == owner || TeamHierarchy.isAbove(me, owner);
+  }
+
   static String get _myEmail =>
       (AuthService.instance.currentUser?.email ?? '').trim().toLowerCase();
 
@@ -313,6 +327,25 @@ class CompetitorService extends ChangeNotifier {
       'sales_person': main?.name.trim() ?? '',
       'sales_phone': main?.phone.trim() ?? '',
     }).eq('id', p.id);
+    return _reload(p.id);
+  }
+
+  /// Adds one contact without touching the others (anyone may add). It
+  /// becomes the main contact only when the project has none.
+  Future<CompetitorProject> addContact(
+      CompetitorProject p, CompetitorContact c) async {
+    final first = p.allContacts.isEmpty;
+    final row = c.copyWith(isMain: first);
+    await _db.from('competitor_contacts').insert({
+      ...row.toRow(p.id, p.allContacts.length),
+      'created_by_name': _me,
+    });
+    if (first) {
+      await _db.from('competitor_projects').update({
+        'sales_person': row.name.trim(),
+        'sales_phone': row.phone.trim(),
+      }).eq('id', p.id);
+    }
     return _reload(p.id);
   }
 
