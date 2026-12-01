@@ -139,6 +139,12 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       setState(() => _error = 'Add a review note.');
       return;
     }
+    // Every review sets the next one; only dropping the lead ends the
+    // review cycle (the database enforces this too).
+    if (_nextDate == null) {
+      setState(() => _error = 'Pick the next review date.');
+      return;
+    }
     setState(() {
       _error = null;
       _saving = true;
@@ -155,9 +161,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
         context,
         saved.isPending
             ? 'Sent for approval to your RM / Head / Management.'
-            : _nextDate == null
-                ? 'Property marked as reviewed.'
-                : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
+            : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
       );
       Navigator.pop(context, true);
     } catch (e) {
@@ -362,7 +366,7 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Next Review Date (optional)',
+                    Text('Next Review Date *',
                         style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -382,13 +386,6 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
                   ],
                 ),
               ),
-              if (_nextDate != null)
-                IconButton(
-                  tooltip: 'Clear',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 16),
-                  onPressed: () => setState(() => _nextDate = null),
-                ),
             ]),
           ),
         ),
@@ -413,6 +410,13 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
           const SizedBox(height: 10),
           Text(_error!,
               style: const TextStyle(fontSize: 12, color: AppColors.error)),
+        ] else if (_nextDate == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Pick when this property should be reviewed next. The review '
+            'cycle only ends when the property is dropped.',
+            style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
+          ),
         ],
         const SizedBox(height: 14),
         Row(
@@ -425,7 +429,8 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
             ),
             const SizedBox(width: 8),
             FilledButton.icon(
-              onPressed: _saving ? null : _save,
+              key: const ValueKey('review-save'),
+              onPressed: _saving || _nextDate == null ? null : _save,
               icon: _saving
                   ? const SizedBox(
                       width: 16,

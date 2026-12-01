@@ -196,6 +196,16 @@ class _LeadDropReasonDialogState extends State<LeadDropReasonDialog> {
                 ),
                 DictationBar(controller: _notesCtrl),
               ],
+              const SizedBox(height: 12),
+              Text(
+                'Once the drop is final, everything still open on this lead '
+                'closes: its next review, follow-ups, approvals waiting on it '
+                'and its place on a management visit shortlist.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: context.fomraTextSecondary,
+                ),
+              ),
               const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
