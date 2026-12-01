@@ -108,23 +108,6 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
     });
   }
 
-  LeadListFilter? _summaryFilterFor(LeadStatus? status) {
-    return switch (status) {
-      LeadStatus.negotiation => LeadListFilter.negotiation,
-      LeadStatus.legal => LeadListFilter.legal,
-      LeadStatus.signed => LeadListFilter.signed,
-      LeadStatus.dropped => LeadListFilter.dropped,
-      null => LeadListFilter.prospect,
-      _ => null,
-    };
-  }
-
-  void _openSummaryFilter(LeadStatus? status, String title) {
-    final filter = _summaryFilterFor(status);
-    if (filter == null) return;
-    FilteredLeadsScreen.open(context, filter);
-  }
-
   /// Ask which employee to assign the selected leads to, confirm, then assign.
   Future<void> _assignSelected() async {
     if (_selectedLeadIds.isEmpty) return;
@@ -554,7 +537,13 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                       children: [
                         _LeadSummary(
                           leads: _leads,
-                          onTapStatus: _openSummaryFilter,
+                          onOpenFilter: (f) => FilteredLeadsScreen.open(context, f),
+                          onOpenList: (title, leads) => FilteredLeadsScreen.openList(
+                            context,
+                            title: title,
+                            subtitle: 'Workspace',
+                            leads: leads,
+                          ),
                         ),
                         if (_isManagement && !_selectMode) ...[
                           const SizedBox(height: 12),
@@ -568,7 +557,15 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
                         Expanded(
                           child: _LeadSummary(
                             leads: _leads,
-                            onTapStatus: _openSummaryFilter,
+                            onOpenFilter: (f) =>
+                                FilteredLeadsScreen.open(context, f),
+                            onOpenList: (title, leads) =>
+                                FilteredLeadsScreen.openList(
+                              context,
+                              title: title,
+                              subtitle: 'Workspace',
+                              leads: leads,
+                            ),
                           ),
                         ),
                         if (_isManagement && !_selectMode) ...[
@@ -1044,42 +1041,114 @@ class _LeadsLoadingSkeleton extends StatelessWidget {
 
 class _LeadSummary extends StatelessWidget {
   final List<LandLead> leads;
-  final void Function(LeadStatus? status, String title) onTapStatus;
+  final ValueChanged<LeadListFilter> onOpenFilter;
+  final void Function(String title, List<LandLead> leads) onOpenList;
 
   const _LeadSummary({
     required this.leads,
-    required this.onTapStatus,
+    required this.onOpenFilter,
+    required this.onOpenList,
   });
 
   @override
   Widget build(BuildContext context) {
-    final kpis = [
-      (LeadStatus.negotiation, Icons.handshake_outlined),
-      (LeadStatus.legal, Icons.gavel_outlined),
-      (LeadStatus.signed, Icons.check_circle),
-      (LeadStatus.dropped, Icons.cancel_outlined),
-      (null, Icons.person_search_outlined),
+    List<LandLead> by(LeadStatus s) => [
+          for (final l in leads)
+            if (l.status == s) l,
+        ];
+    final onHold = by(LeadStatus.onHold);
+    // One card per stage (Owner meeting pending + completed together as
+    // Prospect), so the stage cards always add up to Total.
+    final cards = <({
+      String label,
+      String subtitle,
+      int count,
+      IconData icon,
+      Color color,
+      VoidCallback onTap,
+    })>[
+      (
+        label: 'Total',
+        subtitle: 'All leads',
+        count: leads.length,
+        icon: Icons.layers_outlined,
+        color: const Color(0xFF0F172A),
+        onTap: () => onOpenFilter(LeadListFilter.totalLeads),
+      ),
+      (
+        label: 'Prospect',
+        subtitle: 'Owner meeting stage',
+        count: leads.where((l) => l.status.isProspect).length,
+        icon: Icons.person_search_outlined,
+        color: const Color(0xFF2563EB),
+        onTap: () => onOpenFilter(LeadListFilter.prospect),
+      ),
+      (
+        label: LeadStatus.managementMeetingCompleted.label,
+        subtitle: 'Leads',
+        count: by(LeadStatus.managementMeetingCompleted).length,
+        icon: Icons.groups_outlined,
+        color: LeadStatus.managementMeetingCompleted.color,
+        onTap: () => onOpenFilter(LeadListFilter.managementMeetingCompleted),
+      ),
+      (
+        label: LeadStatus.negotiation.label,
+        subtitle: 'Leads',
+        count: by(LeadStatus.negotiation).length,
+        icon: Icons.handshake_outlined,
+        color: LeadStatus.negotiation.color,
+        onTap: () => onOpenFilter(LeadListFilter.negotiation),
+      ),
+      (
+        label: LeadStatus.legal.label,
+        subtitle: 'Leads',
+        count: by(LeadStatus.legal).length,
+        icon: Icons.gavel_outlined,
+        color: LeadStatus.legal.color,
+        onTap: () => onOpenFilter(LeadListFilter.legal),
+      ),
+      (
+        label: LeadStatus.signed.label,
+        subtitle: 'Leads',
+        count: by(LeadStatus.signed).length,
+        icon: Icons.check_circle,
+        color: LeadStatus.signed.color,
+        onTap: () => onOpenFilter(LeadListFilter.signed),
+      ),
+      (
+        label: LeadStatus.onHold.label,
+        subtitle: 'Leads',
+        count: onHold.length,
+        icon: Icons.pause_circle_outline,
+        color: LeadStatus.onHold.color,
+        onTap: () => onOpenList(LeadStatus.onHold.label, onHold),
+      ),
+      (
+        label: LeadStatus.dropped.label,
+        subtitle: 'Leads',
+        count: by(LeadStatus.dropped).length,
+        icon: Icons.cancel_outlined,
+        color: LeadStatus.dropped.color,
+        onTap: () => onOpenFilter(LeadListFilter.dropped),
+      ),
     ];
 
     return SizedBox(
       height: 118,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: kpis.length,
+        itemCount: cards.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
-          final status = kpis[i].$1;
-          final icon = kpis[i].$2;
-          final count = status == null
-              ? leads.where((l) => l.status.isProspect).length
-              : leads.where((l) => l.status == status).length;
+          final c = cards[i];
           return LandWorkspaceStatusCard(
-            statusName: status?.label ?? 'Prospect',
-            subtitle: status == null ? 'Pipeline stage' : 'Leads',
-            value: count,
-            icon: icon,
-            accent: status?.color ?? const Color(0xFF2563EB),
-            onTap: () => onTapStatus(status, status?.label ?? 'Prospect'),
+            key: ValueKey('summary-${c.label}'),
+            statusName: c.label,
+            subtitle: c.subtitle,
+            value: c.count,
+            icon: c.icon,
+            accent: c.color,
+            onTap: c.onTap,
           );
         },
       ),
