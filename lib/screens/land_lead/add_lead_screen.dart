@@ -1968,7 +1968,6 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
   BrokerEntry? _known;
   String _lastNumber = '';
   final _nameFocus = FocusNode();
-  bool _nameFocused = false;
 
   @override
   void initState() {
@@ -1977,7 +1976,7 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
     widget.numberCtrl.addListener(_onNumberChanged);
     widget.nameCtrl.addListener(_rebuild);
     _nameFocus.addListener(() {
-      if (mounted) setState(() => _nameFocused = _nameFocus.hasFocus);
+      if (mounted && !_nameFocus.hasFocus) _fillFromExactName();
     });
     BrokerDirectory.instance.addListener(_rebuild);
     BrokerDirectory.instance.ensureLoaded();
@@ -2009,6 +2008,15 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
     }
   }
 
+  /// Leaving the name box with a name that is exactly one known broker
+  /// fills in their number (only into an empty number box). Waiting for the
+  /// box to lose focus means "Mani" doesn't fill while "Mani K" is typed.
+  void _fillFromExactName() {
+    if (_known != null || widget.numberCtrl.text.trim().isNotEmpty) return;
+    final matches = BrokerDirectory.instance.exactName(widget.nameCtrl.text);
+    if (matches.length == 1) _pick(matches.single);
+  }
+
   void _pick(BrokerEntry b) {
     widget.numberCtrl.text = b.phone;
     widget.nameCtrl.text = b.displayName;
@@ -2026,7 +2034,12 @@ class BrokerSourceFieldsState extends State<BrokerSourceFields> {
   Widget build(BuildContext context) {
     final known = _known;
     final query = widget.nameCtrl.text;
-    final suggestions = known != null || !_nameFocused
+    // Stays up after the name box loses focus (a tap on a suggestion or
+    // the number box would otherwise hide it before the tap lands), until a
+    // broker is picked or a full number is typed.
+    final numberDigits =
+        widget.numberCtrl.text.replaceAll(RegExp(r'\D'), '').length;
+    final suggestions = known != null || numberDigits >= 10
         ? const <BrokerEntry>[]
         : BrokerDirectory.instance.suggest(query, limit: 5);
     // A known number typed in the number field also offers its broker.
