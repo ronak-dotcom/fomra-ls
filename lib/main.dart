@@ -35,6 +35,7 @@ import 'screens/survey/survey_tracker_screen.dart';
 import 'screens/owner/owner_history_screen.dart';
 import 'screens/cost/cost_calculator_screen.dart';
 import 'screens/competitors/competitors_screen.dart';
+import 'screens/management_visits/management_visits_screen.dart';
 
 void main() {
   // Snapshot the launch URL before Flutter's hash router can rewrite the
@@ -86,6 +87,7 @@ const Set<String> _restorableRoutes = {
   '/owner-history',
   '/cost-calculator',
   '/competitors',
+  '/management-visits',
   '/reports',
   '/notifications',
   '/audit-trail',
@@ -147,6 +149,7 @@ class FomraLSApp extends StatelessWidget {
           '/owner-history':       (_) => const OwnerHistoryScreen(),
           '/cost-calculator':     (_) => const CostCalculatorScreen(),
           '/competitors':         (_) => const CompetitorsScreen(),
+          '/management-visits':   (_) => const ManagementVisitsScreen(),
           '/reports':             (_) => const ReportsScreen(),
           '/notifications':       (_) => const NotificationCenterScreen(),
           '/audit-trail':         (_) => RoleAccess.canViewAudit

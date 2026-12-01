@@ -86,18 +86,22 @@ class LandLeadSiteVisitService {
     return row?['id'] as String?;
   }
 
+  /// [preApproved]: a management visit ticked from a confirmed Management
+  /// Visit plan (management confirmed the trip), so it needs no approval.
   static Future<LandLeadSiteVisit> markDone({
     required String leadId,
     required DateTime visitedAt,
     required LandLeadSiteVisitType visitType,
+    bool preApproved = false,
   }) async {
     final userId = _db.auth.currentUser?.id;
     final loggedByName = AuthService.instance.currentUser?.fullName ?? '';
     final loggedByEmail =
         (AuthService.instance.currentUser?.email ?? '').trim().toLowerCase();
     final isEmployee = AuthService.instance.isEmployee;
-    final needsApproval =
-        visitType == LandLeadSiteVisitType.management && isEmployee;
+    final needsApproval = visitType == LandLeadSiteVisitType.management &&
+        isEmployee &&
+        !preApproved;
 
     // Route to the first approver in the submitter's chain (Management when
     // Role Hierarchy is off or they have no reporting line).

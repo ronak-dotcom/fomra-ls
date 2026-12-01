@@ -50,6 +50,13 @@ class FomraSideNav extends StatefulWidget {
         Icons.apartment_rounded,
         'Competitors',
       ),
+      // Plan management site visits so no site is missed.
+      const FomraSideNavItem(
+        '/management-visits',
+        Icons.event_available_outlined,
+        Icons.event_available,
+        'Mgmt Visits',
+      ),
     ];
     // Reports are available to everyone; the report data is role-scoped
     // (an executive only ever sees their own leads via visibleLeads).
