@@ -7,17 +7,14 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../analytics/broker_energy.dart';
 import '../analytics/management_bi_metrics.dart';
-import '../models/employee_profile.dart';
 import '../models/land_lead.dart';
-import '../models/land_lead_legal_document.dart';
 import '../models/land_lead_site_visit.dart';
-import '../utils/contact_directory.dart';
 import 'csv_saver_stub.dart'
     if (dart.library.html) 'csv_saver_web.dart'
     if (dart.library.io) 'csv_saver_io.dart';
 import 'broker_directory.dart';
-import 'land_lead_legal_service.dart';
 import 'land_lead_meeting_service.dart';
+import 'land_lead_signed_service.dart';
 import 'management_bi_activity_service.dart';
 import 'pdf_saver_stub.dart'
     if (dart.library.html) 'pdf_saver_web.dart'
@@ -42,6 +39,13 @@ class ReportPreviewSection {
   /// [rows]; the viewer's onOpenRowKey decides what. Empty: not tappable.
   final List<String> rowKeys;
 
+  /// The columns shown on screen (indexes into [headers]); null shows all.
+  /// The PDF / Excel download always has every column.
+  final List<int>? screenColumns;
+
+  /// Only in the PDF / Excel download, not on screen.
+  final bool fileOnly;
+
   const ReportPreviewSection({
     required this.title,
     required this.headers,
@@ -49,9 +53,26 @@ class ReportPreviewSection {
     this.rowLeads = const [],
     this.rowKeys = const [],
     this.emptyMessage = 'No data.',
+    this.screenColumns,
+    this.fileOnly = false,
   });
 
   int get count => rows.length;
+
+  /// Column indexes shown on screen.
+  List<int> get shownColumns => [
+        for (final c in screenColumns ?? List.generate(headers.length, (i) => i))
+          if (c < headers.length) c,
+      ];
+
+  /// Column names left for the download only.
+  List<String> get hiddenHeaders {
+    final shown = shownColumns.toSet();
+    return [
+      for (var i = 0; i < headers.length; i++)
+        if (!shown.contains(i)) headers[i],
+    ];
+  }
 }
 
 class ReportPreviewData {
@@ -66,88 +87,130 @@ class ReportPreviewData {
   });
 }
 
-/// One-click report catalog covering all product report types.
-enum ReportKind {
-  daily,
-  weekly,
-  monthly,
-  employee,
-  district,
-  village,
-  broker,
-  owner,
-  conversion,
-  siteAgeing,
-  pendingApproval,
-  siteVisit,
-  survey,
-  legal,
-  document,
-  acquisitionSummary,
-  pipeline,
+/// What the Reports screen looks at: today, this week (from Monday), this
+/// month, last month, this year, all time or a custom range.
+enum ReportPeriodKind { today, week, month, lastMonth, year, all, custom }
+
+extension ReportPeriodKindX on ReportPeriodKind {
+  String get label => switch (this) {
+        ReportPeriodKind.today => 'Today',
+        ReportPeriodKind.week => 'This week',
+        ReportPeriodKind.month => 'This month',
+        ReportPeriodKind.lastMonth => 'Last month',
+        ReportPeriodKind.year => 'This year',
+        ReportPeriodKind.all => 'All time',
+        ReportPeriodKind.custom => 'Pick dates…',
+      };
 }
+
+class ReportPeriod {
+  final ReportPeriodKind kind;
+
+  /// First moment inside the period (local), or null for all time.
+  final DateTime? start;
+
+  /// First moment after the period (local), or null for all time.
+  final DateTime? end;
+
+  const ReportPeriod._(this.kind, this.start, this.end);
+
+  static const all = ReportPeriod._(ReportPeriodKind.all, null, null);
+
+  factory ReportPeriod.of(ReportPeriodKind kind, {DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    return switch (kind) {
+      ReportPeriodKind.today =>
+        ReportPeriod._(kind, today, today.add(const Duration(days: 1))),
+      ReportPeriodKind.week => ReportPeriod._(
+          kind,
+          today.subtract(Duration(days: today.weekday - 1)),
+          today.add(const Duration(days: 1))),
+      ReportPeriodKind.month => ReportPeriod._(
+          kind, DateTime(n.year, n.month), DateTime(n.year, n.month + 1)),
+      ReportPeriodKind.lastMonth => ReportPeriod._(
+          kind, DateTime(n.year, n.month - 1), DateTime(n.year, n.month)),
+      ReportPeriodKind.year =>
+        ReportPeriod._(kind, DateTime(n.year), DateTime(n.year + 1)),
+      ReportPeriodKind.all || ReportPeriodKind.custom => all,
+    };
+  }
+
+  /// From the first day to the last day, both included.
+  factory ReportPeriod.custom(DateTime first, DateTime last) => ReportPeriod._(
+        ReportPeriodKind.custom,
+        DateTime(first.year, first.month, first.day),
+        DateTime(last.year, last.month, last.day + 1),
+      );
+
+  bool get isAll => start == null;
+
+  bool contains(DateTime? d) {
+    if (start == null) return true;
+    if (d == null) return false;
+    final l = d.toLocal();
+    return !l.isBefore(start!) && l.isBefore(end!);
+  }
+
+  String get label {
+    if (kind != ReportPeriodKind.custom) return kind.label;
+    final f = DateFormat('d MMM');
+    final last = end!.subtract(const Duration(days: 1));
+    return start == last
+        ? DateFormat('d MMM yyyy').format(start!)
+        : '${f.format(start!)} – ${DateFormat('d MMM yyyy').format(last)}';
+  }
+}
+
+/// The six reports on the Reports screen.
+enum ReportKind { leadsAdded, pipeline, team, brokers, areas, lostDeals }
 
 extension ReportKindX on ReportKind {
   String get label => switch (this) {
-        ReportKind.daily => 'Daily Report',
-        ReportKind.weekly => 'Weekly Report',
-        ReportKind.monthly => 'Monthly Report',
-        ReportKind.employee => 'Employee Report',
-        ReportKind.district => 'District Report',
-        ReportKind.village => 'Village Report',
-        ReportKind.broker => 'Broker Report',
-        ReportKind.owner => 'Owner Report',
-        ReportKind.conversion => 'Conversion Report',
-        ReportKind.siteAgeing => 'Site Ageing Report',
-        ReportKind.pendingApproval => 'Pending Approval Report',
-        ReportKind.siteVisit => 'Site Visit Report',
-        ReportKind.survey => 'Survey Report',
-        ReportKind.legal => 'Legal Report',
-        ReportKind.document => 'Document Report',
-        ReportKind.acquisitionSummary => 'Acquisition Summary',
-        ReportKind.pipeline => 'Pipeline Report',
+        ReportKind.leadsAdded => 'Leads added',
+        ReportKind.pipeline => 'Pipeline',
+        ReportKind.team => 'Team',
+        ReportKind.brokers => 'Brokers',
+        ReportKind.areas => 'Areas',
+        ReportKind.lostDeals => 'Lost deals',
       };
 
   String get description => switch (this) {
-        ReportKind.daily => 'Sites added today',
-        ReportKind.weekly => 'Activity across the current week',
-        ReportKind.monthly => 'Month-to-date pipeline snapshot',
-        ReportKind.employee => 'Performance by executive',
-        ReportKind.district => 'Sites grouped by district',
-        ReportKind.village => 'Sites grouped by village',
-        ReportKind.broker => 'Lifetime broker performance · owner meetings',
-        ReportKind.owner => 'Owner directory and linked sites',
-        ReportKind.conversion => 'Acquisition and conversion rates',
-        ReportKind.siteAgeing => 'Age buckets across the pipeline',
-        ReportKind.pendingApproval => 'Visits awaiting management approval',
-        ReportKind.siteVisit => 'Site visits (new Lead IDs) by executive',
-        ReportKind.survey => 'Survey numbers and pending surveys',
-        ReportKind.legal => 'Legal verification and document progress',
-        ReportKind.document => 'Uploaded legal document inventory',
-        ReportKind.acquisitionSummary => 'Fleet-wide acquisition snapshot',
-        ReportKind.pipeline => 'Current pipeline by stage',
+        ReportKind.leadsAdded => 'Who added what, and where it stands',
+        ReportKind.pipeline => 'Where every lead stands today',
+        ReportKind.team => 'New leads, owner met and signed per person',
+        ReportKind.brokers => 'Lands, owner met and signed per broker',
+        ReportKind.areas => 'Leads by village and district',
+        ReportKind.lostDeals => 'Why leads were dropped',
       };
 
   String get fileStem => switch (this) {
-        ReportKind.daily => 'Daily',
-        ReportKind.weekly => 'Weekly',
-        ReportKind.monthly => 'Monthly',
-        ReportKind.employee => 'Employee',
-        ReportKind.district => 'District',
-        ReportKind.village => 'Village',
-        ReportKind.broker => 'Broker',
-        ReportKind.owner => 'Owner',
-        ReportKind.conversion => 'Conversion',
-        ReportKind.siteAgeing => 'Site_Ageing',
-        ReportKind.pendingApproval => 'Pending_Approvals',
-        ReportKind.siteVisit => 'Site_Visits',
-        ReportKind.survey => 'Survey',
-        ReportKind.legal => 'Legal',
-        ReportKind.document => 'Documents',
-        ReportKind.acquisitionSummary => 'Acquisition_Summary',
+        ReportKind.leadsAdded => 'Leads_Added',
         ReportKind.pipeline => 'Pipeline',
+        ReportKind.team => 'Team',
+        ReportKind.brokers => 'Brokers',
+        ReportKind.areas => 'Areas',
+        ReportKind.lostDeals => 'Lost_Deals',
       };
+
+  /// Follows the period picked on the Reports screen; the others always
+  /// look at every lead (all time).
+  bool get followsPeriod =>
+      this == ReportKind.leadsAdded ||
+      this == ReportKind.team ||
+      this == ReportKind.areas;
+
+  /// "Leads added · This month" / "Pipeline · All time".
+  String titleFor(ReportPeriod period) =>
+      '$label · ${followsPeriod ? period.label : 'All time'}';
 }
+
+/// The three numbers on top of the Reports screen, for one period.
+typedef ReportHeadline = ({
+  List<LandLead> added,
+  List<LandLead> ownerMet,
+  List<LandLead> signed,
+});
 
 /// Caps PDF table rows to keep generation responsive on large datasets.
 const int kReportPdfRowCap = 1500;
@@ -163,48 +226,8 @@ class ReportCatalogService {
   static const _zebra = PdfColor.fromInt(0xFFF3F4F6);
   static const _tileBg = PdfColor.fromInt(0xFFF8FAFC);
 
-  /// One-click export for a catalog report.
-  static Future<void> exportOneClick({
-    required ReportKind kind,
-    required List<LandLead> leads,
-    List<EmployeeProfile> employees = const [],
-    ReportFormat format = ReportFormat.pdf,
-    String? employeeName,
-  }) async {
-    final preview = await buildLivePreview(
-      kind: kind,
-      leads: leads,
-      employees: employees,
-      employeeName: employeeName,
-      capForPdf: format == ReportFormat.pdf,
-    );
-    final fileName =
-        'FomraLandIQ_${kind.fileStem}_${DateFormat('yyyyMMdd_HHmm').format(DateTime.now())}'
-        '.${format == ReportFormat.pdf ? 'pdf' : 'csv'}';
-
-    // Excel and CSV both export tabular CSV data (opens directly in Excel).
-    if (format == ReportFormat.excel || format == ReportFormat.csv) {
-      final bytes = _excelFromPreview(preview);
-      await saveCsv(bytes, fileName);
-      return;
-    }
-
-    final bytes = await _buildPdf(preview, kind.label);
-    await savePdf(bytes, fileName);
-  }
-
-  /// Downloads a report the user has already viewed, from that same data, so
-  /// the file matches what was on screen. PDF is capped at [kReportPdfRowCap]
-  /// rows (Excel has every row).
-  static Future<void> exportViewed({
-    required ReportKind kind,
-    required ReportPreviewData data,
-    required ReportFormat format,
-  }) =>
-      exportData(
-          data: data, title: kind.label, fileStem: kind.fileStem, format: format);
-
-  /// Downloads any report data (e.g. the competitor reports) as PDF or Excel.
+  /// Downloads report data as PDF or Excel. The file has every column and
+  /// table, including the ones the screen leaves out.
   static Future<void> exportData({
     required ReportPreviewData data,
     required String title,
@@ -234,19 +257,77 @@ class ReportCatalogService {
     await savePdf(await _buildPdf(capped, title), fileName);
   }
 
-  /// Builds a preview, loading site-visit activity / legal documents when
-  /// the report needs them.
+  // ── Signed dates ─────────────────────────────────────────────────────────
+
+  /// When each signed lead was signed: the day management gave the final
+  /// approval on its Signed request (lead id → date).
+  static Future<Map<String, DateTime>> loadSignedDates() async {
+    final approved = await LandLeadSignedService.getApprovedBetween(
+      from: DateTime(2000),
+      to: DateTime.now().add(const Duration(days: 1)),
+    );
+    return {
+      for (final r in approved)
+        if (r.reviewedAt != null) r.leadId: r.reviewedAt!,
+    };
+  }
+
+  /// The day a lead was signed (null when it isn't signed). Leads signed
+  /// without a request fall back to the agreement / token advance date.
+  static DateTime? signedOn(LandLead l, Map<String, DateTime> signedDates) {
+    if (l.status != LeadStatus.signed) return null;
+    return signedDates[l.leadId] ?? l.agreementDate ?? l.tokenAdvanceDate;
+  }
+
+  static bool _signedIn(
+    LandLead l,
+    ReportPeriod period,
+    Map<String, DateTime> signedDates,
+  ) =>
+      l.status == LeadStatus.signed &&
+      (period.isAll || period.contains(signedOn(l, signedDates)));
+
+  /// New leads (added), owner meetings done and leads signed in [period].
+  static ReportHeadline headline(
+    List<LandLead> leads,
+    ReportPeriod period, {
+    Map<String, DateTime> signedDates = const {},
+  }) =>
+      (
+        added: [
+          for (final l in leads)
+            if (period.contains(l.addedOn)) l,
+        ],
+        ownerMet: [
+          for (final l in leads)
+            if (l.landownerMeetingCompletedAt != null &&
+                period.contains(l.landownerMeetingCompletedAt))
+              l,
+        ],
+        signed: [
+          for (final l in leads)
+            if (_signedIn(l, period, signedDates)) l,
+        ],
+      );
+
+  // ── Building ─────────────────────────────────────────────────────────────
+
+  /// Builds a report, loading what it needs (signed dates and site visits
+  /// for Team, owner meetings for Brokers).
   static Future<ReportPreviewData> buildLivePreview({
     required ReportKind kind,
     required List<LandLead> leads,
-    List<EmployeeProfile> employees = const [],
-    String? employeeName,
+    ReportPeriod period = ReportPeriod.all,
     bool capForPdf = true,
   }) async {
-    final activity = await _loadActivityIfNeeded(kind);
-    final legalDocs = await _loadLegalDocsIfNeeded(kind);
-    Set<String> ownerMet = const {};
-    if (kind == ReportKind.broker) {
+    var signedDates = const <String, DateTime>{};
+    var siteVisits = const <LandLeadSiteVisit>[];
+    var ownerMet = const <String>{};
+    if (kind == ReportKind.team) {
+      signedDates = await loadSignedDates();
+      siteVisits = (await ManagementBiActivityService.loadAll()).siteVisits;
+    }
+    if (kind == ReportKind.brokers) {
       await BrokerDirectory.instance.ensureLoaded();
       try {
         ownerMet = await LandLeadMeetingService.leadIdsWithLandOwnerMeeting();
@@ -255,349 +336,363 @@ class ReportCatalogService {
     return buildPreview(
       kind: kind,
       leads: leads,
-      employees: employees,
-      employeeName: employeeName,
-      siteVisits: activity.siteVisits,
-      legalDocs: legalDocs,
+      period: period,
+      signedDates: signedDates,
+      siteVisits: siteVisits,
       ownerMetLeadIds: ownerMet,
       capForPdf: capForPdf,
     );
   }
 
-  static Future<ManagementBiActivityBundle> _loadActivityIfNeeded(
-    ReportKind kind,
-  ) async {
-    if (kind == ReportKind.siteVisit ||
-        kind == ReportKind.pendingApproval ||
-        kind == ReportKind.siteAgeing) {
-      return ManagementBiActivityService.loadAll();
-    }
-    return ManagementBiActivityBundle.empty;
-  }
-
-  static Future<List<LandLeadLegalDocument>> _loadLegalDocsIfNeeded(
-    ReportKind kind,
-  ) async {
-    if (kind != ReportKind.legal && kind != ReportKind.document) return const [];
-    try {
-      return await LandLeadLegalService.getAllDocuments();
-    } catch (_) {
-      return const [];
-    }
-  }
-
   static ReportPreviewData buildPreview({
     required ReportKind kind,
     required List<LandLead> leads,
-    List<EmployeeProfile> employees = const [],
-    String? employeeName,
+    ReportPeriod period = ReportPeriod.all,
+    Map<String, DateTime> signedDates = const {},
     List<LandLeadSiteVisit> siteVisits = const [],
-    List<LandLeadLegalDocument> legalDocs = const [],
     Set<String> ownerMetLeadIds = const {},
     bool capForPdf = true,
+    DateTime? now,
   }) {
-    final scoped = _periodFilter(leads, kind);
     final cap = capForPdf;
     return switch (kind) {
-      ReportKind.daily ||
-      ReportKind.weekly ||
-      ReportKind.monthly =>
-        _periodLeadsPreview(kind, scoped, cap: cap),
-      ReportKind.employee =>
-        _employeePreview(scoped, employees, employeeName, cap: cap),
-      ReportKind.district => _districtPreview(scoped, cap: cap),
-      ReportKind.village => _villagePreview(scoped, cap: cap),
-      ReportKind.broker => _brokerPreview(scoped, ownerMetLeadIds, cap: cap),
-      ReportKind.owner =>
-        _directoryPreview(scoped, ContactDirectoryKind.owner, cap: cap),
-      ReportKind.conversion => _conversionPreview(scoped),
-      ReportKind.siteAgeing => _ageingPreview(scoped, cap: cap),
-      ReportKind.pendingApproval =>
-        _pendingApprovalPreview(scoped, siteVisits, cap: cap),
-      ReportKind.siteVisit =>
-        _siteVisitPreview(scoped, siteVisits, cap: cap),
-      ReportKind.survey => _surveyPreview(scoped, cap: cap),
-      ReportKind.legal => _legalPreview(scoped, legalDocs, cap: cap),
-      ReportKind.document => _documentPreview(scoped, legalDocs, cap: cap),
-      ReportKind.acquisitionSummary => _acquisitionSummaryPreview(scoped),
-      ReportKind.pipeline => _pipelinePreview(scoped, cap: cap),
+      ReportKind.leadsAdded => _leadsAdded(leads, period, cap: cap),
+      ReportKind.pipeline => _pipeline(leads, now ?? DateTime.now(), cap: cap),
+      ReportKind.team =>
+        _team(leads, period, signedDates, siteVisits, cap: cap),
+      ReportKind.brokers => _brokers(leads, ownerMetLeadIds, cap: cap),
+      ReportKind.areas => _areas(leads, period, cap: cap),
+      ReportKind.lostDeals => _lostDeals(leads, cap: cap),
     };
   }
 
-  static List<LandLead> _periodFilter(List<LandLead> leads, ReportKind kind) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final DateTime? start = switch (kind) {
-      ReportKind.daily => today,
-      ReportKind.weekly =>
-        today.subtract(Duration(days: today.weekday - 1)),
-      ReportKind.monthly => DateTime(now.year, now.month, 1),
-      _ => null,
-    };
-    if (start == null) return leads;
-    return leads.where((l) {
-      final d = l.addedOn.toLocal();
-      return !d.isBefore(start);
-    }).toList();
+  static String _or(String s) => s.trim().isEmpty ? '-' : s.trim();
+
+  static String _pct(int part, int whole) =>
+      whole == 0 ? '0%' : '${(part / whole * 100).round()}%';
+
+  static String _acres(Iterable<LandLead> leads) =>
+      leads.fold<double>(0, (s, l) => s + biLeadAcres(l)).toStringAsFixed(1);
+
+  /// Rows grouped by a key, biggest group first.
+  static List<MapEntry<String, List<LandLead>>> _groups(
+    Iterable<LandLead> leads,
+    String Function(LandLead l) keyOf,
+  ) {
+    final map = <String, List<LandLead>>{};
+    for (final l in leads) {
+      (map[keyOf(l)] ??= []).add(l);
+    }
+    return map.entries.toList()
+      ..sort((a, b) {
+        final c = b.value.length.compareTo(a.value.length);
+        return c != 0 ? c : a.key.compareTo(b.key);
+      });
   }
 
-  static ReportPreviewData _periodLeadsPreview(
-    ReportKind kind,
-    List<LandLead> leads, {
+  // Leads added ─────────────────────────────────────────────────────────────
+
+  static ReportPreviewData _leadsAdded(
+    List<LandLead> leads,
+    ReportPeriod period, {
     required bool cap,
   }) {
-    final acquired = leads.where((l) => l.status.isAcquired).length;
-    final active = leads.where((l) => l.status.isActive).length;
+    final added = [
+      for (final l in leads)
+        if (period.contains(l.addedOn)) l,
+    ]..sort((a, b) => b.addedOn.compareTo(a.addedOn));
     return ReportPreviewData(
       generatedAt: DateTime.now(),
       summary: [
-        (label: 'Period leads', value: '${leads.length}'),
-        (label: 'Active', value: '$active'),
-        (label: 'Acquired', value: '$acquired'),
+        (label: 'New leads', value: '${added.length}'),
+        (
+          label: 'Active now',
+          value: '${added.where((l) => l.status.isActive).length}'
+        ),
+        (
+          label: 'Dropped',
+          value: '${added.where((l) => l.status.isDropped).length}'
+        ),
       ],
       sections: [
         ReportPreviewSection(
-          title: kind.label,
-          headers: _leadHeaders(),
-          rows: _maybeCap(_leadRows(leads), cap),
-          emptyMessage: 'No leads in this period.',
+          title: 'Leads added',
+          headers: const [
+            'Lead ID',
+            'Owner',
+            'Location',
+            'Village',
+            'Type',
+            'Source',
+            'Status',
+            'Added by',
+            'Date',
+          ],
+          rows: _maybeCap([
+            for (final l in added)
+              [
+                l.leadId,
+                _or(l.ownerName),
+                _or(l.location),
+                _or(l.village),
+                l.landType.label,
+                l.inputSource.label,
+                l.status.label,
+                _or(l.createdByName),
+                _date.format(l.addedOn),
+              ],
+          ], cap),
+          rowLeads: _maybeCapLeads([for (final l in added) [l]], cap),
+          screenColumns: const [0, 1, 3, 6, 7],
+          emptyMessage: 'No leads added in this period.',
         ),
       ],
     );
   }
 
-  static ReportPreviewData _employeePreview(
+  // Pipeline ────────────────────────────────────────────────────────────────
+
+  static ReportPreviewData _pipeline(
     List<LandLead> leads,
-    List<EmployeeProfile> employees,
-    String? employeeName, {
+    DateTime now, {
     required bool cap,
   }) {
-    final requested = employeeName?.trim() ?? '';
-    if (requested.isNotEmpty && requested.toLowerCase() != 'all') {
-      final mine = leads
-          .where((l) =>
-              l.createdByName.trim().toLowerCase() == requested.toLowerCase())
-          .toList();
-      return ReportPreviewData(
-        generatedAt: DateTime.now(),
-        summary: [
-          (label: 'Employee', value: requested),
-          (label: 'Leads', value: '${mine.length}'),
-          (
-            label: 'Acquired',
-            value: '${mine.where((l) => l.status.isAcquired).length}'
-          ),
-        ],
-        sections: [
-          ReportPreviewSection(
-            title: 'Employee Leads · $requested',
-            headers: _leadHeaders(),
-            rows: _maybeCap(_leadRows(mine), cap),
-            rowLeads: _maybeCapLeads(mine.map((l) => [l]).toList(), cap),
-            emptyMessage: 'No leads for $requested.',
-          ),
-        ],
-      );
+    final active = leads.where((l) => l.status.isActive).toList()
+      ..sort((a, b) => leadStatusPipelineOrder
+          .indexOf(a.status)
+          .compareTo(leadStatusPipelineOrder.indexOf(b.status)));
+    final signed = leads.where((l) => l.status == LeadStatus.signed).length;
+
+    final stages = [
+      for (final s in leadStatusPipelineOrder)
+        (status: s, leads: leads.where((l) => l.status == s).toList()),
+    ].where((e) => e.leads.isNotEmpty).toList();
+
+    final met = leads.where((l) => l.landownerMeetingCompletedAt != null);
+    final afterMeeting = _groups(met, (l) => l.status.label);
+    final metCount = met.length;
+
+    final buckets = {for (final b in BiAgeBucket.values) b: <LandLead>[]};
+    for (final l in active) {
+      buckets[BiAgeBucketX.forAgeDays(biLeadAgeDays(l, now))]!.add(l);
     }
+
+    final bySource = _groups(leads, (l) => l.inputSource.label);
+
+    return ReportPreviewData(
+      generatedAt: DateTime.now(),
+      summary: [
+        (label: 'Active leads', value: '${active.length}'),
+        (label: 'Active acres', value: _acres(active)),
+        (label: 'Signed', value: '$signed'),
+        (label: 'All leads', value: '${leads.length}'),
+        (
+          label: 'Dropped',
+          value: '${leads.where((l) => l.status.isDropped).length}'
+        ),
+      ],
+      sections: [
+        ReportPreviewSection(
+          title: 'By stage',
+          headers: const ['Stage', 'Leads', 'Acres'],
+          rows: [
+            for (final e in stages)
+              [e.status.label, '${e.leads.length}', _acres(e.leads)],
+          ],
+          rowLeads: [for (final e in stages) e.leads],
+          emptyMessage: 'No leads yet.',
+        ),
+        ReportPreviewSection(
+          title: 'After the owner meeting',
+          headers: const ['Stage now', 'Leads', 'Share'],
+          rows: [
+            for (final e in afterMeeting)
+              [e.key, '${e.value.length}', _pct(e.value.length, metCount)],
+          ],
+          rowLeads: [for (final e in afterMeeting) e.value],
+          emptyMessage: 'No owner meetings yet.',
+        ),
+        ReportPreviewSection(
+          title: 'Active leads by age',
+          headers: const ['Age', 'Leads'],
+          rows: [
+            for (final b in BiAgeBucket.values)
+              [b.label, '${buckets[b]!.length}'],
+          ],
+          rowLeads: [for (final b in BiAgeBucket.values) buckets[b]!],
+        ),
+        ReportPreviewSection(
+          title: 'Signed by source',
+          headers: const ['Source', 'Leads', 'Signed', 'Rate'],
+          rows: [
+            for (final e in bySource)
+              () {
+                final s = e.value
+                    .where((l) => l.status == LeadStatus.signed)
+                    .length;
+                return [e.key, '${e.value.length}', '$s', _pct(s, e.value.length)];
+              }(),
+          ],
+          fileOnly: true,
+        ),
+        ReportPreviewSection(
+          title: 'Active leads',
+          headers: const [
+            'Lead ID',
+            'Owner',
+            'Stage',
+            'Acres',
+            'Age (days)',
+            'Executive',
+          ],
+          rows: _maybeCap([
+            for (final l in active)
+              [
+                l.leadId,
+                _or(l.ownerName),
+                l.status.label,
+                biLeadAcres(l).toStringAsFixed(1),
+                '${biLeadAgeDays(l, now)}',
+                _or(l.createdByName),
+              ],
+          ], cap),
+          fileOnly: true,
+          emptyMessage: 'No active leads.',
+        ),
+      ],
+    );
+  }
+
+  // Team ────────────────────────────────────────────────────────────────────
+
+  /// Per person, in the period: new leads they added (= site visits under
+  /// the new-Lead-ID rule), owner meetings done and leads signed on their
+  /// leads. Revisits and management visits go in the download.
+  static ReportPreviewData _team(
+    List<LandLead> leads,
+    ReportPeriod period,
+    Map<String, DateTime> signedDates,
+    List<LandLeadSiteVisit> siteVisits, {
+    required bool cap,
+  }) {
+    final byId = {for (final l in leads) l.leadId: l};
+    final visits = [
+      for (final v in siteVisits)
+        if (byId.containsKey(v.leadId) && period.contains(v.visitedAt)) v,
+    ]..sort((a, b) => b.visitedAt.compareTo(a.visitedAt));
 
     final names = <String>{
-      ...employees.map((e) => e.fullName.trim()).where((n) => n.isNotEmpty),
-      ...leads.map((l) => l.createdByName.trim()).where((n) => n.isNotEmpty),
+      for (final l in leads) _or(l.createdByName),
     };
-    final byName = <String, List<LandLead>>{
+    final rows = [
       for (final name in names)
-        name: leads
-            .where((l) =>
-                l.createdByName.trim().toLowerCase() == name.toLowerCase())
-            .toList(),
-    };
-    final entries = names.map((name) {
-      final mine = byName[name]!;
-      final acquired = mine.where((l) => l.status.isAcquired).length;
-      final rate =
-          mine.isEmpty ? 0 : ((acquired / mine.length) * 100).round();
-      final row = [
-        name,
-        '${mine.length}',
-        '$acquired',
-        '${mine.where((l) => l.status.isActive).length}',
-        '$rate%',
-      ];
-      return (row: row, leads: mine);
-    }).toList()
-      ..sort((a, b) => b.leads.length.compareTo(a.leads.length));
-    final rows = entries.map((e) => e.row).toList();
-    final rowLeads = entries.map((e) => e.leads).toList();
+        () {
+          final mine = [
+            for (final l in leads)
+              if (_or(l.createdByName) == name) l,
+          ];
+          final added = [
+            for (final l in mine)
+              if (period.contains(l.addedOn)) l,
+          ];
+          final met = [
+            for (final l in mine)
+              if (l.landownerMeetingCompletedAt != null &&
+                  period.contains(l.landownerMeetingCompletedAt))
+                l,
+          ];
+          final signed = [
+            for (final l in mine)
+              if (_signedIn(l, period, signedDates)) l,
+          ];
+          final revisits =
+              visits.where((v) => _or(v.loggedByName) == name).length;
+          return (
+            name: name,
+            added: added,
+            met: met,
+            signed: signed,
+            revisits: revisits,
+            active: mine.where((l) => l.status.isActive).length,
+            touched: {...added, ...met, ...signed}.toList(),
+          );
+        }(),
+    ]..sort((a, b) {
+        final c = b.added.length.compareTo(a.added.length);
+        if (c != 0) return c;
+        final m = b.met.length.compareTo(a.met.length);
+        return m != 0 ? m : a.name.compareTo(b.name);
+      });
 
+    final h = headline(leads, period, signedDates: signedDates);
     return ReportPreviewData(
       generatedAt: DateTime.now(),
       summary: [
-        (label: 'Employees', value: '${rows.length}'),
-        (label: 'Total leads', value: '${leads.length}'),
+        (label: 'New leads', value: '${h.added.length}'),
+        (label: 'Owner met', value: '${h.ownerMet.length}'),
+        (label: 'Signed', value: '${h.signed.length}'),
+        (label: 'Revisits & mgmt visits', value: '${visits.length}'),
       ],
       sections: [
         ReportPreviewSection(
-          title: 'Employee Performance',
-          headers: const [
-            'Employee',
-            'Total',
-            'Acquired',
-            'Active',
-            'Conversion',
-          ],
-          rows: _maybeCap(rows, cap),
-          rowLeads: _maybeCapLeads(rowLeads, cap),
-          emptyMessage: 'No employee activity.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _districtPreview(
-    List<LandLead> leads, {
-    required bool cap,
-  }) {
-    final map = <String, List<LandLead>>{};
-    for (final l in leads) {
-      final d =
-          l.district.trim().isEmpty ? '(Unspecified)' : l.district.trim();
-      (map[d] ??= []).add(l);
-    }
-    final entries = map.entries.map((e) {
-      final acquired = e.value.where((l) => l.status.isAcquired).length;
-      final villages = e.value.map((l) => l.village.trim()).where((v) => v.isNotEmpty).toSet();
-      final acres = e.value.fold<double>(0, (s, l) => s + biLeadAcres(l));
-      final row = [
-        e.key,
-        '${villages.length}',
-        '${e.value.length}',
-        '$acquired',
-        acres.toStringAsFixed(1),
-      ];
-      return (row: row, leads: e.value);
-    }).toList()
-      ..sort((a, b) => b.leads.length.compareTo(a.leads.length));
-    final rows = entries.map((e) => e.row).toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Districts', value: '${rows.length}'),
-        (label: 'Sites', value: '${leads.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'District Report',
-          headers: const ['District', 'Villages', 'Sites', 'Acquired', 'Acres'],
-          rows: _maybeCap(rows, cap),
-          rowLeads:
-              _maybeCapLeads(entries.map((e) => e.leads).toList(), cap),
-          emptyMessage: 'No district data.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _villagePreview(
-    List<LandLead> leads, {
-    required bool cap,
-  }) {
-    final map = <String, List<LandLead>>{};
-    for (final l in leads) {
-      final v = l.village.trim().isEmpty ? '(Unspecified)' : l.village.trim();
-      (map[v] ??= []).add(l);
-    }
-    final entries = map.entries.map((e) {
-      final acquired = e.value.where((l) => l.status.isAcquired).length;
-      final acres =
-          e.value.fold<double>(0, (s, l) => s + biLeadAcres(l));
-      final row = [
-        e.key,
-        e.value.first.district.trim().isEmpty
-            ? '-'
-            : e.value.first.district.trim(),
-        '${e.value.length}',
-        '$acquired',
-        acres.toStringAsFixed(1),
-      ];
-      return (row: row, leads: e.value);
-    }).toList()
-      ..sort((a, b) => b.leads.length.compareTo(a.leads.length));
-    final rows = entries.map((e) => e.row).toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Villages', value: '${rows.length}'),
-        (label: 'Leads', value: '${leads.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Village Reports',
-          headers: const [
-            'Village',
-            'District',
-            'Leads',
-            'Acquired',
-            'Acres',
-          ],
-          rows: _maybeCap(rows, cap),
-          rowLeads:
-              _maybeCapLeads(entries.map((e) => e.leads).toList(), cap),
-          emptyMessage: 'No village data.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _directoryPreview(
-    List<LandLead> leads,
-    ContactDirectoryKind kind, {
-    required bool cap,
-  }) {
-    final entries = buildContactDirectoryEntries(leads, kind);
-    final isOwner = kind == ContactDirectoryKind.owner;
-    final rows = entries
-        .map(
-          (e) => [
-            e.name,
-            e.contact.isEmpty ? '-' : e.contact,
-            '${e.leads.length}',
-            '${e.leads.where((l) => l.status.isAcquired).length}',
-            e.leads.map((l) => l.leadId).join(', '),
-          ],
-        )
-        .toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: isOwner ? 'Owners' : 'Brokers', value: '${entries.length}'),
-        (label: 'Linked leads', value: '${leads.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: isOwner ? 'Owner Reports' : 'Broker Reports',
+          title: 'By person',
           headers: const [
             'Name',
-            'Contact',
-            'Leads',
-            'Acquired',
-            'Lead IDs',
+            'New leads',
+            'Owner met',
+            'Signed',
+            'Revisits',
+            'Active now',
           ],
-          rows: _maybeCap(rows, cap),
-          rowLeads:
-              _maybeCapLeads(entries.map((e) => e.leads).toList(), cap),
-          emptyMessage: isOwner ? 'No owners found.' : 'No brokers found.',
+          rows: [
+            for (final r in rows)
+              [
+                r.name,
+                '${r.added.length}',
+                '${r.met.length}',
+                '${r.signed.length}',
+                '${r.revisits}',
+                '${r.active}',
+              ],
+          ],
+          rowLeads: [for (final r in rows) r.touched],
+          screenColumns: const [0, 1, 2, 3],
+          emptyMessage: 'No one has leads yet.',
+        ),
+        ReportPreviewSection(
+          title: 'Revisits & management visits',
+          headers: const [
+            'Lead ID',
+            'Property',
+            'Type',
+            'Approval',
+            'Logged by',
+            'Date',
+          ],
+          rows: _maybeCap([
+            for (final v in visits)
+              [
+                v.leadId,
+                byId[v.leadId]?.displayName ?? '-',
+                v.visitType.label,
+                v.approvalStatus.label,
+                _or(v.loggedByName),
+                _date.format(v.visitedAt),
+              ],
+          ], cap),
+          fileOnly: true,
+          emptyMessage: 'No revisits in this period.',
         ),
       ],
     );
   }
+
+  // Brokers ─────────────────────────────────────────────────────────────────
 
   /// Lifetime broker performance, one row per broker (by mobile number, so
   /// one broker typed two ways is one row), best owner-meeting share first.
   /// Each row opens that broker's lands.
-  static ReportPreviewData _brokerPreview(
+  static ReportPreviewData _brokers(
     List<LandLead> leads,
     Set<String> ownerMet, {
     required bool cap,
@@ -628,7 +723,7 @@ class ReportCatalogService {
       ],
       sections: [
         ReportPreviewSection(
-          title: 'Broker Performance · Lifetime',
+          title: 'Brokers',
           headers: const [
             'Broker',
             'Mobile',
@@ -636,7 +731,7 @@ class ReportCatalogService {
             'Owner met',
             'Owner met %',
             'Rating',
-            'Converted',
+            'Signed',
             'Dropped',
             'Last land',
           ],
@@ -656,491 +751,141 @@ class ReportCatalogService {
           ], cap),
           rowLeads: _maybeCapLeads(
               [for (final r in rows) byKey[r.key] ?? const <LandLead>[]], cap),
+          screenColumns: const [0, 2, 3, 6],
           emptyMessage: 'No broker lands.',
         ),
       ],
     );
   }
 
-  static ReportPreviewData _conversionPreview(List<LandLead> leads) {
-    final total = leads.length;
-    final acquired = leads.where((l) => l.status.isAcquired).length;
-    final dropped = leads.where((l) => l.status.isDropped).length;
-    final active = leads.where((l) => l.status.isActive).length;
-    final rate = total == 0 ? 0 : ((acquired / total) * 100).round();
+  // Areas ───────────────────────────────────────────────────────────────────
 
-    final bySource = <String, List<LandLead>>{};
-    for (final l in leads) {
-      (bySource[l.inputSource.label] ??= []).add(l);
-    }
-    final sourceRows = bySource.entries.map((e) {
-      final a = e.value.where((l) => l.status.isAcquired).length;
-      final r =
-          e.value.isEmpty ? 0 : ((a / e.value.length) * 100).round();
-      return [e.key, '${e.value.length}', '$a', '$r%'];
-    }).toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Total', value: '$total'),
-        (label: 'Acquired', value: '$acquired'),
-        (label: 'Conversion', value: '$rate%'),
-        (label: 'Active', value: '$active'),
-        (label: 'Dropped', value: '$dropped'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Conversion by Source',
-          headers: const ['Source', 'Leads', 'Acquired', 'Rate'],
-          rows: sourceRows,
-          emptyMessage: 'No conversion data.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _ageingPreview(
-    List<LandLead> leads, {
+  static ReportPreviewData _areas(
+    List<LandLead> leads,
+    ReportPeriod period, {
     required bool cap,
   }) {
-    final now = DateTime.now();
-    final buckets = <BiAgeBucket, List<LandLead>>{
-      for (final b in BiAgeBucket.values) b: <LandLead>[],
-    };
-    for (final l in leads.where((l) => l.status.isActive)) {
-      final age = biLeadAgeDays(l, now);
-      buckets[BiAgeBucketX.forAgeDays(age)]!.add(l);
-    }
-    final summaryRows = [
-      for (final b in BiAgeBucket.values) [b.label, '${buckets[b]!.length}'],
+    final added = [
+      for (final l in leads)
+        if (period.contains(l.addedOn)) l,
     ];
-    final detail = buckets.values.expand((list) => list).toList();
-    final detailRows = detail
-        .map(
-          (l) => [
-            l.leadId,
-            l.ownerName,
-            l.status.label,
-            '${biLeadAgeDays(l, now)}',
-            l.createdByName.isEmpty ? '-' : l.createdByName,
-          ],
-        )
-        .toList();
+    final villages =
+        _groups(added, (l) => '${_or(l.village)}\u0000${_or(l.district)}');
+    final districts = _groups(added, (l) => _or(l.district));
+    int signed(List<LandLead> ls) =>
+        ls.where((l) => l.status == LeadStatus.signed).length;
 
     return ReportPreviewData(
       generatedAt: DateTime.now(),
       summary: [
-        (label: 'Active sites', value: '${detail.length}'),
-        (
-          label: BiAgeBucket.d90plus.label,
-          value: '${buckets[BiAgeBucket.d90plus]!.length}'
-        ),
+        (label: 'Villages', value: '${villages.length}'),
+        (label: 'Districts', value: '${districts.length}'),
+        (label: 'Leads', value: '${added.length}'),
       ],
       sections: [
         ReportPreviewSection(
-          title: 'Age Buckets',
-          headers: const ['Bucket', 'Count'],
-          rows: summaryRows,
-        ),
-        ReportPreviewSection(
-          title: 'Active Sites by Age',
+          title: 'By village',
           headers: const [
-            'Site ID',
-            'Owner',
-            'Status',
-            'Age (days)',
-            'Executive',
-          ],
-          rows: _maybeCap(detailRows, cap),
-          emptyMessage: 'No active sites.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _pendingApprovalPreview(
-    List<LandLead> leads,
-    List<LandLeadSiteVisit> visits, {
-    required bool cap,
-  }) {
-    final pending = visits
-        .where((v) => v.approvalStatus == SiteVisitApprovalStatus.pending)
-        .toList();
-    final leadMap = {for (final l in leads) l.leadId: l};
-    final rows = pending
-        .map((v) {
-          final lead = leadMap[v.leadId];
-          return [
-            v.leadId,
-            lead?.ownerName ?? '-',
-            v.visitType.label,
-            v.loggedByName.isEmpty ? '-' : v.loggedByName,
-            _date.format(v.visitedAt),
-            '${DateTime.now().difference(v.visitedAt).inDays}d',
-          ];
-        })
-        .toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Pending approvals', value: '${pending.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Pending Approval Reports',
-          headers: const [
-            'Lead ID',
-            'Owner',
-            'Visit type',
-            'Logged by',
-            'Visited',
-            'Waiting',
-          ],
-          rows: _maybeCap(rows, cap),
-          emptyMessage: 'No pending approvals.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _surveyPreview(
-    List<LandLead> leads, {
-    required bool cap,
-  }) {
-    final withSurvey =
-        leads.where((l) => l.surveyNumber.trim().isNotEmpty).toList();
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'With survey #', value: '${withSurvey.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Survey Completed',
-          headers: const [
-            'Lead ID',
-            'Owner',
-            'Survey #',
-            'Sub-division',
-            'Village',
-            'Status',
-          ],
-          rows: _maybeCap(
-            withSurvey
-                .map((l) => [
-                      l.leadId,
-                      l.ownerName,
-                      l.surveyNumber,
-                      l.subDivision.isEmpty ? '-' : l.subDivision,
-                      l.village.isEmpty ? '-' : l.village,
-                      l.status.label,
-                    ])
-                .toList(),
-            cap,
-          ),
-          emptyMessage: 'No surveyed leads.',
-        ),
-      ],
-    );
-  }
-
-  /// Site visits = new Lead IDs (the first visit, which creates the lead),
-  /// the same rule as the monthly targets: per executive, then every one.
-  /// Revisits and management site visits on those lands are listed apart.
-  /// The Reports filters (date range, executive, district...) apply.
-  static ReportPreviewData _siteVisitPreview(
-    List<LandLead> leads,
-    List<LandLeadSiteVisit> visits, {
-    required bool cap,
-  }) {
-    final sorted = [...leads]..sort((a, b) => b.addedOn.compareTo(a.addedOn));
-    final byExec = <String, List<LandLead>>{};
-    for (final l in sorted) {
-      final name =
-          l.createdByName.trim().isEmpty ? '-' : l.createdByName.trim();
-      (byExec[name] ??= []).add(l);
-    }
-    final execs = byExec.entries.toList()
-      ..sort((a, b) => b.value.length.compareTo(a.value.length));
-
-    final leadMap = {for (final l in leads) l.leadId: l};
-    final revisits = visits.where((v) => leadMap.containsKey(v.leadId)).toList()
-      ..sort((a, b) => b.visitedAt.compareTo(a.visitedAt));
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Site visits (new Lead IDs)', value: '${sorted.length}'),
-        (label: 'Executives', value: '${execs.length}'),
-        (label: 'Revisits & management visits', value: '${revisits.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Site visits by executive',
-          headers: const ['Executive', 'Site visits', 'Last visit'],
-          rows: [
-            for (final e in execs)
-              [e.key, '${e.value.length}', _date.format(e.value.first.addedOn)],
-          ],
-          rowLeads: [for (final e in execs) e.value],
-          emptyMessage: 'No site visits in this period.',
-        ),
-        ReportPreviewSection(
-          title: 'Site visits (new Lead IDs)',
-          headers: const [
-            'Lead ID',
-            'Property',
             'Village',
             'District',
-            'Executive',
-            'Date',
+            'Leads',
+            'Active',
+            'Signed',
+            'Acres',
           ],
           rows: _maybeCap([
-            for (final l in sorted)
+            for (final e in villages)
+              [
+                ...e.key.split('\u0000'),
+                '${e.value.length}',
+                '${e.value.where((l) => l.status.isActive).length}',
+                '${signed(e.value)}',
+                _acres(e.value),
+              ],
+          ], cap),
+          rowLeads: _maybeCapLeads([for (final e in villages) e.value], cap),
+          screenColumns: const [0, 1, 2, 3],
+          emptyMessage: 'No leads added in this period.',
+        ),
+        ReportPreviewSection(
+          title: 'By district',
+          headers: const ['District', 'Villages', 'Leads', 'Signed', 'Acres'],
+          rows: [
+            for (final e in districts)
+              [
+                e.key,
+                '${e.value.map((l) => _or(l.village)).toSet().length}',
+                '${e.value.length}',
+                '${signed(e.value)}',
+                _acres(e.value),
+              ],
+          ],
+          fileOnly: true,
+        ),
+      ],
+    );
+  }
+
+  // Lost deals ──────────────────────────────────────────────────────────────
+
+  static ReportPreviewData _lostDeals(
+    List<LandLead> leads, {
+    required bool cap,
+  }) {
+    final dropped = leads.where((l) => l.status.isDropped).toList()
+      ..sort((a, b) => b.addedOn.compareTo(a.addedOn));
+    String reasonOf(LandLead l) =>
+        l.dropReason.trim().isEmpty ? 'Not given' : l.dropReason.trim();
+    final reasons = _groups(dropped, reasonOf);
+
+    return ReportPreviewData(
+      generatedAt: DateTime.now(),
+      summary: [
+        (label: 'Dropped', value: '${dropped.length}'),
+        (label: 'Of all leads', value: _pct(dropped.length, leads.length)),
+        (
+          label: 'Top reason',
+          value: reasons.isEmpty ? '-' : reasons.first.key,
+        ),
+      ],
+      sections: [
+        ReportPreviewSection(
+          title: 'By reason',
+          headers: const ['Reason', 'Leads', 'Share'],
+          rows: [
+            for (final e in reasons)
+              [e.key, '${e.value.length}', _pct(e.value.length, dropped.length)],
+          ],
+          rowLeads: [for (final e in reasons) e.value],
+          emptyMessage: 'No dropped leads.',
+        ),
+        ReportPreviewSection(
+          title: 'Dropped leads',
+          headers: const [
+            'Lead ID',
+            'Owner',
+            'Village',
+            'Reason',
+            'Added by',
+            'Added on',
+          ],
+          rows: _maybeCap([
+            for (final l in dropped)
               [
                 l.leadId,
-                l.displayName,
-                l.village.trim().isEmpty ? '-' : l.village.trim(),
-                l.district.trim().isEmpty ? '-' : l.district.trim(),
-                l.createdByName.trim().isEmpty ? '-' : l.createdByName.trim(),
+                _or(l.ownerName),
+                _or(l.village),
+                reasonOf(l),
+                _or(l.createdByName),
                 _date.format(l.addedOn),
               ],
           ], cap),
-          rowLeads: _maybeCapLeads([for (final l in sorted) [l]], cap),
-          emptyMessage: 'No site visits in this period.',
-        ),
-        ReportPreviewSection(
-          title: 'Revisits & management visits',
-          headers: const [
-            'Lead ID',
-            'Property',
-            'Type',
-            'Approval',
-            'Logged by',
-            'Date',
-          ],
-          rows: _maybeCap([
-            for (final v in revisits)
-              [
-                v.leadId,
-                leadMap[v.leadId]?.displayName ?? '-',
-                v.visitType.label,
-                v.approvalStatus.label,
-                v.loggedByName.isEmpty ? '-' : v.loggedByName,
-                _date.format(v.visitedAt),
-              ],
-          ], cap),
-          rowLeads: _maybeCapLeads(
-              [for (final v in revisits) [leadMap[v.leadId]!]], cap),
-          emptyMessage: 'No revisits logged on these lands.',
+          fileOnly: true,
+          emptyMessage: 'No dropped leads.',
         ),
       ],
     );
   }
-
-  static ReportPreviewData _legalPreview(
-    List<LandLead> leads,
-    List<LandLeadLegalDocument> legalDocs, {
-    required bool cap,
-  }) {
-    final docsByLead = <String, List<LandLeadLegalDocument>>{};
-    for (final d in legalDocs) {
-      (docsByLead[d.leadId] ??= []).add(d);
-    }
-    final relevant = leads
-        .where((l) =>
-            l.status == LeadStatus.negotiation ||
-            l.status == LeadStatus.legal ||
-            l.status == LeadStatus.signed)
-        .toList();
-    final rows = relevant.map((l) {
-      final docs = docsByLead[l.leadId] ?? const [];
-      return [
-        l.leadId,
-        l.ownerName.trim().isEmpty ? '-' : l.ownerName,
-        l.status.label,
-        l.surveyNumber.trim().isEmpty ? 'Missing' : 'On file',
-        '${docs.length}',
-      ];
-    }).toList();
-    final withDocs = relevant.where((l) => (docsByLead[l.leadId] ?? const []).isNotEmpty).length;
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'In legal pipeline', value: '${relevant.length}'),
-        (label: 'With documents', value: '$withDocs'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Legal Report',
-          headers: const [
-            'Site ID',
-            'Owner',
-            'Stage',
-            'Survey Number',
-            'Documents Uploaded',
-          ],
-          rows: _maybeCap(rows, cap),
-          emptyMessage: 'No sites in the legal pipeline.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _documentPreview(
-    List<LandLead> leads,
-    List<LandLeadLegalDocument> legalDocs, {
-    required bool cap,
-  }) {
-    final leadIds = leads.map((l) => l.leadId).toSet();
-    final scoped = legalDocs.where((d) => leadIds.contains(d.leadId)).toList()
-      ..sort((a, b) => b.verifiedAt.compareTo(a.verifiedAt));
-    final rows = scoped
-        .map((d) => [
-              d.leadId,
-              d.fileName,
-              _date.format(d.verifiedAt),
-              d.loggedByName.isEmpty ? '-' : d.loggedByName,
-            ])
-        .toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Documents', value: '${scoped.length}'),
-        (
-          label: 'Sites covered',
-          value: '${scoped.map((d) => d.leadId).toSet().length}'
-        ),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Document Report',
-          headers: const ['Site ID', 'File Name', 'Verified', 'Uploaded By'],
-          rows: _maybeCap(rows, cap),
-          emptyMessage: 'No documents uploaded.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _acquisitionSummaryPreview(List<LandLead> leads) {
-    final total = leads.length;
-    final signed = leads.where((l) => l.status == LeadStatus.signed).toList();
-    final active = leads.where((l) => l.status.isActive).toList();
-    final dropped = leads.where((l) => l.status.isDropped).toList();
-    final totalAcres = leads.fold<double>(0, (s, l) => s + biLeadAcres(l));
-    final signedAcres = signed.fold<double>(0, (s, l) => s + biLeadAcres(l));
-
-    final stageRows = [
-      for (final status in leadStatusPipelineOrder)
-        [
-          status.label,
-          '${leads.where((l) => l.status == status).length}',
-          leads
-              .where((l) => l.status == status)
-              .fold<double>(0, (s, l) => s + biLeadAcres(l))
-              .toStringAsFixed(1),
-        ],
-    ];
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'Total sites', value: '$total'),
-        (label: 'Total acres', value: totalAcres.toStringAsFixed(1)),
-        (label: 'Signed', value: '${signed.length}'),
-        (label: 'Signed acres', value: signedAcres.toStringAsFixed(1)),
-        (label: 'Active', value: '${active.length}'),
-        (label: 'Dropped', value: '${dropped.length}'),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Acquisition Summary',
-          headers: const ['Stage', 'Sites', 'Acres'],
-          rows: stageRows,
-          emptyMessage: 'No acquisition data.',
-        ),
-      ],
-    );
-  }
-
-  static ReportPreviewData _pipelinePreview(
-    List<LandLead> leads, {
-    required bool cap,
-  }) {
-    final now = DateTime.now();
-    final active = leads.where((l) => l.status.isActive).toList()
-      ..sort((a, b) => leadStatusPipelineOrder
-          .indexOf(a.status)
-          .compareTo(leadStatusPipelineOrder.indexOf(b.status)));
-    final rows = active
-        .map((l) => [
-              l.leadId,
-              l.ownerName.trim().isEmpty ? '-' : l.ownerName,
-              l.status.label,
-              biLeadAcres(l).toStringAsFixed(1),
-              '${biLeadAgeDays(l, now)}',
-              l.createdByName.trim().isEmpty ? '-' : l.createdByName,
-            ])
-        .toList();
-
-    return ReportPreviewData(
-      generatedAt: DateTime.now(),
-      summary: [
-        (label: 'In pipeline', value: '${active.length}'),
-        (
-          label: 'Pipeline acres',
-          value: active.fold<double>(0, (s, l) => s + biLeadAcres(l)).toStringAsFixed(1)
-        ),
-      ],
-      sections: [
-        ReportPreviewSection(
-          title: 'Pipeline Report',
-          headers: const [
-            'Site ID',
-            'Owner',
-            'Stage',
-            'Acres',
-            'Age (days)',
-            'Executive',
-          ],
-          rows: _maybeCap(rows, cap),
-          emptyMessage: 'No sites in the pipeline.',
-        ),
-      ],
-    );
-  }
-
-  static List<String> _leadHeaders() => const [
-        'Lead ID',
-        'Owner',
-        'Location',
-        'Village',
-        'Type',
-        'Source',
-        'Status',
-        'Added By',
-        'Date',
-      ];
-
-  static List<String> _leadRow(LandLead l) => [
-        l.leadId,
-        l.ownerName.trim().isEmpty ? '-' : l.ownerName,
-        l.location.trim().isEmpty ? '-' : l.location,
-        l.village.trim().isEmpty ? '-' : l.village,
-        l.landType.label,
-        l.inputSource.label,
-        l.status.label,
-        l.createdByName.trim().isEmpty ? '-' : l.createdByName,
-        _date.format(l.addedOn),
-      ];
-
-  static List<List<String>> _leadRows(List<LandLead> leads) =>
-      leads.map(_leadRow).toList();
 
   static List<List<String>> _maybeCap(List<List<String>> rows, bool cap) {
     if (!cap || rows.length <= kReportPdfRowCap) return rows;
