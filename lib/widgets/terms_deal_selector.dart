@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
@@ -60,6 +62,14 @@ const kDealTypeConfigs = <DealTypeConfig>[
         id: 'rate_per_acre',
         label: 'Rate per Acre',
         hint: 'e.g. ₹50,00,000',
+        icon: Icons.payments_outlined,
+        keyboardType: TextInputType.number,
+      ),
+      // Shown instead of Rate per Acre when the land is measured in Sq. Ft.
+      DealFieldConfig(
+        id: 'rate_per_sqft',
+        label: 'Rate per Sq. Ft.',
+        hint: 'e.g. ₹3,500',
         icon: Icons.payments_outlined,
         keyboardType: TextInputType.number,
       ),
@@ -154,6 +164,14 @@ const kDealTypeConfigs = <DealTypeConfig>[
         icon: Icons.payments_outlined,
         keyboardType: TextInputType.number,
       ),
+      // Shown instead of Rate per Acre when the land is measured in Sq. Ft.
+      DealFieldConfig(
+        id: 'rate_per_sqft',
+        label: 'Rate per Sq. Ft.',
+        hint: 'e.g. ₹3,500',
+        icon: Icons.payments_outlined,
+        keyboardType: TextInputType.number,
+      ),
     ],
   ),
   // "Others" was removed as a selectable Term. Leads saved against it still
@@ -180,11 +198,33 @@ DealTypeConfig? dealConfigByTitle(String title) {
   return null;
 }
 
+/// The fields a Term shows: the rate follows the land's unit — Rate per
+/// Sq. Ft. when it is measured in Sq. Ft., else Rate per Acre. A rate
+/// already filled in the other unit (an older lead) stays shown until it is
+/// cleared, so nothing saved is lost.
+List<DealFieldConfig> dealFieldsFor(
+  DealTypeConfig config, {
+  required bool perSqft,
+  Map<String, String> values = const {},
+}) {
+  bool has(String id) => (values[id] ?? '').trim().isNotEmpty;
+  return [
+    for (final f in config.fields)
+      if (f.id == 'rate_per_acre'
+          ? (!perSqft || has(f.id))
+          : f.id == 'rate_per_sqft'
+              ? (perSqft || has(f.id))
+              : true)
+        f,
+  ];
+}
+
 // ── Serialization (maps to LandLead.accessDetails) ─────────────────────────────
 
 String serializeTermsDeal({
   required String? primaryTitle,
   required Map<String, Map<String, String>> fieldValuesByDeal,
+  bool perSqft = false,
 }) {
   if (primaryTitle == null || primaryTitle.isEmpty) return '';
 
@@ -194,7 +234,8 @@ String serializeTermsDeal({
   final config = dealConfigByTitle(primaryTitle);
   if (config != null) {
     final values = fieldValuesByDeal[config.id] ?? {};
-    for (final field in config.fields) {
+    for (final field
+        in dealFieldsFor(config, perSqft: perSqft, values: values)) {
       final v = (values[field.id] ?? '').trim();
       if (v.isNotEmpty) {
         buf.writeln('${field.label}: $v');
@@ -262,10 +303,14 @@ class TermsDealSelector extends StatefulWidget {
   final String? value;
   final ValueChanged<String?> onChanged;
 
+  /// The land is measured in Sq. Ft.: the rate is asked per sq ft.
+  final bool perSqft;
+
   const TermsDealSelector({
     super.key,
     required this.value,
     required this.onChanged,
+    this.perSqft = false,
   });
 
   @override
@@ -288,6 +333,12 @@ class _TermsDealSelectorState extends State<TermsDealSelector> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value && widget.value != _serialize()) {
       _hydrateFromValue(widget.value);
+    }
+    // The unit changed: the rate field switches, so the saved terms follow.
+    if (oldWidget.perSqft != widget.perSqft) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _emitChange();
+      });
     }
   }
 
@@ -324,6 +375,7 @@ class _TermsDealSelectorState extends State<TermsDealSelector> {
 
   String _serialize() => serializeTermsDeal(
         primaryTitle: _primaryTitle,
+        perSqft: widget.perSqft,
         fieldValuesByDeal: {
           for (final config in kDealTypeConfigs)
             config.id: {
@@ -397,7 +449,14 @@ class _TermsDealSelectorState extends State<TermsDealSelector> {
           child: activeConfig != null
               ? _DealFieldsPanel(
                   key: ValueKey(activeConfig.id),
-                  config: activeConfig,
+                  fields: dealFieldsFor(
+                    activeConfig,
+                    perSqft: widget.perSqft,
+                    values: {
+                      for (final e in _controllers[activeConfig.id]!.entries)
+                        e.key: e.value.text,
+                    },
+                  ),
                   controllers: _controllers[activeConfig.id]!,
                   onFieldChanged: _emitChange,
                 )
@@ -411,13 +470,13 @@ class _TermsDealSelectorState extends State<TermsDealSelector> {
 // ── Dynamic fields panel ──────────────────────────────────────────────────────
 
 class _DealFieldsPanel extends StatelessWidget {
-  final DealTypeConfig config;
+  final List<DealFieldConfig> fields;
   final Map<String, TextEditingController> controllers;
   final VoidCallback onFieldChanged;
 
   const _DealFieldsPanel({
     super.key,
-    required this.config,
+    required this.fields,
     required this.controllers,
     required this.onFieldChanged,
   });
@@ -425,7 +484,6 @@ class _DealFieldsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final fields = config.fields;
 
     return Padding(
       padding: const EdgeInsets.only(top: 20),
@@ -524,6 +582,27 @@ class _DealField extends StatelessWidget {
         suffix: field.id == 'rate_per_acre' ? 'per acre' : '',
       );
     }
+    if (field.id == 'rate_per_sqft') {
+      // A plain rupee amount: "₹3,500" per sq ft.
+      return TextFormField(
+        key: const ValueKey('rate-per-sqft'),
+        controller: controller,
+        keyboardType: TextInputType.number,
+        inputFormatters: const [RupeeAmountFormatter()],
+        onChanged: (_) => onChanged(),
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: context.fomraTextPrimary,
+        ),
+        decoration: addLeadInputDecoration(
+          context,
+          label: field.label,
+          hint: field.hint,
+          icon: field.icon,
+        ).copyWith(suffixText: 'per sq ft'),
+      );
+    }
     if (field.type == DealFieldType.dropdown) {
       final iconColor = Theme.of(context).brightness == Brightness.dark
           ? AppColors.primaryLight
@@ -576,6 +655,26 @@ class _DealField extends StatelessWidget {
         icon: field.icon,
         maxLines: field.maxLines,
       ),
+    );
+  }
+}
+
+/// Keeps only digits and shows them as rupees with Indian grouping:
+/// "3500" → "₹3,500", "450000" → "₹4,50,000".
+class RupeeAmountFormatter extends TextInputFormatter {
+  const RupeeAmountFormatter();
+
+  static final _grouping = NumberFormat.decimalPattern('en_IN');
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final text = '₹${_grouping.format(int.parse(digits))}';
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }
