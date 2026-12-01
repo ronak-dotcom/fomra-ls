@@ -2,6 +2,7 @@ import '../models/land_lead.dart';
 import '../models/land_lead_legal_document.dart';
 import '../models/land_lead_meeting.dart';
 import '../models/land_lead_site_visit.dart';
+import '../utils/same_land.dart';
 import 'management_bi_metrics.dart';
 
 /// Score bands for the weighted AI Lead Score (0-100).
@@ -329,12 +330,9 @@ abstract final class AiLeadScore {
       notes.add('Legal issue flagged in notes');
     }
 
-    final isDuplicate = allLeads.any((other) =>
-        other.leadId != lead.leadId &&
-        lead.contactDetails.trim().isNotEmpty &&
-        other.contactDetails.trim() == lead.contactDetails.trim() &&
-        lead.gpsCoordinates.trim().isNotEmpty &&
-        other.gpsCoordinates.trim() == lead.gpsCoordinates.trim());
+    // Same village + survey number + sub-division as another lead.
+    final isDuplicate = allLeads.any(
+        (other) => other.leadId != lead.leadId && isSameLand(lead, other));
     if (isDuplicate) {
       deductions += 30;
       notes.add('Possible duplicate lead detected');

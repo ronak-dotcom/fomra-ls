@@ -264,7 +264,7 @@ class IntelDuplicatesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return BiSectionCard(
       title: 'Duplicate Detection',
-      subtitle: 'Owner · Mobile · Survey · Village · Location',
+      subtitle: 'Same village · survey no. · sub-division',
       icon: Icons.copy_all_outlined,
       accent: AppColors.error,
       child: Column(
