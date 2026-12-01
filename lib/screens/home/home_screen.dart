@@ -170,6 +170,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
+  bool _refreshing = false;
+
+  /// The refresh button on the dashboard: reloads leads, the team, approvals,
+  /// reviews, follow-ups, notifications and competitor re-checks in place,
+  /// without reloading the whole page.
+  Future<void> _refreshAll() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await Future.wait<void>([
+        () async {
+          try {
+            AppStore.instance.setLeads(await LandLeadService.getAll());
+          } catch (_) {/* keep what is shown */}
+        }(),
+        () async {
+          try {
+            final employees = await EmployeeService.getAll();
+            if (employees.isNotEmpty) {
+              AppStore.instance.setEmployees(employees);
+            }
+          } catch (_) {}
+        }(),
+        NotificationHub.instance.refresh(),
+        CompetitorService.instance.ensureLoaded(force: true),
+        LeadReviewIndex.instance.ensureLoaded(force: true),
+        if (_canApprove) _loadPendingApprovals(),
+        if (_isManagement) _loadMeetings(),
+        if (!_isManagement) ...[
+          _loadMonthlyTarget(),
+          _loadTargetActivity(),
+          _loadOverdueFollowUps(),
+          if (!_canApprove) _loadMyPendingReviews(),
+        ],
+      ]);
+      if (mounted) AppFeedback.success(context, 'Up to date.');
+    } catch (e) {
+      if (mounted) AppFeedback.error(context, 'Could not refresh: $e');
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   /// Only management gets the "No Future Activity" quick action, so only
   /// management pays for the meeting history it needs.
   Future<void> _loadMeetings() async {
@@ -1174,6 +1217,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               PortalFadeSection(
                 index: 0,
                 child: PortalWelcomeHeader(
+                  onRefresh: _refreshAll,
+                  refreshing: _refreshing,
                   greeting: greeting,
                   dateLabel: dateLabel,
                   totalLeads: totalLeads,

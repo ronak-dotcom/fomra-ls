@@ -16,7 +16,7 @@ import '../../widgets/fomra_app_shell.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_loader.dart';
 import '../land_lead/lead_detail_screen.dart';
-import '../land_lead/management_visit_review_dialog.dart';
+import '../../widgets/fomra_notification_bell.dart' show openApprovalNotification;
 import '../settings/monthly_target_approvals_page.dart';
 
 enum _NotifFilter { all, unread, read }
@@ -160,18 +160,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       return;
     }
 
-    if (n.type == NotificationType.siteVisit ||
-        n.type == NotificationType.pendingApproval) {
-      if (AuthService.instance.isManagement &&
-          (n.referenceId ?? '').isNotEmpty) {
-        await showManagementVisitReviewDialog(
-          context,
-          visitId: n.referenceId!,
-          leadId: n.leadId,
-        );
-        return;
-      }
-    }
+    if (await openApprovalNotification(context, n)) return;
+    if (!mounted) return;
 
     final leadId = n.leadId?.trim() ?? '';
     if (leadId.isEmpty) return;
