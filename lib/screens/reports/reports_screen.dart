@@ -71,9 +71,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   bool get _showTeam => AuthService.instance.isManagement || RoleAccess.canApprove;
 
-  List<ReportKind> get _reports => [
+  /// The reports in [g] this person sees. Team and the management group
+  /// are for management and RM / Heads.
+  List<ReportKind> _reportsIn(ReportGroup g) => [
         for (final k in ReportKind.values)
-          if (k != ReportKind.team || _showTeam) k,
+          if (k.group == g &&
+              (k != ReportKind.team || _showTeam) &&
+              (g != ReportGroup.management || _showTeam))
+            k,
       ];
 
   // ── Filters ────────────────────────────────────────────────────────────────
@@ -355,6 +360,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ReportKind.brokers => Icons.handshake_outlined,
         ReportKind.areas => Icons.map_outlined,
         ReportKind.lostDeals => Icons.trending_down_rounded,
+        ReportKind.followUps => Icons.event_repeat_outlined,
+        ReportKind.stuck => Icons.hourglass_bottom_rounded,
+        ReportKind.activity => Icons.track_changes_outlined,
+        ReportKind.weekly => Icons.date_range_outlined,
+        ReportKind.landBank => Icons.account_balance_outlined,
+        ReportKind.conversion => Icons.moving_rounded,
+        ReportKind.discipline => Icons.fact_check_outlined,
       };
 
   // ── Build ──────────────────────────────────────────────────────────────────
@@ -496,7 +508,46 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _reportList(BuildContext context) {
     final mgmt = AuthService.instance.isManagement;
-    final reports = _reports;
+    // Management first for those who manage; executives start with their
+    // own follow-up.
+    final groups = [
+      if (_showTeam) ReportGroup.management,
+      ReportGroup.followUp,
+      ReportGroup.leads,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final g in groups) ...[
+          if (g != groups.first) const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              switch (g) {
+                ReportGroup.management => 'MANAGEMENT',
+                ReportGroup.followUp => 'FOLLOW-UP',
+                ReportGroup.leads => 'LEAD REPORTS',
+              },
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: context.fomraTextSecondary,
+              ),
+            ),
+          ),
+          _groupCard(context, _reportsIn(g),
+              competitors: g == ReportGroup.leads && mgmt),
+        ],
+      ],
+    );
+  }
+
+  Widget _groupCard(
+    BuildContext context,
+    List<ReportKind> reports, {
+    bool competitors = false,
+  }) {
     return AppCard(
       interactive: false,
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -504,28 +555,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
       child: Material(
         type: MaterialType.transparency,
         child: Column(children: [
-        for (var i = 0; i < reports.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 64),
-          _reportTile(
-            context,
-            icon: _icon(reports[i]),
-            title: reports[i].label,
-            subtitle: reports[i].description,
-            scope: reports[i].followsPeriod ? _period.label : 'All time',
-            onTap: () => _open(reports[i]),
-          ),
-        ],
-        if (mgmt) ...[
-          const Divider(height: 1, indent: 64),
-          _reportTile(
-            context,
-            icon: Icons.apartment_outlined,
-            title: 'Competitors',
-            subtitle: 'Prices near our leads, price changes, builders',
-            scope: 'Management',
-            onTap: () => showCompetitorReportsMenu(context),
-          ),
-        ],
+          for (var i = 0; i < reports.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 64),
+            _reportTile(
+              context,
+              key: ValueKey('report-${reports[i].name}'),
+              icon: _icon(reports[i]),
+              title: reports[i].label,
+              subtitle: reports[i].description,
+              scope: reports[i].scopeFor(_period),
+              onTap: () => _open(reports[i]),
+            ),
+          ],
+          if (competitors) ...[
+            const Divider(height: 1, indent: 64),
+            _reportTile(
+              context,
+              icon: Icons.apartment_outlined,
+              title: 'Competitors',
+              subtitle: 'Prices near our leads, price changes, builders',
+              scope: 'Management',
+              onTap: () => showCompetitorReportsMenu(context),
+            ),
+          ],
         ]),
       ),
     );
@@ -533,6 +585,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _reportTile(
     BuildContext context, {
+    Key? key,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -540,6 +593,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     required VoidCallback onTap,
   }) {
     return ListTile(
+      key: key,
       onTap: onTap,
       contentPadding: const EdgeInsets.fromLTRB(14, 2, 8, 2),
       leading: Container(

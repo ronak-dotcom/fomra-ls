@@ -38,6 +38,7 @@ import '../../utils/lead_location_parser.dart';
 import '../../utils/note_time.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../services/voice_note_service.dart';
+import '../../widgets/lead_key_facts.dart';
 import '../../widgets/voice_note_recorder_dialog.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
@@ -2057,9 +2058,8 @@ class _LeadSummaryCard extends StatelessWidget {
         : '#';
 
     final metrics = <(String, String)>[
+      // Rate, extent, total value and term sit in the key facts strip.
       ('Age', '$leadAgeDays days'),
-      ('Extent', lead.landExtent.trim().isEmpty ? '—' : lead.landExtent.trim()),
-      if (lead.accessDetails.trim().isNotEmpty) ('Terms', lead.accessDetails.trim()),
       ('Type', lead.landType.label),
       if (lead.createdByName.trim().isNotEmpty)
         ('Executive', lead.createdByName.trim()),
@@ -2200,7 +2200,10 @@ class _LeadSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Compact metric strip — the summary facts, scannable at a glance.
+          // Key facts: rate per acre first — the number everyone asks for.
+          LeadKeyFacts(lead: lead),
+          const SizedBox(height: 10),
+          // The other facts, as small pills.
           Wrap(
             spacing: 8,
             runSpacing: 8,

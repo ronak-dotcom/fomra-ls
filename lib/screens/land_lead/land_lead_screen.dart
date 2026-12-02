@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/legal_document_catalog.dart';
+import '../../widgets/lead_key_facts.dart';
 import '../../widgets/fomra_app_bar.dart';
 import '../../widgets/fomra_app_shell.dart';
 import '../../widgets/ui/app_feedback.dart';
@@ -1223,6 +1224,7 @@ class _LeadListRowState extends State<_LeadListRow> {
             assignee.toLowerCase() == me);
     final dateText =
         '${lead.addedOn.day}/${lead.addedOn.month}/${lead.addedOn.year}';
+    final rateLine = leadRateLine(lead);
     final statusLabel = lead.status.isProspect
         ? lead.status.shortLabel
         : lead.status.label;
@@ -1337,6 +1339,23 @@ class _LeadListRowState extends State<_LeadListRow> {
                               landType: lead.landType.label,
                               dateText: dateText,
                             ),
+                            if (rateLine.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                rateLine,
+                                key: const ValueKey('lead-card-rate'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (showAssignee) ...[
                               const SizedBox(height: 5),
                               Row(

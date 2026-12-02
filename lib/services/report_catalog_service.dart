@@ -8,17 +8,24 @@ import 'package:pdf/widgets.dart' as pw;
 import '../analytics/broker_energy.dart';
 import '../analytics/management_bi_metrics.dart';
 import '../models/land_lead.dart';
+import '../models/land_lead_meeting.dart';
 import '../models/land_lead_site_visit.dart';
+import '../models/lead_review.dart';
+import '../models/monthly_target_submission.dart';
 import 'csv_saver_stub.dart'
     if (dart.library.html) 'csv_saver_web.dart'
     if (dart.library.io) 'csv_saver_io.dart';
 import 'broker_directory.dart';
+import 'insight_reports.dart';
 import 'land_lead_meeting_service.dart';
 import 'land_lead_signed_service.dart';
+import 'lead_review_service.dart';
 import 'management_bi_activity_service.dart';
+import 'monthly_target_submission_service.dart';
 import 'pdf_saver_stub.dart'
     if (dart.library.html) 'pdf_saver_web.dart'
     if (dart.library.io) 'pdf_saver_io.dart';
+import 'stage_history_service.dart';
 
 enum ReportFormat { pdf, excel, csv }
 
@@ -46,6 +53,9 @@ class ReportPreviewSection {
   /// Only in the PDF / Excel download, not on screen.
   final bool fileOnly;
 
+  /// A fixed list (e.g. measures): no search / sort on screen however long.
+  final bool fixed;
+
   const ReportPreviewSection({
     required this.title,
     required this.headers,
@@ -55,6 +65,7 @@ class ReportPreviewSection {
     this.emptyMessage = 'No data.',
     this.screenColumns,
     this.fileOnly = false,
+    this.fixed = false,
   });
 
   int get count => rows.length;
@@ -162,8 +173,26 @@ class ReportPeriod {
   }
 }
 
-/// The six reports on the Reports screen.
-enum ReportKind { leadsAdded, pipeline, team, brokers, areas, lostDeals }
+/// The reports on the Reports screen: follow-up (for executives and their
+/// managers), management, and the lead reports.
+enum ReportKind {
+  leadsAdded,
+  pipeline,
+  team,
+  brokers,
+  areas,
+  lostDeals,
+  followUps,
+  stuck,
+  activity,
+  weekly,
+  landBank,
+  conversion,
+  discipline,
+}
+
+/// Which group a report sits in on the Reports screen.
+enum ReportGroup { followUp, management, leads }
 
 extension ReportKindX on ReportKind {
   String get label => switch (this) {
@@ -173,6 +202,26 @@ extension ReportKindX on ReportKind {
         ReportKind.brokers => 'Brokers',
         ReportKind.areas => 'Areas',
         ReportKind.lostDeals => 'Lost deals',
+        ReportKind.followUps => 'Follow-ups due',
+        ReportKind.stuck => 'Stuck leads',
+        ReportKind.activity => 'Activity vs target',
+        ReportKind.weekly => 'Weekly summary',
+        ReportKind.landBank => 'Land bank value',
+        ReportKind.conversion => 'Conversion & speed',
+        ReportKind.discipline => 'Review discipline',
+      };
+
+  ReportGroup get group => switch (this) {
+        ReportKind.followUps ||
+        ReportKind.stuck ||
+        ReportKind.activity =>
+          ReportGroup.followUp,
+        ReportKind.weekly ||
+        ReportKind.landBank ||
+        ReportKind.conversion ||
+        ReportKind.discipline =>
+          ReportGroup.management,
+        _ => ReportGroup.leads,
       };
 
   String get description => switch (this) {
@@ -182,6 +231,17 @@ extension ReportKindX on ReportKind {
         ReportKind.brokers => 'Lands, owner met and signed per broker',
         ReportKind.areas => 'Leads by village and district',
         ReportKind.lostDeals => 'Why leads were dropped',
+        ReportKind.followUps => 'Reviews overdue, due this week, never done',
+        ReportKind.stuck => 'Days each lead has sat in its stage',
+        ReportKind.activity =>
+          'New leads, owner and mgmt meetings, reviews, against target',
+        ReportKind.weekly =>
+          'This week against last: new, met, visited, moved, dropped',
+        ReportKind.landBank => 'Acres and rupee value at each stage',
+        ReportKind.conversion =>
+          'How many move to the next stage, and how fast',
+        ReportKind.discipline =>
+          'Overdue reviews and unvisited sites per executive',
       };
 
   String get fileStem => switch (this) {
@@ -191,6 +251,13 @@ extension ReportKindX on ReportKind {
         ReportKind.brokers => 'Brokers',
         ReportKind.areas => 'Areas',
         ReportKind.lostDeals => 'Lost_Deals',
+        ReportKind.followUps => 'Follow_Ups_Due',
+        ReportKind.stuck => 'Stuck_Leads',
+        ReportKind.activity => 'Activity_vs_Target',
+        ReportKind.weekly => 'Weekly_Summary',
+        ReportKind.landBank => 'Land_Bank_Value',
+        ReportKind.conversion => 'Conversion_and_Speed',
+        ReportKind.discipline => 'Review_Discipline',
       };
 
   /// Follows the period picked on the Reports screen; the others always
@@ -198,11 +265,26 @@ extension ReportKindX on ReportKind {
   bool get followsPeriod =>
       this == ReportKind.leadsAdded ||
       this == ReportKind.team ||
-      this == ReportKind.areas;
+      this == ReportKind.areas ||
+      this == ReportKind.activity ||
+      this == ReportKind.conversion;
+
+  /// What the report covers: the picked period, or its own fixed scope.
+  String scopeFor(ReportPeriod period) {
+    if (followsPeriod) return period.label;
+    return switch (this) {
+      ReportKind.followUps ||
+      ReportKind.stuck ||
+      ReportKind.landBank ||
+      ReportKind.discipline =>
+        'Today',
+      ReportKind.weekly => 'This week',
+      _ => 'All time',
+    };
+  }
 
   /// "Leads added · This month" / "Pipeline · All time".
-  String titleFor(ReportPeriod period) =>
-      '$label · ${followsPeriod ? period.label : 'All time'}';
+  String titleFor(ReportPeriod period) => '$label · ${scopeFor(period)}';
 }
 
 /// The three numbers on top of the Reports screen, for one period.
@@ -333,6 +415,9 @@ class ReportCatalogService {
         ownerMet = await LandLeadMeetingService.leadIdsWithLandOwnerMeeting();
       } catch (_) {}
     }
+    final insight = kind.group == ReportGroup.leads
+        ? null
+        : await loadInsightInputs(kind, leads, period);
     return buildPreview(
       kind: kind,
       leads: leads,
@@ -340,7 +425,69 @@ class ReportCatalogService {
       signedDates: signedDates,
       siteVisits: siteVisits,
       ownerMetLeadIds: ownerMet,
+      insight: insight,
       capForPdf: capForPdf,
+    );
+  }
+
+  /// Loads what a follow-up / management report reads: reviews, stage
+  /// history, meetings, site visits and targets — only what [kind] needs.
+  static Future<InsightInputs> loadInsightInputs(
+    ReportKind kind,
+    List<LandLead> leads,
+    ReportPeriod period,
+  ) async {
+    const reviewKinds = {
+      ReportKind.followUps,
+      ReportKind.activity,
+      ReportKind.weekly,
+      ReportKind.discipline,
+    };
+    const historyKinds = {
+      ReportKind.stuck,
+      ReportKind.activity,
+      ReportKind.weekly,
+      ReportKind.conversion,
+    };
+    const meetingKinds = {ReportKind.activity, ReportKind.weekly};
+    const visitKinds = {ReportKind.weekly, ReportKind.discipline};
+    final month = InsightReports.monthOf(period);
+
+    final latest = <String, LeadReview>{};
+    var reviews = const <LeadReview>[];
+    if (reviewKinds.contains(kind)) {
+      await LeadReviewIndex.instance.ensureLoaded();
+      for (final l in leads) {
+        final r = LeadReviewIndex.instance.latestFor(l.leadId);
+        if (r != null) latest[l.leadId] = r;
+      }
+      if (kind != ReportKind.followUps && kind != ReportKind.discipline) {
+        reviews = await LeadReviewService.allLogged();
+      }
+    }
+    final results = await Future.wait<Object>([
+      historyKinds.contains(kind)
+          ? StageHistoryService.load()
+          : Future.value(const <StageChange>[]),
+      meetingKinds.contains(kind)
+          ? ManagementBiActivityService.loadMeetings()
+          : Future.value(const <LandLeadMeeting>[]),
+      visitKinds.contains(kind)
+          ? ManagementBiActivityService.loadSiteVisits()
+          : Future.value(const <LandLeadSiteVisit>[]),
+      kind == ReportKind.activity && month != null
+          ? MonthlyTargetSubmissionService.allForPeriod(
+                  MonthlyTargetSubmission.periodOf(month.year, month.month))
+              .catchError((_) => <MonthlyTargetSubmission>[])
+          : Future.value(const <MonthlyTargetSubmission>[]),
+    ]);
+    return InsightInputs(
+      latestReviews: latest,
+      reviews: reviews,
+      timeline: LeadStageTimeline(results[0] as List<StageChange>),
+      meetings: results[1] as List<LandLeadMeeting>,
+      siteVisits: results[2] as List<LandLeadSiteVisit>,
+      targets: results[3] as List<MonthlyTargetSubmission>,
     );
   }
 
@@ -351,10 +498,12 @@ class ReportCatalogService {
     Map<String, DateTime> signedDates = const {},
     List<LandLeadSiteVisit> siteVisits = const [],
     Set<String> ownerMetLeadIds = const {},
+    InsightInputs? insight,
     bool capForPdf = true,
     DateTime? now,
   }) {
     final cap = capForPdf;
+    final ins = insight ?? InsightInputs(now: now);
     return switch (kind) {
       ReportKind.leadsAdded => _leadsAdded(leads, period, cap: cap),
       ReportKind.pipeline => _pipeline(leads, now ?? DateTime.now(), cap: cap),
@@ -363,6 +512,13 @@ class ReportCatalogService {
       ReportKind.brokers => _brokers(leads, ownerMetLeadIds, cap: cap),
       ReportKind.areas => _areas(leads, period, cap: cap),
       ReportKind.lostDeals => _lostDeals(leads, cap: cap),
+      ReportKind.followUps => InsightReports.followUps(leads, ins),
+      ReportKind.stuck => InsightReports.stuck(leads, ins),
+      ReportKind.activity => InsightReports.activity(leads, period, ins),
+      ReportKind.weekly => InsightReports.weekly(leads, ins),
+      ReportKind.landBank => InsightReports.landBank(leads, ins),
+      ReportKind.conversion => InsightReports.conversion(leads, period, ins),
+      ReportKind.discipline => InsightReports.discipline(leads, ins),
     };
   }
 

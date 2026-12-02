@@ -46,6 +46,24 @@ class LeadReviewService {
     return d.trim().isEmpty ? 'Executive' : d;
   }
 
+  /// Every review logged (approved or waiting for approval) on the leads
+  /// the user can see, newest first. Empty when it can't be read.
+  static Future<List<LeadReview>> allLogged() async {
+    try {
+      final rows = await _db
+          .from(_table)
+          .select()
+          .neq('status', 'rejected')
+          .order('reviewed_at', ascending: false)
+          .limit(10000);
+      return (rows as List)
+          .map((r) => LeadReview.fromJson(Map<String, dynamic>.from(r)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Every review for a lead, newest first.
   static Future<List<LeadReview>> getForLead(String leadId) async {
     try {
