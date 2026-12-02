@@ -10,6 +10,9 @@ import '../../theme/fomra_theme_context.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/dictation_bar.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
+import '../../utils/uuid.dart';
 
 /// Opens the Property Review window for a lead: record a review (never on a
 /// locked lead) and see the review history. An RM / Head / Management review
@@ -134,6 +137,10 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
     });
   }
 
+  /// Fixed before the first try, so a save repeated after a dropped signal
+  /// is not recorded twice.
+  late final String _reviewId = newUuid();
+
   Future<void> _save() async {
     if (_notesCtrl.text.trim().isEmpty) {
       setState(() => _error = 'Add a review note.');
@@ -150,23 +157,46 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
       _saving = true;
     });
     try {
-      final saved = await LeadReviewService.create(
-        leadId: widget.leadId,
-        notes: _notesCtrl.text,
-        nextReviewDate: _nextDate,
+      final reviewedAt = DateTime.now();
+      LeadReview? saved;
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.review,
+        label: 'Property review · '
+            '${AppStore.instance.displayNameForLeadId(widget.leadId)}',
+        payload: {
+          'lead_id': widget.leadId,
+          'id': _reviewId,
+          'notes': _notesCtrl.text,
+          'next_review_date': _nextDate!.toIso8601String(),
+          'reviewed_at': reviewedAt.toUtc().toIso8601String(),
+        },
+        online: () async {
+          saved = await LeadReviewService.create(
+            leadId: widget.leadId,
+            notes: _notesCtrl.text,
+            nextReviewDate: _nextDate,
+            id: _reviewId,
+            reviewedAt: reviewedAt,
+          );
+        },
       );
       if (!mounted) return;
       _savedAny = true;
-      AppFeedback.success(
-        context,
-        saved.isPending
-            ? 'Sent for approval to your RM / Head / Management.'
-            : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
-      );
+      if (!savedNow) {
+        AppFeedback.warning(context,
+            'No signal — review saved on this phone. It will upload automatically.');
+      } else {
+        AppFeedback.success(
+          context,
+          saved?.isPending ?? false
+              ? 'Sent for approval to your RM / Head / Management.'
+              : 'Reviewed. Next review on ${LeadFollowUp.formatDate(_nextDate!)}.',
+        );
+      }
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not save: $e');
+      setState(() => _error = 'Could not save: ${OfflineSyncService.reasonOf(e)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

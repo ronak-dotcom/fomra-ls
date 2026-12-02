@@ -18,6 +18,9 @@ import '../../widgets/separate_date_time_fields.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/ui/dialog_error_banner.dart';
 import '../../widgets/dictation_bar.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
+import '../../utils/uuid.dart';
 
 class MeetingLogDialog extends StatefulWidget {
   final String leadId;
@@ -161,11 +164,13 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
     return [for (final r in rows) r.$2];
   }
 
-  /// Saves the owners met: the ★ one becomes the lead's main owner, the
-  /// rest (and owners already on the lead) its additional owners.
-  Future<LandLead> _saveOwners(LandLead lead) async {
+  /// The owners met as the lead's owners: the ★ one becomes the main owner,
+  /// the rest (and owners already on the lead) additional owners. Null when
+  /// nothing changes.
+  ({OwnerContact primary, List<OwnerContact> others})? _ownersChange(
+      LandLead lead) {
     final rows = _ownerRows;
-    if (rows.isEmpty) return lead;
+    if (rows.isEmpty) return null;
     OwnerContact contactOf(_PersonRow p) => OwnerContact(
         name: p.nameCtrl.text.trim(), contact: p.mobileCtrl.text.trim());
     final primary = contactOf(rows.first);
@@ -184,23 +189,37 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
     final unchanged = primary.name == lead.ownerName.trim() &&
         primary.contact == lead.contactDetails.trim() &&
         others.length == lead.additionalOwners.length;
-    if (unchanged) return lead;
+    return unchanged ? null : (primary: primary, others: others);
+  }
+
+  LandLead _withOwners(LandLead lead,
+          ({OwnerContact primary, List<OwnerContact> others}) o) =>
+      lead.copyWith(
+        ownerName: o.primary.name,
+        contactDetails: o.primary.contact,
+        contactType: LeadContactTypes.landOwner,
+        additionalOwners: o.others,
+      );
+
+  /// Saves the owners met (see [_ownersChange]).
+  Future<LandLead> _saveOwners(LandLead lead) async {
+    final change = _ownersChange(lead);
+    if (change == null) return lead;
     await LandLeadService.updateOwners(lead.leadId,
-        primary: primary, others: others);
-    AppStore.instance
-        .patchOwners(lead.leadId, primary: primary, others: others);
-    return lead.copyWith(
-      ownerName: primary.name,
-      contactDetails: primary.contact,
-      contactType: LeadContactTypes.landOwner,
-      additionalOwners: others,
-    );
+        primary: change.primary, others: change.others);
+    AppStore.instance.patchOwners(lead.leadId,
+        primary: change.primary, others: change.others);
+    return _withOwners(lead, change);
   }
 
   Future<LandLead> _saveOwnerProfile(LandLead lead) async {
     if (_profile == OwnerProfileValues.of(lead)) return lead;
     return saveOwnerProfile(lead, _profile);
   }
+
+  /// Fixed before the first try, so a save repeated after a dropped signal
+  /// is not logged twice.
+  late final String _meetingId = newUuid();
 
   Future<void> _save() async {
     final duration = _durationCtrl.text.trim();
@@ -249,41 +268,97 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
       _ownerTypeError = null;
       _saving = true;
     });
+    final base = widget.lead;
+    final owners =
+        _asksOwnerProfile && base != null ? _ownersChange(base) : null;
+    final profile = _asksOwnerProfile &&
+            base != null &&
+            _profile != OwnerProfileValues.of(base)
+        ? _profile
+        : null;
+    Object? ownerError;
     try {
-      await LandLeadMeetingService.create(
-        leadId: widget.leadId,
-        metAt: _metAt,
-        duration: duration,
-        notes: _notesCtrl.text.trim(),
-        attendeeTypes: attendeeTypes.toList(),
-        managementPresent: _managementPresent,
-        peopleMet: people,
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.meeting,
+        label: '${_managementPresent ? 'Management meeting' : 'Meeting'} · '
+            '${AppStore.instance.displayNameForLeadId(widget.leadId)}',
+        payload: {
+          'lead_id': widget.leadId,
+          'id': _meetingId,
+          'met_at': _metAt.toUtc().toIso8601String(),
+          'duration': duration,
+          'notes': _notesCtrl.text.trim(),
+          'attendee_types': attendeeTypes.toList(),
+          'management_present': _managementPresent,
+          'people_met': [for (final p in people) p.toJson()],
+          if (owners != null)
+            'owners': {
+              'primary': owners.primary.toJson(),
+              'others': [for (final o in owners.others) o.toJson()],
+            },
+          if (profile != null)
+            'profile': {
+              'type': profile.type,
+              'profession': profile.profession,
+              'lives': profile.lives,
+              'town': profile.town,
+              'decision': profile.decision,
+            },
+        },
+        online: () async {
+          await LandLeadMeetingService.create(
+            leadId: widget.leadId,
+            metAt: _metAt,
+            duration: duration,
+            notes: _notesCtrl.text.trim(),
+            attendeeTypes: attendeeTypes.toList(),
+            managementPresent: _managementPresent,
+            peopleMet: people,
+            id: _meetingId,
+          );
+          if (base != null && (owners != null || profile != null)) {
+            try {
+              var updated = await _saveOwners(base);
+              updated = await _saveOwnerProfile(updated);
+              if (!identical(updated, base)) {
+                widget.onOwnerProfileSaved?.call(updated);
+              }
+            } catch (e) {
+              // No signal: the whole meeting goes to the phone's queue (the
+              // meeting itself is not saved twice). Anything else is shown.
+              if (OfflineSyncService.isNetworkError(e)) rethrow;
+              ownerError = e;
+            }
+          }
+        },
       );
-      if (_asksOwnerProfile) {
-        try {
-          final base = widget.lead!;
-          var updated = await _saveOwners(base);
-          updated = await _saveOwnerProfile(updated);
-          if (!identical(updated, base)) {
-            widget.onOwnerProfileSaved?.call(updated);
-          }
-        } catch (e) {
-          if (mounted) {
-            AppFeedback.error(
-                context, 'Meeting saved, but the owner profile was not: $e');
-          }
-        }
-      }
       if (!mounted) return;
+      if (!savedNow && base != null && (owners != null || profile != null)) {
+        // Show the owners / profile now; they upload with the meeting.
+        var updated = owners == null ? base : _withOwners(base, owners);
+        if (profile != null) updated = profile.applyTo(updated);
+        AppStore.instance.replaceLead(updated);
+        widget.onOwnerProfileSaved?.call(updated);
+      }
+      if (ownerError != null) {
+        AppFeedback.error(context,
+            'Meeting saved, but the owner profile was not: $ownerError');
+      }
       if (_managementPresent) {
         MeetingFlagsIndex.instance.markManagementMeeting(widget.leadId);
       }
       widget.onMeetingSaved?.call(_managementPresent);
-      AppFeedback.success(context, 'Meeting logged');
+      if (savedNow) {
+        AppFeedback.success(context, 'Meeting logged');
+      } else {
+        AppFeedback.warning(context,
+            'No signal — meeting saved on this phone. It will upload automatically.');
+      }
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        setState(() => _formError = 'Could not save meeting: $e');
+        setState(() =>
+            _formError = 'Could not save meeting: ${OfflineSyncService.reasonOf(e)}');
       }
     } finally {
       if (mounted) setState(() => _saving = false);

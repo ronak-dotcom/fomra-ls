@@ -7,6 +7,7 @@ import 'api_client.dart';
 import 'employee_service.dart';
 import 'error_log_service.dart';
 import 'tab_session_store.dart';
+import 'offline_lead_cache.dart';
 
 enum LoginPortal { employee, management }
 
@@ -475,6 +476,10 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    // Leads kept on this phone for offline use go with the sign-out.
+    try {
+      await OfflineLeadCache.instance.clear();
+    } catch (_) {}
     stopImpersonation();
     try {
       await _client.auth.signOut();

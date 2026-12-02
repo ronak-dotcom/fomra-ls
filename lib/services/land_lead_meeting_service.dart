@@ -26,6 +26,7 @@ class LandLeadMeetingService {
     List<String> attendeeTypes = const [],
     bool managementPresent = false,
     List<PersonMet> peopleMet = const [],
+    String? id,
   }) async {
     final userId = _db.auth.currentUser?.id;
     final loggedByName = AuthService.instance.currentUser?.fullName ?? '';
@@ -33,6 +34,7 @@ class LandLeadMeetingService {
     final row = await _db
         .from('land_lead_meetings')
         .insert({
+          if (id != null) 'id': id,
           'lead_id': leadId,
           'met_at': metAt.toUtc().toIso8601String(),
           'duration': duration.trim(),

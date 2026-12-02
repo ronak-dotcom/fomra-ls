@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,6 +12,8 @@ import 'audit_log_service.dart';
 import 'auth_service.dart';
 import 'broker_directory.dart';
 import 'lead_change_approval_service.dart';
+import 'offline_lead_cache.dart';
+import 'offline_sync_service.dart';
 import 'role_access.dart';
 
 typedef LeadSaveProgressCallback = void Function(String message);
@@ -41,7 +44,25 @@ class LandLeadService {
         .select()
         .order('added_on', ascending: false);
     await directory;
-    return (rows as List).map((r) => _fromRow(r as Map<String, dynamic>)).toList();
+    // Kept on the phone for when there is no signal.
+    unawaited(OfflineLeadCache.instance.save(rows));
+    OfflineLeadCache.instance.showingLive();
+    return rows.map(_fromRow).toList();
+  }
+
+  /// The leads from the server; with no signal, the list last saved on this
+  /// phone (OfflineLeadCache says from when). Throws only when there is
+  /// neither.
+  static Future<List<LandLead>> getAllOrSaved() async {
+    try {
+      return await getAll().timeout(const Duration(seconds: 25));
+    } catch (e) {
+      if (!OfflineSyncService.isNetworkError(e)) rethrow;
+      final saved = await OfflineLeadCache.instance.load();
+      if (saved == null) rethrow;
+      OfflineLeadCache.instance.showingSaved(saved.savedAt);
+      return saved.rows.map(_fromRow).toList();
+    }
   }
 
   /// The lead as currently stored, or null if there is no such row.
@@ -296,12 +317,14 @@ class LandLeadService {
     String leadId,
     Uint8List rawBytes, {
     required int index,
+    String? nameTag,
   }) async {
     final compressed = await shrinkPhoto(rawBytes);
     // A unique name per upload: reusing "{lead}_N.jpg" could overwrite a
     // photo that is still kept (after one before it was removed), and
     // phones kept showing the cached old picture at the same address.
-    final path = '${leadId}_${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
+    final path =
+        '${leadId}_${nameTag ?? DateTime.now().millisecondsSinceEpoch}_$index.jpg';
 
     await _db.storage.from(_photoBucket).uploadBinary(
           path,
@@ -323,6 +346,7 @@ class LandLeadService {
     List<Uint8List> photos, {
     int maxPhotos = 4,
     void Function(String status)? onProgress,
+    String? nameTag,
   }) async {
     final row = await _db
         .from('land_leads')
@@ -336,13 +360,18 @@ class LandLeadService {
     final single = (row['site_photo_url'] as String? ?? '').trim();
     if (urls.isEmpty && single.isNotEmpty) urls.add(single);
 
+    // A retried upload (same [nameTag]) finds its photos already there.
+    if (nameTag != null && urls.any((u) => u.contains('${leadId}_${nameTag}_'))) {
+      return urls;
+    }
     final toAdd = photos
         .where((b) => b.isNotEmpty)
         .take((maxPhotos - urls.length).clamp(0, maxPhotos))
         .toList();
     for (var i = 0; i < toAdd.length; i++) {
       onProgress?.call('Uploading photo ${i + 1} of ${toAdd.length}…');
-      urls.add(await _uploadSitePhoto(leadId, toAdd[i], index: urls.length + 1));
+      urls.add(await _uploadSitePhoto(leadId, toAdd[i],
+          index: urls.length + 1, nameTag: nameTag));
     }
     if (toAdd.isNotEmpty) {
       await _db.from('land_leads').update({
@@ -351,6 +380,25 @@ class LandLeadService {
       }).eq('id', leadId);
     }
     return urls;
+  }
+
+  /// Adds a dated note [entry] to the lead's notes as stored now (others'
+  /// notes added meanwhile are kept) and returns the notes as saved. An
+  /// entry already there (a retried save) is not added twice.
+  static Future<String> appendNote(String leadId, String entry) async {
+    final row = await _db
+        .from('land_leads')
+        .select('notes')
+        .eq('id', leadId)
+        .single();
+    final current = (row['notes'] as String? ?? '').trim();
+    if (current.contains(entry.trim())) return current;
+    final merged = current.isEmpty ? entry.trim() : '$current\n${entry.trim()}';
+    await _db.from('land_leads').update({
+      'notes': merged,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', leadId);
+    return merged;
   }
 
   /// Reassign a lead to an employee (by name). Since a lead's owning employee

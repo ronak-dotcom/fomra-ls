@@ -8,9 +8,12 @@ import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/land_lead_service.dart';
 import '../../services/land_lead_site_visit_service.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/photo_shrink.dart';
+import '../../utils/uuid.dart';
 import '../../widgets/separate_date_time_fields.dart';
 import '../../widgets/site_photo_picker.dart';
 import '../../widgets/ui/app_feedback.dart';
@@ -146,6 +149,10 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
     }
   }
 
+  /// The visit's id, fixed before the first try, so a save repeated after
+  /// a dropped signal (now or from the phone's queue) is not made twice.
+  late final String _visitId = newUuid();
+
   Future<void> _markDone() async {
     if (_saving || _preparingPhoto) return;
 
@@ -154,39 +161,60 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
       _saving = true;
       _saveStatus = null;
     });
+    final photos = List.of(_photos);
     try {
-      if (!_visitSaved) {
-        await LandLeadSiteVisitService.markDone(
-          leadId: widget.leadId,
-          visitedAt: _visitedAt,
-          visitType: widget.visitType,
-        );
-        _visitSaved = true;
-        if (!mounted) return;
-        widget.onVisitDone?.call();
-      }
-      if (_photos.isNotEmpty) {
-        try {
-          final urls = await LandLeadService.addSitePhotos(
-            widget.leadId,
-            List.of(_photos),
-            maxPhotos: kMaxSitePhotos,
-            onProgress: (s) {
-              if (mounted) setState(() => _saveStatus = s);
-            },
-          ).timeout(const Duration(seconds: 90));
-          _photos.clear();
-          widget.onPhotosAdded?.call(urls);
-        } catch (_) {
-          if (mounted) {
-            setState(() => _formError =
-                'The visit is saved, but the photos did not upload — the '
-                'signal may be weak. Tap "Upload photos" to try again.');
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.siteVisit,
+        label: '$_title · ${AppStore.instance.displayNameForLeadId(widget.leadId)}'
+            '${photos.isEmpty ? '' : ' · ${photos.length} photo${photos.length == 1 ? '' : 's'}'}',
+        payload: {
+          'lead_id': widget.leadId,
+          'id': _visitId,
+          'visited_at': _visitedAt.toUtc().toIso8601String(),
+          'visit_type': widget.visitType.name,
+          'photo_tag': _visitId,
+        },
+        photos: photos,
+        timeout: const Duration(seconds: 90),
+        online: () async {
+          if (!_visitSaved) {
+            await LandLeadSiteVisitService.markDone(
+              leadId: widget.leadId,
+              visitedAt: _visitedAt,
+              visitType: widget.visitType,
+              id: _visitId,
+            );
+            _visitSaved = true;
+            widget.onVisitDone?.call();
           }
-          return;
-        }
-      }
+          if (photos.isNotEmpty) {
+            final urls = await LandLeadService.addSitePhotos(
+              widget.leadId,
+              photos,
+              maxPhotos: kMaxSitePhotos,
+              nameTag: _visitId,
+              onProgress: (s) {
+                if (mounted) setState(() => _saveStatus = s);
+              },
+            );
+            _photos.clear();
+            widget.onPhotosAdded?.call(urls);
+          }
+        },
+      );
       if (!mounted) return;
+      if (!savedNow) {
+        // Kept on the phone; it uploads by itself when signal returns.
+        if (!_visitSaved) widget.onVisitDone?.call();
+        AppFeedback.warning(
+          context,
+          'No signal — ${_title.toLowerCase()} saved on this phone'
+          '${photos.isEmpty ? '' : ' with the photos'}. '
+          'It will upload automatically.',
+        );
+        Navigator.pop(context);
+        return;
+      }
       AppFeedback.success(
         context,
         _isManagement && !AuthService.instance.isManagement
@@ -196,7 +224,10 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        setState(() => _formError = 'Could not save site visit: $e');
+        setState(() => _formError = _visitSaved
+            ? 'The visit is saved, but the photos were not: '
+                '${OfflineSyncService.reasonOf(e)}. Tap "Upload photos" to try again.'
+            : 'Could not save site visit: ${OfflineSyncService.reasonOf(e)}');
       }
     } finally {
       if (mounted) {

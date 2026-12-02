@@ -11,6 +11,12 @@ enum OfflineOpType {
   uploadPhoto,
   uploadVoiceNote,
   createTask,
+  siteVisit,
+  meeting,
+  review,
+  followUp,
+  note,
+  stageChange,
 }
 
 class OfflineOp {
@@ -23,6 +29,10 @@ class OfflineOp {
   int attempts;
   String? lastError;
 
+  /// The server refused it (not just no signal): it is set aside with the
+  /// reason in [lastError] until the person retries or discards it.
+  bool refused;
+
   OfflineOp({
     required this.id,
     required this.type,
@@ -31,7 +41,12 @@ class OfflineOp {
     this.blobIds = const [],
     this.attempts = 0,
     this.lastError,
+    this.refused = false,
   });
+
+  /// "Site visit · Mappedu 4 Acres (#1042)", written when it was saved.
+  String get label => payload['label'] as String? ?? type.name;
+  String? get leadId => payload['lead_id'] as String?;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -41,6 +56,7 @@ class OfflineOp {
         'blob_ids': blobIds,
         'attempts': attempts,
         'last_error': lastError,
+        'refused': refused,
       };
 
   factory OfflineOp.fromJson(Map<String, dynamic> j) => OfflineOp(
@@ -56,6 +72,7 @@ class OfflineOp {
             const [],
         attempts: j['attempts'] as int? ?? 0,
         lastError: j['last_error'] as String?,
+        refused: j['refused'] as bool? ?? false,
       );
 }
 
@@ -106,7 +123,29 @@ class OfflineQueueStore {
     }
   }
 
-  static Future<int> get pendingCount async => (await load()).length;
+  /// Points every op on [fromLeadId] (a lead saved offline, under a
+  /// temporary id) to [toLeadId], the id it got once uploaded.
+  static Future<void> renameLead(String fromLeadId, String toLeadId) async {
+    final ops = await load();
+    var changed = false;
+    for (final o in ops) {
+      if (o.payload['lead_id'] == fromLeadId) {
+        o.payload['lead_id'] = toLeadId;
+        changed = true;
+      }
+      // An edit of that lead carries the whole lead.
+      final lead = o.payload['lead'];
+      if (lead is Map && lead['lead_id'] == fromLeadId) {
+        lead['lead_id'] = toLeadId;
+        changed = true;
+      }
+    }
+    if (changed) await _save(ops);
+  }
+
+  /// Waiting to upload (refused ones are counted apart).
+  static Future<int> get pendingCount async =>
+      (await load()).where((o) => !o.refused).length;
 
   static Future<String> putBlob(Uint8List bytes, {String ext = 'bin'}) =>
       OfflineBlobStore.put(bytes, ext: ext);

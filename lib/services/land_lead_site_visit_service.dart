@@ -114,6 +114,7 @@ class LandLeadSiteVisitService {
     required DateTime visitedAt,
     required LandLeadSiteVisitType visitType,
     bool preApproved = false,
+    String? id,
   }) async {
     final userId = _db.auth.currentUser?.id;
     final loggedByName = AuthService.instance.currentUser?.fullName ?? '';
@@ -132,6 +133,7 @@ class LandLeadSiteVisitService {
     final row = await _db
         .from('land_lead_site_visits')
         .insert({
+          if (id != null) 'id': id,
           'lead_id': leadId,
           'visited_at': visitedAt.toUtc().toIso8601String(),
           'visit_type': visitType.dbValue,

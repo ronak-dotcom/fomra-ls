@@ -5,14 +5,25 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthRetryableFetchException, PostgrestException;
+    show AuthRetryableFetchException, PostgrestException, StorageException;
+import 'package:intl/intl.dart';
 
 import '../models/land_lead.dart';
+import '../models/land_lead_meeting.dart';
+import '../models/land_lead_site_visit.dart';
+import '../models/lead_drop_reason.dart';
+import '../models/owner_profile.dart';
 import '../screens/task_management/task_management_screen.dart' as tasks;
 import 'app_store.dart';
 import 'auth_service.dart';
 import 'error_log_service.dart';
+import 'land_lead_meeting_service.dart';
 import 'land_lead_service.dart';
+import 'land_lead_site_visit_service.dart';
+import 'lead_drop_approval_service.dart';
+import 'lead_follow_up_service.dart';
+import 'lead_review_service.dart';
+import 'notifications_service.dart';
 import 'offline_queue_store.dart';
 import 'voice_note_service.dart';
 
@@ -38,7 +49,8 @@ class OfflineSyncService extends ChangeNotifier {
   bool get isSyncing => _syncing;
   int get pendingCount => _pending;
 
-  /// Queued items that keep failing (not just waiting for signal).
+  /// Queued items the server refused (not just waiting for signal); they
+  /// wait for the person to retry or discard them.
   int get failedCount => _failed;
   String? get lastSyncMessage => _lastSyncMessage;
 
@@ -112,11 +124,115 @@ class OfflineSyncService extends ChangeNotifier {
   Future<void> refreshPendingCount() async {
     _pending = await OfflineQueueStore.pendingCount;
     try {
-      _failed = (await OfflineQueueStore.load())
-          .where((o) => o.attempts >= failedAfterAttempts)
-          .length;
+      _failed = (await OfflineQueueStore.load()).where((o) => o.refused).length;
     } catch (_) {}
     notifyListeners();
+  }
+
+  /// Everything kept on the phone (waiting and refused), oldest first.
+  Future<List<OfflineOp>> queued() => OfflineQueueStore.load();
+
+  /// Tries a refused item again (after the person has sorted the cause).
+  Future<void> retry(String opId) async {
+    final ops = await OfflineQueueStore.load();
+    for (final o in ops) {
+      if (o.id == opId) {
+        o.refused = false;
+        o.attempts = 0;
+        o.lastError = null;
+        await OfflineQueueStore.update(o);
+      }
+    }
+    await refreshPendingCount();
+    unawaited(syncNow());
+  }
+
+  /// Throws away an item kept on the phone.
+  Future<void> discard(String opId) async {
+    await OfflineQueueStore.remove(opId);
+    await refreshPendingCount();
+  }
+
+  // ── Field actions: save now, or keep on the phone ──────────────────────
+
+  /// Runs [online] now. With no signal, or when the network fails or is too
+  /// slow, keeps [payload] (and [photos]) on the phone instead, to be done
+  /// the same way once signal returns. Returns true when saved now, false
+  /// when kept for later. A refusal from the server (not the signal) is
+  /// rethrown for the screen to show.
+  ///
+  /// [payload] must carry what replaying needs ('lead_id', and an 'id' for
+  /// new records, so a save that half went through is not made twice).
+  Future<bool> runOrQueue({
+    required OfflineOpType type,
+    required String label,
+    required Map<String, dynamic> payload,
+    List<Uint8List> photos = const [],
+    required Future<void> Function() online,
+    Duration timeout = const Duration(seconds: 25),
+  }) async {
+    if (_online) {
+      try {
+        await online().timeout(timeout);
+        return true;
+      } catch (e) {
+        if (!isNetworkError(e)) rethrow;
+      }
+    }
+    final blobIds = <String>[
+      for (final p in photos) await OfflineQueueStore.putBlob(p, ext: 'jpg'),
+    ];
+    await OfflineQueueStore.enqueue(OfflineOp(
+      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
+      type: type,
+      createdAt: DateTime.now().toUtc(),
+      payload: {
+        ...payload,
+        'label': label,
+        'by': AuthService.instance.currentUser?.fullName ?? '',
+      },
+      blobIds: blobIds,
+    ));
+    await refreshPendingCount();
+    return false;
+  }
+
+  /// A refusal from the server: retrying won't help until something
+  /// changes (e.g. the lead was dropped meanwhile, so its stage is locked).
+  static bool isRefusal(Object e) {
+    if (e is PostgrestException) {
+      // Database errors carry a 5-character SQLSTATE (23505, 42501, P0001…);
+      // PGRST… codes are the API's own (an expired login, …), retried.
+      return RegExp(r'^[0-9A-Z]{5}$').hasMatch(e.code ?? '');
+    }
+    if (e is StorageException) {
+      return e.statusCode == '400' || e.statusCode == '403';
+    }
+    return e is StateError || e is ArgumentError;
+  }
+
+  static String reasonOf(Object e) {
+    if (e is PostgrestException) return e.message;
+    if (e is StateError) return e.message;
+    return e.toString().replaceFirst('Exception: ', '');
+  }
+
+  /// Tells management an entry made with no signal could not be saved.
+  Future<void> _tellManagement(OfflineOp op) async {
+    try {
+      final by = (op.payload['by'] as String? ?? '').trim();
+      final lead = op.leadId;
+      await NotificationsService.create(
+        audience: 'management',
+        type: 'offline_refused',
+        title: 'Entry made offline was not saved',
+        message: '${by.isEmpty ? 'Someone' : by} recorded "${op.label}" on '
+            '${DateFormat('d MMM, h:mm a').format(op.createdAt.toLocal())} '
+            'with no signal. When it uploaded it was refused: '
+            '${op.lastError ?? 'unknown reason'}.',
+        leadId: lead == null || lead.startsWith('offline_') ? null : lead,
+      );
+    } catch (_) {}
   }
 
   /// [clientRef] is the Add Lead form's tag for this save; the upload uses
@@ -267,36 +383,51 @@ class OfflineSyncService extends ChangeNotifier {
         _lastSyncMessage = 'Waiting to reconnect your login — will retry.';
         return 0;
       }
-      final ops = await OfflineQueueStore.load();
-      for (final op in [...ops]) {
+      // Oldest first, re-read each time: uploading a lead made offline
+      // renames the ops that point at its temporary id.
+      var paused = false;
+      final tried = <String>{};
+      while (true) {
+        final ops = await OfflineQueueStore.load();
+        final op = ops
+            .where((o) => !o.refused && !tried.contains(o.id))
+            .firstOrNull;
+        if (op == null) break;
+        tried.add(op.id);
         try {
           await _process(op);
           await OfflineQueueStore.remove(op.id);
           synced++;
         } catch (e, st) {
           op.attempts += 1;
-          op.lastError = e.toString();
+          op.lastError = reasonOf(e);
+          final refused = !isNetworkError(e) &&
+              (isRefusal(e) || op.attempts >= failedAfterAttempts);
+          op.refused = refused;
           await OfflineQueueStore.update(op);
-          // A refusal (not just no signal) goes to the error log, so a stuck
-          // upload can be traced without the executive reporting it.
           if (!isNetworkError(e)) {
             unawaited(ErrorLogService.capture(
               e,
               stack: st,
               action: 'offline_sync_${op.type.name}',
               source: 'offline_sync',
-              message: 'Queued ${op.type.name} failed (try ${op.attempts}): '
-                  '${e.toString()}',
+              message: 'Queued ${op.type.name} ${refused ? 'refused' : 'failed'} '
+                  '(try ${op.attempts}): ${e.toString()}',
             ));
           }
-          // Stop on first hard failure to preserve order for dependent ops.
-          if (op.attempts >= 5) continue;
+          if (refused) {
+            // Set aside with its reason; the rest carries on.
+            unawaited(_tellManagement(op));
+            continue;
+          }
+          // No signal again (or a hiccup): stop, keeping the order.
+          paused = true;
           break;
         }
       }
       _lastSyncMessage = synced > 0
           ? 'Synced $synced queued change(s).'
-          : (ops.isEmpty ? 'Nothing to sync.' : 'Sync paused — will retry.');
+          : (paused ? 'Sync paused — will retry.' : 'Nothing to sync.');
     } finally {
       _syncing = false;
       await refreshPendingCount();
@@ -318,6 +449,174 @@ class OfflineSyncService extends ChangeNotifier {
         // Tasks remain local (sharedTasks); mark as synced by removing op.
         // Persist note is already in sharedTasks from enqueue.
         break;
+      case OfflineOpType.siteVisit:
+        await _syncSiteVisit(op);
+      case OfflineOpType.meeting:
+        await _syncMeeting(op);
+      case OfflineOpType.review:
+        await _syncReview(op);
+      case OfflineOpType.followUp:
+        await _syncFollowUp(op);
+      case OfflineOpType.note:
+        await _syncNote(op);
+      case OfflineOpType.stageChange:
+        await _syncStageChange(op);
+    }
+  }
+
+  /// Inserts a record that carries its own id: when an earlier try went
+  /// through but the reply was lost, the copy is refused as a duplicate
+  /// (23505) — it is already saved, so that counts as done.
+  static Future<void> _once(Future<void> Function() insert) async {
+    try {
+      await insert();
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') return;
+      rethrow;
+    }
+  }
+
+  Future<List<Uint8List>> _blobs(OfflineOp op) async => [
+        for (final id in op.blobIds)
+          if (await OfflineQueueStore.getBlob(id) case final b?) b,
+      ];
+
+  DateTime _at(OfflineOp op, String key) =>
+      DateTime.tryParse(op.payload[key] as String? ?? '')?.toLocal() ??
+      op.createdAt.toLocal();
+
+  Future<void> _syncSiteVisit(OfflineOp op) async {
+    final leadId = op.leadId!;
+    await _once(() async {
+      await LandLeadSiteVisitService.markDone(
+        leadId: leadId,
+        visitedAt: _at(op, 'visited_at'),
+        visitType: LandLeadSiteVisitType.values.byName(
+            op.payload['visit_type'] as String? ?? 'employee'),
+        id: op.payload['id'] as String?,
+      );
+    });
+    final photos = await _blobs(op);
+    if (photos.isNotEmpty) {
+      final urls = await LandLeadService.addSitePhotos(leadId, photos,
+          nameTag: op.payload['photo_tag'] as String? ?? op.id);
+      final lead =
+          AppStore.instance.leads.where((l) => l.leadId == leadId).firstOrNull;
+      if (lead != null && urls.isNotEmpty) {
+        AppStore.instance.replaceLead(
+            lead.copyWith(sitePhotoUrls: urls, sitePhotoUrl: urls.first));
+      }
+    }
+  }
+
+  Future<void> _syncMeeting(OfflineOp op) async {
+    final p = op.payload;
+    final leadId = op.leadId!;
+    await _once(() async {
+      await LandLeadMeetingService.create(
+        leadId: leadId,
+        metAt: _at(op, 'met_at'),
+        duration: p['duration'] as String? ?? '',
+        notes: p['notes'] as String? ?? '',
+        attendeeTypes: [
+          for (final t in (p['attendee_types'] as List? ?? const [])) '$t',
+        ],
+        managementPresent: p['management_present'] as bool? ?? false,
+        peopleMet: [
+          for (final m in (p['people_met'] as List? ?? const []))
+            PersonMet.fromJson(Map<String, dynamic>.from(m as Map)),
+        ],
+        id: p['id'] as String?,
+      );
+    });
+    final owners = p['owners'] as Map?;
+    if (owners != null) {
+      final primary =
+          OwnerContact.fromJson(Map<String, dynamic>.from(owners['primary'] as Map));
+      final others = [
+        for (final o in (owners['others'] as List? ?? const []))
+          OwnerContact.fromJson(Map<String, dynamic>.from(o as Map)),
+      ];
+      await LandLeadService.updateOwners(leadId, primary: primary, others: others);
+      AppStore.instance.patchOwners(leadId, primary: primary, others: others);
+    }
+    final profile = p['profile'] as Map?;
+    if (profile != null) {
+      final v = OwnerProfileValues(
+        type: profile['type'] as String? ?? '',
+        profession: profile['profession'] as String? ?? '',
+        lives: profile['lives'] as String? ?? '',
+        town: profile['town'] as String? ?? '',
+        decision: profile['decision'] as String? ?? '',
+      );
+      await LandLeadService.updateOwnerProfile(leadId, v);
+      AppStore.instance.patchOwnerProfile(leadId, v);
+    }
+  }
+
+  Future<void> _syncReview(OfflineOp op) async {
+    final p = op.payload;
+    await _once(() async {
+      await LeadReviewService.create(
+        leadId: op.leadId!,
+        notes: p['notes'] as String? ?? '',
+        nextReviewDate: DateTime.tryParse(p['next_review_date'] as String? ?? ''),
+        id: p['id'] as String?,
+        reviewedAt: _at(op, 'reviewed_at'),
+      );
+    });
+  }
+
+  Future<void> _syncFollowUp(OfflineOp op) async {
+    final p = op.payload;
+    await _once(() async {
+      await LeadFollowUpService.create(
+        leadId: op.leadId!,
+        title: p['title'] as String? ?? '',
+        remindAt: _at(op, 'remind_at'),
+        notes: p['notes'] as String? ?? '',
+        id: p['id'] as String?,
+      );
+    });
+  }
+
+  Future<void> _syncNote(OfflineOp op) async {
+    final leadId = op.leadId!;
+    final notes = await LandLeadService.appendNote(
+        leadId, op.payload['entry'] as String? ?? '');
+    final lead =
+        AppStore.instance.leads.where((l) => l.leadId == leadId).firstOrNull;
+    if (lead != null) AppStore.instance.replaceLead(lead.copyWith(notes: notes));
+  }
+
+  Future<void> _syncStageChange(OfflineOp op) async {
+    final p = op.payload;
+    final leadId = op.leadId!;
+    final status = parseLeadStatus(p['status'] as String?);
+    switch (p['mode'] as String? ?? 'status') {
+      case 'hold':
+        final updated = await LandLeadService.setOnHold(
+          leadId: leadId,
+          reason: p['hold_reason'] as String? ?? '',
+          expectedResume:
+              DateTime.tryParse(p['expected_resume'] as String? ?? ''),
+        );
+        AppStore.instance.replaceLead(updated);
+      case 'resume':
+        final updated =
+            await LandLeadService.clearOnHold(leadId, targetStatus: status);
+        AppStore.instance.replaceLead(updated);
+      case 'drop':
+        await LeadDropApprovalService.submit(
+          leadId: leadId,
+          reason: LeadDropReason.fromJson(
+              Map<String, dynamic>.from(p['reason'] as Map)),
+          notes: p['notes'] as String? ?? '',
+        );
+      default:
+        // The server holds the lock: a lead dropped / signed meanwhile
+        // refuses the change, and the person and management are told.
+        await LandLeadService.updateStatus(leadId, status);
     }
   }
 
@@ -339,6 +638,8 @@ class OfflineSyncService extends ChangeNotifier {
     );
     AppStore.instance.removeLead(tempId);
     AppStore.instance.addLead(created);
+    // Visits, meetings … logged on it offline now point at its real id.
+    await OfflineQueueStore.renameLead(tempId, created.leadId);
   }
 
   Future<void> _syncUpdateLead(OfflineOp op) async {
