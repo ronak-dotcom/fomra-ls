@@ -1090,6 +1090,14 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
     return _readOnly && label != 'Management site visit';
   }
 
+  /// Photos taken on a site visit are on the lead now: show them.
+  void _onVisitPhotos(List<String> urls) {
+    if (!mounted || urls.isEmpty) return;
+    final updated = lead.copyWith(sitePhotoUrls: urls, sitePhotoUrl: urls.first);
+    setState(() => lead = updated);
+    AppStore.instance.replaceLead(updated);
+  }
+
   Future<void> _handleDetailAction(String label) async {
     // Quick Actions only open their log/action dialog — they do NOT drive the
     // Activity Timeline filters. Filtering is owned by the five statistics
@@ -1155,6 +1163,8 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
         builder: (ctx) => SiteVisitDialog(
           leadId: lead.leadId,
           readOnly: viewOnly,
+          existingPhotos: _sitePhotoUrls(lead).length,
+          onPhotosAdded: _onVisitPhotos,
           onVisitDone: viewOnly
               ? null
               : () {
@@ -1173,6 +1183,8 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
         context: context,
         builder: (ctx) => SiteVisitDialog.management(
           leadId: lead.leadId,
+          existingPhotos: _sitePhotoUrls(lead).length,
+          onPhotosAdded: _onVisitPhotos,
         ),
       );
       await _loadActivityData();
@@ -4395,7 +4407,7 @@ class _SitePhotosTab extends StatelessWidget {
     if (urls.isEmpty) {
       return Center(
         child: Text(
-          'No site photos uploaded',
+          'No site photos yet. Add them when you log a Site visit.',
           style: TextStyle(color: context.fomraTextSecondary),
         ),
       );

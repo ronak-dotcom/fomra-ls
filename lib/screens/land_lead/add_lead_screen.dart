@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../models/gps_fix.dart';
@@ -13,6 +11,7 @@ import '../../services/app_store.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
+import '../../widgets/site_photo_picker.dart';
 import '../../widgets/add_lead_ui.dart';
 import '../../widgets/terms_deal_selector.dart';
 import '../../widgets/fomra_app_shell.dart';
@@ -25,7 +24,7 @@ import '../../services/gps_verification_service.dart';
 import '../../services/land_lead_service.dart';
 import '../../services/offline_sync_service.dart';
 import '../../services/api_client.dart';
-import '../../utils/image_compressor.dart';
+import '../../utils/photo_shrink.dart';
 import '../../utils/lead_location_parser.dart';
 import '../../utils/name_case.dart';
 import '../../utils/phone_validation.dart';
@@ -34,7 +33,6 @@ import '../../utils/tngis_parcel_lookup.dart';
 
 enum _LocationMode { live, manual }
 
-const _kMaxSitePhotos = 4;
 
 enum MeasurementUnit { acre, ground, cent, sqft }
 
@@ -872,70 +870,15 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
   /// Site photos: camera-only when Feature Controls says so; otherwise the user
   /// may pick camera or gallery. The sheet always reflects the live toggle.
   Future<void> _pickPhoto() async {
-    if (_keptPhotoUrls.length + _photos.length >= _kMaxSitePhotos) {
-      AppFeedback.warning(context, 'Maximum $_kMaxSitePhotos photos per lead');
+    if (_keptPhotoUrls.length + _photos.length >= kMaxSitePhotos) {
+      AppFeedback.warning(context, 'Maximum $kMaxSitePhotos photos per lead');
       return;
     }
 
     try {
-      final cameraOnly = AppSettingsService.instance.cameraOnlySitePhotos;
-      ImageSource? source;
-      if (kIsWeb) {
-        // On web the browser shows its own native Photo Library / Take Photo /
-        // Choose File menu, so our own sheet would be a redundant double-prompt.
-        // Go straight to the native picker (camera when Feature Controls forces
-        // it, otherwise the file/gallery picker which also offers the camera).
-        source = cameraOnly ? ImageSource.camera : ImageSource.gallery;
-      } else {
-        source = await showModalBottomSheet<ImageSource>(
-          context: context,
-          backgroundColor: context.fomraSurface,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-          ),
-          builder: (ctx) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: Text(
-                    cameraOnly
-                        ? 'Camera only (Feature Controls)'
-                        : 'Camera or gallery',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: context.fomraTextSecondary,
-                    ),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('Take photo'),
-                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
-                ),
-                if (!cameraOnly)
-                  ListTile(
-                    leading: const Icon(Icons.photo_library_outlined),
-                    title: const Text('Choose from gallery'),
-                    onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      }
-      if (source == null) return;
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 2400,
-        imageQuality: 90,
-      );
+      final picked = await pickSitePhoto(context);
       if (picked == null || !mounted) return;
-      final bytes = await picked.readAsBytes();
-      await _addPhotoBytes(bytes, picked.name);
+      await _addPhotoBytes(picked.bytes, picked.name);
     } catch (e) {
       if (!mounted) return;
       AppFeedback.error(context, e.toString().replaceFirst('Exception: ', ''));
@@ -945,7 +888,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
   Future<void> _addPhotoBytes(Uint8List bytes, String name) async {
     setState(() => _compressingPhoto = true);
     try {
-      final compressed = await ImageCompressor.compressTo250Kb(bytes);
+      final compressed = await shrinkPhoto(bytes);
       if (!mounted) return;
       setState(() {
         _photos.add(AddLeadPhotoDraft(
@@ -1043,7 +986,7 @@ class _AddLeadScreenState extends State<AddLeadScreen> {
       child: AddLeadPhotoUpload(
         existingPhotoUrls: _keptPhotoUrls,
         photos: _photos,
-        maxPhotos: _kMaxSitePhotos,
+        maxPhotos: kMaxSitePhotos,
         compressing: _compressingPhoto,
         cameraOnly: _cameraOnlyPhotos,
         onPick: _pickPhoto,

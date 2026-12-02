@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../utils/image_compressor.dart';
+import '../utils/photo_shrink.dart';
 import 'auth_service.dart';
 
 /// Per-account profile photos stored in the Supabase `profile-photos` storage
@@ -154,7 +154,7 @@ class ProfilePhotoService extends ChangeNotifier {
     if (email.isEmpty) {
       throw Exception('You are not signed in.');
     }
-    final compressed = await ImageCompressor.compressTo250Kb(bytes);
+    final compressed = await shrinkPhoto(bytes);
     final name = _sanitize(email);
     await _db.storage.from(_bucket).uploadBinary(
           '$name.jpg',
