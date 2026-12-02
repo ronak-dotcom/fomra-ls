@@ -11,7 +11,7 @@ import '../../services/gps_verification_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
-import '../../utils/image_compressor.dart';
+import '../../utils/photo_shrink.dart';
 import '../../utils/maps_link_pin.dart';
 import '../../utils/maps_navigation.dart';
 import '../../widgets/ui/app_components.dart';
@@ -275,7 +275,7 @@ class _CompetitorFormScreenState extends State<CompetitorFormScreen> {
       final picked = await ImagePicker()
           .pickImage(source: source, maxWidth: 2400, imageQuality: 90);
       if (picked == null) return;
-      final bytes = await ImageCompressor.compressTo250Kb(await picked.readAsBytes());
+      final bytes = await shrinkPhoto(await picked.readAsBytes());
       if (!mounted) return;
       setState(() {
         _photo = bytes;

@@ -1,13 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../../widgets/ui/app_components.dart';
 
 import '../../models/land_lead_site_visit.dart';
 import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
+import '../../services/land_lead_service.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
+import '../../utils/photo_shrink.dart';
 import '../../widgets/separate_date_time_fields.dart';
+import '../../widgets/site_photo_picker.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/ui/dialog_error_banner.dart';
 
@@ -17,12 +22,20 @@ class SiteVisitDialog extends StatefulWidget {
   final VoidCallback? onVisitDone;
   final bool readOnly;
 
+  /// Site photos the lead already has (a lead holds [kMaxSitePhotos]).
+  final int existingPhotos;
+
+  /// The lead's photo list once photos taken on this visit are saved.
+  final ValueChanged<List<String>>? onPhotosAdded;
+
   const SiteVisitDialog({
     super.key,
     required this.leadId,
     this.visitType = LandLeadSiteVisitType.employee,
     this.onVisitDone,
     this.readOnly = false,
+    this.existingPhotos = 0,
+    this.onPhotosAdded,
   });
 
   const SiteVisitDialog.management({
@@ -30,6 +43,8 @@ class SiteVisitDialog extends StatefulWidget {
     required this.leadId,
     this.onVisitDone,
     this.readOnly = false,
+    this.existingPhotos = 0,
+    this.onPhotosAdded,
   }) : visitType = LandLeadSiteVisitType.management;
 
   @override
@@ -42,6 +57,19 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
   String? _formError;
   bool _loading = true;
   List<LandLeadSiteVisit> _visits = [];
+
+  /// Photos taken on this visit, shrunk and ready to upload.
+  final List<Uint8List> _photos = [];
+  bool _preparingPhoto = false;
+
+  /// The visit is saved; only the photos are left to upload (a retry after
+  /// a weak signal must not log the visit twice).
+  bool _visitSaved = false;
+  String? _saveStatus;
+
+  int get _photoRoom =>
+      (kMaxSitePhotos - widget.existingPhotos - _photos.length)
+          .clamp(0, kMaxSitePhotos);
 
   bool get _isManagement =>
       widget.visitType == LandLeadSiteVisitType.management;
@@ -99,21 +127,66 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
     setState(() => _visitedAt = updated);
   }
 
+  Future<void> _addPhoto() async {
+    if (_photoRoom == 0 || _preparingPhoto) return;
+    try {
+      final picked = await pickSitePhoto(context);
+      if (picked == null || !mounted) return;
+      setState(() => _preparingPhoto = true);
+      final shrunk = await shrinkPhoto(picked.bytes);
+      if (!mounted) return;
+      setState(() => _photos.add(shrunk));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _formError =
+            'Could not add the photo: ${e.toString().replaceFirst('Exception: ', '')}');
+      }
+    } finally {
+      if (mounted) setState(() => _preparingPhoto = false);
+    }
+  }
+
   Future<void> _markDone() async {
-    if (_saving) return;
+    if (_saving || _preparingPhoto) return;
 
     setState(() {
       _formError = null;
       _saving = true;
+      _saveStatus = null;
     });
     try {
-      await LandLeadSiteVisitService.markDone(
-        leadId: widget.leadId,
-        visitedAt: _visitedAt,
-        visitType: widget.visitType,
-      );
+      if (!_visitSaved) {
+        await LandLeadSiteVisitService.markDone(
+          leadId: widget.leadId,
+          visitedAt: _visitedAt,
+          visitType: widget.visitType,
+        );
+        _visitSaved = true;
+        if (!mounted) return;
+        widget.onVisitDone?.call();
+      }
+      if (_photos.isNotEmpty) {
+        try {
+          final urls = await LandLeadService.addSitePhotos(
+            widget.leadId,
+            List.of(_photos),
+            maxPhotos: kMaxSitePhotos,
+            onProgress: (s) {
+              if (mounted) setState(() => _saveStatus = s);
+            },
+          ).timeout(const Duration(seconds: 90));
+          _photos.clear();
+          widget.onPhotosAdded?.call(urls);
+        } catch (_) {
+          if (mounted) {
+            setState(() => _formError =
+                'The visit is saved, but the photos did not upload — the '
+                'signal may be weak. Tap "Upload photos" to try again.');
+          }
+          return;
+        }
+      }
       if (!mounted) return;
-      widget.onVisitDone?.call();
       AppFeedback.success(
         context,
         _isManagement && !AuthService.instance.isManagement
@@ -126,8 +199,95 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
         setState(() => _formError = 'Could not save site visit: $e');
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _saveStatus = null;
+        });
+      }
     }
+  }
+
+  Widget _photoRow(BuildContext context) {
+    final full = widget.existingPhotos >= kMaxSitePhotos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Photos (optional)',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: context.fomraTextSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (full)
+          Text(
+            'This lead already has $kMaxSitePhotos photos, the most it can '
+            'hold. Remove one in Edit to add a new one.',
+            style: TextStyle(fontSize: 12.5, color: context.fomraTextSecondary),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < _photos.length; i++)
+                Stack(
+                  key: ValueKey('visit-photo-$i'),
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppColors.radiusXs),
+                      child: Image.memory(_photos[i],
+                          width: 64, height: 64, fit: BoxFit.cover),
+                    ),
+                    if (!_saving)
+                      Positioned(
+                        top: -6,
+                        right: -6,
+                        child: InkWell(
+                          onTap: () => setState(() => _photos.removeAt(i)),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: context.fomraTextPrimary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.close,
+                                size: 12, color: context.fomraSurface),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              if (_photoRoom > 0)
+                OutlinedButton.icon(
+                  key: const ValueKey('visit-add-photo'),
+                  onPressed: _saving || _preparingPhoto ? null : _addPhoto,
+                  icon: _preparingPhoto
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add_a_photo_outlined, size: 17),
+                  label: Text(_preparingPhoto ? 'Preparing…' : 'Add photo'),
+                ),
+            ],
+          ),
+        if (!full && widget.existingPhotos > 0) ...[
+          const SizedBox(height: 6),
+          Text(
+            'The lead has ${widget.existingPhotos} of $kMaxSitePhotos photos; '
+            'room for $_photoRoom more.',
+            style: TextStyle(fontSize: 11.5, color: context.fomraTextTertiary),
+          ),
+        ],
+      ],
+    );
   }
 
   @override
@@ -137,7 +297,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
       backgroundColor: context.fomraSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
-        constraints: fomraDialogConstraints(context, maxWidth: 440, maxHeight: 520),
+        constraints: fomraDialogConstraints(context, maxWidth: 440, maxHeight: 620),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 12, 16),
           child: Column(
@@ -195,12 +355,16 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!widget.readOnly)
+                      if (!widget.readOnly && !_visitSaved)
                         SeparateDateTimeFields(
                           value: _visitedAt,
                           onEditDate: _editDate,
                           onEditTime: _editTime,
                         ),
+                      if (!widget.readOnly) ...[
+                        const SizedBox(height: 16),
+                        _photoRow(context),
+                      ],
                       if (_loading)
                         const Padding(
                           padding: EdgeInsets.only(top: 16),
@@ -241,15 +405,18 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
               ),
               const SizedBox(height: 14),
               DialogErrorBanner(message: _formError),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              // Wraps onto two lines on a narrow phone.
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 8,
+                overflowSpacing: 6,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Close'),
                   ),
                   if (!widget.readOnly) ...[
-                    const SizedBox(width: 8),
                     FilledButton.icon(
                       onPressed: _saving ? null : _markDone,
                       icon: _saving
@@ -262,7 +429,11 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                               ),
                             )
                           : const Icon(Icons.check_circle_outline, size: 18),
-                      label: Text(_saving ? 'Saving…' : _doneLabel),
+                      label: Text(_saving
+                          ? (_saveStatus ?? 'Saving…')
+                          : _visitSaved
+                              ? 'Upload photos'
+                              : _doneLabel),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.purple,
                         padding: const EdgeInsets.symmetric(

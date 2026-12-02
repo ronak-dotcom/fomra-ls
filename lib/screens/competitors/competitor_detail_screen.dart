@@ -15,7 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/competitor_analysis.dart';
-import '../../utils/image_compressor.dart';
+import '../../utils/photo_shrink.dart';
 import '../../utils/lead_location_parser.dart';
 import '../../utils/maps_navigation.dart';
 import '../../widgets/contact_call_whatsapp.dart';
@@ -199,7 +199,7 @@ class _CompetitorDetailScreenState extends State<CompetitorDetailScreen> {
           .pickImage(source: source, maxWidth: 2400, imageQuality: 90);
       if (picked == null) return;
       setState(() => _uploading = true);
-      final bytes = await ImageCompressor.compressTo250Kb(await picked.readAsBytes());
+      final bytes = await shrinkPhoto(await picked.readAsBytes());
       await CompetitorService.instance.uploadMedia(p.id, bytes,
           fileName: picked.name, kind: 'photo', contentType: 'image/jpeg');
       await _loadHistory();

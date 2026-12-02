@@ -10,6 +10,7 @@ import '../../services/land_lead_signed_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/image_compressor.dart';
+import '../../utils/photo_shrink.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/dictation_bar.dart';
@@ -83,7 +84,8 @@ class _SignedProjectDialogState extends State<SignedProjectDialog> {
 
   Future<({Uint8List bytes, String name})> _prepare(_PickedFile file) async {
     if (_isImage(file.name)) {
-      final compressed = await ImageCompressor.compressTo1Mb(file.bytes);
+      final compressed = await shrinkPhoto(file.bytes,
+          maxBytes: ImageCompressor.maxBytes1Mb, maxSide: 2560);
       return (bytes: compressed, name: _jpegName(file.name));
     }
     if (file.bytes.length > ImageCompressor.maxBytes1Mb) {

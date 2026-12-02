@@ -5,7 +5,7 @@ import '../utils/lead_location_parser.dart';
 import '../models/land_lead.dart';
 import '../models/owner_profile.dart';
 import '../models/lead_change_request.dart';
-import '../utils/image_compressor.dart';
+import '../utils/photo_shrink.dart';
 import 'app_store.dart';
 import 'audit_log_service.dart';
 import 'auth_service.dart';
@@ -297,8 +297,11 @@ class LandLeadService {
     Uint8List rawBytes, {
     required int index,
   }) async {
-    final compressed = await ImageCompressor.compressTo250Kb(rawBytes);
-    final path = index == 1 ? '$leadId.jpg' : '${leadId}_$index.jpg';
+    final compressed = await shrinkPhoto(rawBytes);
+    // A unique name per upload: reusing "{lead}_N.jpg" could overwrite a
+    // photo that is still kept (after one before it was removed), and
+    // phones kept showing the cached old picture at the same address.
+    final path = '${leadId}_${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
 
     await _db.storage.from(_photoBucket).uploadBinary(
           path,
@@ -310,6 +313,44 @@ class LandLeadService {
         );
 
     return _db.storage.from(_photoBucket).getPublicUrl(path);
+  }
+
+  /// Adds photos taken on a site visit to the lead's site photos (up to
+  /// [maxPhotos] in all) and returns the lead's photo list as saved. Reads
+  /// the current list first, so photos added elsewhere meanwhile are kept.
+  static Future<List<String>> addSitePhotos(
+    String leadId,
+    List<Uint8List> photos, {
+    int maxPhotos = 4,
+    void Function(String status)? onProgress,
+  }) async {
+    final row = await _db
+        .from('land_leads')
+        .select('site_photo_urls, site_photo_url')
+        .eq('id', leadId)
+        .single();
+    final urls = <String>[
+      for (final u in (row['site_photo_urls'] as List? ?? const []))
+        if (u.toString().trim().isNotEmpty) u.toString(),
+    ];
+    final single = (row['site_photo_url'] as String? ?? '').trim();
+    if (urls.isEmpty && single.isNotEmpty) urls.add(single);
+
+    final toAdd = photos
+        .where((b) => b.isNotEmpty)
+        .take((maxPhotos - urls.length).clamp(0, maxPhotos))
+        .toList();
+    for (var i = 0; i < toAdd.length; i++) {
+      onProgress?.call('Uploading photo ${i + 1} of ${toAdd.length}…');
+      urls.add(await _uploadSitePhoto(leadId, toAdd[i], index: urls.length + 1));
+    }
+    if (toAdd.isNotEmpty) {
+      await _db.from('land_leads').update({
+        'site_photo_urls': urls,
+        'site_photo_url': urls.first,
+      }).eq('id', leadId);
+    }
+    return urls;
   }
 
   /// Reassign a lead to an employee (by name). Since a lead's owning employee
