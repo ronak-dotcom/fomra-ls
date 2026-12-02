@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await Future.wait<void>([
         () async {
           try {
-            AppStore.instance.setLeads(await LandLeadService.getAll());
+            AppStore.instance.setLeads(await LandLeadService.getAllOrSaved());
           } catch (_) {/* keep what is shown */}
         }(),
         () async {
@@ -425,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _loadPerformanceData() async {
     if (AppStore.instance.leads.isEmpty) {
       try {
-        final leads = await LandLeadService.getAll();
+        final leads = await LandLeadService.getAllOrSaved();
         AppStore.instance.setLeads(leads);
       } catch (_) {/* keep whatever is cached */}
     }

@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/legal_document_catalog.dart';
+import '../../widgets/offline_status_banner.dart';
 import '../../widgets/lead_key_facts.dart';
 import '../../widgets/fomra_app_bar.dart';
 import '../../widgets/fomra_app_shell.dart';
@@ -245,7 +246,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
   Future<void> _loadLeads() async {
     if (mounted) setState(() { _loading = true; _loadError = null; });
     try {
-      final leads = await LandLeadService.getAll();
+      final leads = await LandLeadService.getAllOrSaved();
       AppStore.instance.setLeads(leads);
     } catch (e, st) {
       // Technical detail goes to the error log; the user gets plain words.
@@ -306,7 +307,13 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final body = _buildScrollableBody();
+    // No signal / saved lead list / entries waiting to upload.
+    final body = Column(
+      children: [
+        const OfflineStatusBanner(),
+        Expanded(child: _buildScrollableBody()),
+      ],
+    );
 
     // Users with create access get the "+" Add Lead FAB (Management included).
     final fab = RoleAccess.canCreate

@@ -7,6 +7,9 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
+import '../../utils/uuid.dart';
 
 /// Opens the Follow-up window for a lead: schedule a reminder and review the
 /// follow-up history. Returns nothing; callers can ignore the future.
@@ -123,10 +126,24 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
       _saving = true;
     });
     try {
-      await LeadFollowUpService.create(
-        leadId: widget.leadId,
-        title: _titleCtrl.text,
-        remindAt: at,
+      final id = newUuid();
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.followUp,
+        label: 'Follow-up · ${AppStore.instance.displayNameForLeadId(widget.leadId)}',
+        payload: {
+          'lead_id': widget.leadId,
+          'id': id,
+          'title': _titleCtrl.text,
+          'remind_at': at.toUtc().toIso8601String(),
+        },
+        online: () async {
+          await LeadFollowUpService.create(
+            leadId: widget.leadId,
+            title: _titleCtrl.text,
+            remindAt: at,
+            id: id,
+          );
+        },
       );
       if (!mounted) return;
       _titleCtrl.clear();
@@ -134,12 +151,17 @@ class _FollowUpDialogState extends State<_FollowUpDialog> {
         _date = null;
         _time = null;
       });
-      await _load();
+      if (savedNow) await _load();
       if (!mounted) return;
-      AppFeedback.success(context, 'Follow-up scheduled for ${LeadFollowUp.formatDateTime(at)}.');
+      if (savedNow) {
+        AppFeedback.success(context, 'Follow-up scheduled for ${LeadFollowUp.formatDateTime(at)}.');
+      } else {
+        AppFeedback.warning(context,
+            'No signal — follow-up saved on this phone. It will upload automatically.');
+      }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not save: $e');
+      setState(() => _error = 'Could not save: ${OfflineSyncService.reasonOf(e)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

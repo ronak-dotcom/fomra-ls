@@ -30,3 +30,8 @@ Future<void> deleteBlob(String id) async {
   final file = File('${dir.path}/$id');
   if (await file.exists()) await file.delete();
 }
+
+Future<void> putNamedBlob(String key, Uint8List bytes) async {
+  final dir = await _dir();
+  await File('${dir.path}/$key').writeAsBytes(bytes, flush: true);
+}

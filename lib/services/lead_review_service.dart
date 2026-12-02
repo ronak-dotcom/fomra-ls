@@ -86,13 +86,16 @@ class LeadReviewService {
     required String leadId,
     String notes = '',
     DateTime? nextReviewDate,
+    String? id,
+    DateTime? reviewedAt,
   }) async {
     final user = AuthService.instance.currentUser;
     final direct = canReview;
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = (reviewedAt ?? DateTime.now()).toUtc().toIso8601String();
     final row = await _db
         .from(_table)
         .insert({
+          if (id != null) 'id': id,
           'lead_id': leadId,
           'reviewed_at': now,
           'reviewed_by': user?.fullName ?? '',

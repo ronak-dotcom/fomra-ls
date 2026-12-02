@@ -49,6 +49,12 @@ Future<String> putBlob(Uint8List bytes, {String ext = 'bin'}) async {
   return id;
 }
 
+Future<void> putNamedBlob(String key, Uint8List bytes) async {
+  final db = await _open();
+  await _await<JSAny?>(
+      _objectStore(db, 'readwrite').put(bytes.toJS, key.toJS));
+}
+
 Future<Uint8List?> getBlob(String id) async {
   final db = await _open();
   final value =

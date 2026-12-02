@@ -71,6 +71,8 @@ import 'meeting_log_dialog.dart';
 import 'notes_log_dialog.dart';
 import 'signed_project_dialog.dart';
 import 'site_visit_dialog.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
 
 int _leadAgeDaysFromReceived(DateTime receivedOn) {
   final received = receivedOn.toLocal();
@@ -622,13 +624,31 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       final result = await showLeadDropReasonDialog(context);
       if (result == null || !mounted) return;
       try {
-        await LeadDropApprovalService.submit(
-          leadId: lead.leadId,
-          reason: result.reason,
-          notes: result.notes,
+        final savedNow = await OfflineSyncService.instance.runOrQueue(
+          type: OfflineOpType.stageChange,
+          label: 'Drop request · ${lead.displayName}',
+          payload: {
+            'lead_id': lead.leadId,
+            'mode': 'drop',
+            'status': LeadStatus.dropped.name,
+            'reason': result.reason.toJson(),
+            'notes': result.notes,
+          },
+          online: () async {
+            await LeadDropApprovalService.submit(
+              leadId: lead.leadId,
+              reason: result.reason,
+              notes: result.notes,
+            );
+          },
         );
         if (!mounted) return;
-        AppFeedback.info(context, 'Drop request submitted for approval');
+        AppFeedback.info(
+            context,
+            savedNow
+                ? 'Drop request submitted for approval'
+                : 'No signal — drop request saved on this phone. It will be '
+                    'sent for approval automatically.');
       } catch (e, st) {
         // Record the real cause — this used to be swallowed, which hid the
         // database permission error behind a generic toast.
@@ -661,9 +681,24 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       setState(() => lead = updated);
       AppStore.instance.replaceLead(updated);
       try {
-        await LandLeadService.clearOnHold(lead.leadId, targetStatus: status);
+        final savedNow = await OfflineSyncService.instance.runOrQueue(
+          type: OfflineOpType.stageChange,
+          label: 'Resume → ${status.label} · ${lead.displayName}',
+          payload: {
+            'lead_id': lead.leadId,
+            'mode': 'resume',
+            'status': status.name,
+          },
+          online: () async {
+            await LandLeadService.clearOnHold(lead.leadId, targetStatus: status);
+          },
+        );
         if (!mounted) return;
-        AppFeedback.success(context, 'Resumed into ${status.label}');
+        AppFeedback.success(
+            context,
+            savedNow
+                ? 'Resumed into ${status.label}'
+                : 'No signal — saved on this phone. It will upload automatically.');
       } catch (e) {
         if (!mounted) return;
         setState(() => lead = previous);
@@ -684,13 +719,27 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
     setState(() => lead = updated);
     AppStore.instance.replaceLead(updated);
     try {
-      await LandLeadService.updateStatus(
-        lead.leadId,
-        status,
-        previousStatus: previous,
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.stageChange,
+        label: 'Stage → ${status.label} · ${lead.displayName}',
+        payload: {
+          'lead_id': lead.leadId,
+          'mode': 'status',
+          'status': status.name,
+        },
+        online: () => LandLeadService.updateStatus(
+          lead.leadId,
+          status,
+          previousStatus: previous,
+        ),
       );
       if (!mounted) return;
-      AppFeedback.success(context, 'Status updated to ${status.label}');
+      if (savedNow) {
+        AppFeedback.success(context, 'Status updated to ${status.label}');
+      } else {
+        AppFeedback.warning(context,
+            'No signal — stage change saved on this phone. It will upload automatically.');
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -868,15 +917,41 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       return;
     }
     try {
-      final updated = await LandLeadService.setOnHold(
-        leadId: lead.leadId,
-        reason: reasonCtrl.text.trim(),
-        expectedResume: expectedResume,
+      final reason = reasonCtrl.text.trim();
+      LandLead? updated;
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.stageChange,
+        label: 'On hold · ${lead.displayName}',
+        payload: {
+          'lead_id': lead.leadId,
+          'mode': 'hold',
+          'status': LeadStatus.onHold.name,
+          'hold_reason': reason,
+          if (expectedResume != null)
+            'expected_resume': expectedResume!.toIso8601String(),
+        },
+        online: () async {
+          updated = await LandLeadService.setOnHold(
+            leadId: lead.leadId,
+            reason: reason,
+            expectedResume: expectedResume,
+          );
+        },
       );
       if (!mounted) return;
-      setState(() => lead = updated);
-      AppStore.instance.replaceLead(updated);
-      AppFeedback.success(context, 'Lead put on hold');
+      final shown = updated ??
+          lead.copyWith(
+            status: LeadStatus.onHold,
+            isOnHold: true,
+            onHoldReason: reason,
+          );
+      setState(() => lead = shown);
+      AppStore.instance.replaceLead(shown);
+      AppFeedback.success(
+          context,
+          savedNow
+              ? 'Lead put on hold'
+              : 'No signal — saved on this phone. It will upload automatically.');
     } catch (e) {
       if (!mounted) return;
       AppFeedback.error(context, 'Could not update: $e');

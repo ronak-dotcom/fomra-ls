@@ -11,6 +11,9 @@ import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/ui/dialog_error_banner.dart';
 import '../../widgets/dictation_bar.dart';
 import '../../services/voice_note_service.dart';
+import '../../services/app_store.dart';
+import '../../services/offline_queue_store.dart';
+import '../../services/offline_sync_service.dart';
 
 class NotesLogDialog extends StatefulWidget {
   final LandLead lead;
@@ -100,15 +103,29 @@ class _NotesLogDialogState extends State<NotesLogDialog> {
         : '${_existingNotes.trim()}\n$entry';
 
     try {
-      final updated = widget.lead.copyWith(notes: merged);
-      final saved = await LandLeadService.update(updated);
+      // Added to the notes as stored now, so notes others added meanwhile
+      // (or ones saved offline) are kept.
+      var notes = merged;
+      final savedNow = await OfflineSyncService.instance.runOrQueue(
+        type: OfflineOpType.note,
+        label: 'Note · ${AppStore.instance.displayNameForLeadId(widget.lead.leadId)}',
+        payload: {'lead_id': widget.lead.leadId, 'entry': entry},
+        online: () async {
+          notes = await LandLeadService.appendNote(widget.lead.leadId, entry);
+        },
+      );
       if (!mounted) return;
-      widget.onSaved?.call(saved);
-      AppFeedback.success(context, 'Note saved');
+      widget.onSaved?.call(widget.lead.copyWith(notes: notes));
+      if (savedNow) {
+        AppFeedback.success(context, 'Note saved');
+      } else {
+        AppFeedback.warning(context,
+            'No signal — note saved on this phone. It will upload automatically.');
+      }
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        setState(() => _formError = 'Could not save note: $e');
+        setState(() => _formError = 'Could not save note: ${OfflineSyncService.reasonOf(e)}');
       }
     } finally {
       if (mounted) setState(() => _saving = false);

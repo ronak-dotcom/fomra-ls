@@ -31,11 +31,13 @@ class LeadFollowUpService {
     required String title,
     required DateTime remindAt,
     String notes = '',
+    String? id,
   }) async {
     final user = AuthService.instance.currentUser;
     final row = await _db
         .from(_table)
         .insert({
+          if (id != null) 'id': id,
           'lead_id': leadId,
           'title': title.trim(),
           'notes': notes.trim(),
