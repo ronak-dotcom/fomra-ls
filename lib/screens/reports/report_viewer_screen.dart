@@ -297,22 +297,39 @@ class _KpiRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  s.value,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: s.value.length > 12 ? 14 : 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
-                    color: context.fomraTextPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                // Short figures ("≈ ₹747 Cr") stay on one line and shrink
+                // to fit a narrow tile; longer text wraps.
+                if (s.value.length > 12)
+                  Text(
+                    s.value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: context.fomraTextPrimary,
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      s.value,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.4,
+                        color: context.fomraTextPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 2),
                 Text(
                   s.label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
@@ -428,7 +445,7 @@ class _SectionViewState extends State<_SectionView> {
             )
           else ...[
             const SizedBox(height: 10),
-            if (sec.rows.length > _searchFrom) ...[
+            if (sec.rows.length > _searchFrom && !sec.fixed) ...[
             Wrap(
               spacing: 10,
               runSpacing: 10,

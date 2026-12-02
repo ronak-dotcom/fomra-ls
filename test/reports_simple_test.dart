@@ -164,7 +164,7 @@ void main() {
 
   test('which reports follow the period', () {
     expect([for (final k in ReportKind.values) if (k.followsPeriod) k.label],
-        ['Leads added', 'Team', 'Areas']);
+        ['Leads added', 'Team', 'Areas', 'Activity vs target', 'Conversion & speed']);
     final month = ReportPeriod.of(ReportPeriodKind.month, now: _now);
     expect(ReportKind.brokers.titleFor(month), 'Brokers · All time');
     expect(ReportKind.areas.titleFor(month), 'Areas · This month');
