@@ -746,8 +746,11 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              '${i.what} · ${i.name} · ${i.distanceM} m'
-              '${i.isInfo ? ' (not a red flag)' : ''}',
+              // Plots with no record come as one list: "200 (2 m), 203 (22 m)".
+              i.level == 'amber'
+                  ? '${i.what}: ${i.name}'
+                  : '${i.what} · ${i.name} · ${i.distanceM} m'
+                      '${i.isInfo ? ' (not a red flag)' : ''}',
               key: ValueKey('revenue-item-${i.name}'),
               style: TextStyle(
                 fontSize: 12,

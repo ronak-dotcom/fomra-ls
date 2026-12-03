@@ -627,7 +627,7 @@ function readRevenue(p = {}) {
  */
 function readRevenueAround(plots, landKeys) {
   const candidates = [];
-  const groups = new Map(); // village|survey → { recorded, nearest, label, codes }
+  const blank = new Map(); // village|plot → { label, d } — no digitised record
   const surveysNear = new Map();
 
   for (const { f, d } of plots) {
@@ -692,22 +692,22 @@ function readRevenueAround(plots, landKeys) {
       });
     }
 
-    // Whole surveys whose record is not digitised (no part has a class).
-    const gKey = `${village}|${survey}`;
-    const g = groups.get(gKey) || { recorded: false, nearest: Infinity, label: survey, land: false };
-    g.recorded = g.recorded || rec.recorded;
-    if (d < g.nearest) g.nearest = d;
-    g.land = g.land || isLand;
-    groups.set(gKey, g);
+    // Plots near the land whose record is not digitised.
+    if (!isLand && !rec.recorded && d <= SURVEY_M) {
+      const prev = blank.get(key);
+      if (!prev || d < prev.d) blank.set(key, { label: labelOf(p), d });
+    }
   }
 
-  for (const g of groups.values()) {
-    if (g.recorded || g.land || g.nearest > SURVEY_M) continue;
+  // One line for all of them, nearest first: "200 (2 m), 207/4 (21 m) …".
+  if (blank.size) {
+    const list = [...blank.values()].sort((a, b) => a.d - b.d);
+    const shown = list.slice(0, 8).map((b) => `${b.label} (${Math.round(b.d)} m)`);
     candidates.push({
       kind: 'revenue',
-      what: 'Record not digitised — check',
-      name: `Survey ${g.label}`,
-      distanceM: g.nearest,
+      what: 'No digitised record — check',
+      name: shown.join(', ') + (list.length > 8 ? ` +${list.length - 8} more` : ''),
+      distanceM: list[0].d,
       check: true,
       source: 'Revenue records',
     });
@@ -870,6 +870,9 @@ async function fetchRedFlags(lat, lon, {
     items,
     kinds,
     surveysNear: revenue.surveysNear,
+    ...(osm.status === 'rejected'
+      ? { osmError: String(osm.reason?.message || osm.reason || '').slice(0, 300) }
+      : {}),
     sources: {
       osm: osm.status === 'fulfilled' ? 'ok' : 'failed',
       tngis,
