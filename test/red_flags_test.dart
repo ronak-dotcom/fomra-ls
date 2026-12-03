@@ -195,6 +195,21 @@ void main() {
       expect(check.kinds[RedFlagKind.burial], RedFlagLevel.red);
       expect(check.kinds[RedFlagKind.wine], RedFlagLevel.amber);
       expect(check.itemsOf(RedFlagKind.ht).single.isInfo, isTrue);
+      // One plot with two records shows once.
+      final twice = RedFlagCheck.fromPayload({
+        'kinds': {'revenue': 'red'},
+        'items': [
+          for (var n = 0; n < 2; n++)
+            {
+              'kind': 'revenue',
+              'what': 'Channel (Vaikkal)',
+              'name': 'Survey 410/2',
+              'distanceM': 16,
+              'level': 'red',
+            },
+        ],
+      });
+      expect(twice.itemsOf(RedFlagKind.revenue), hasLength(1));
       expect(check.surveysNear.map((s) => s.survey),
           ['94/1A', '94/2', '82', '96/2']);
       expect(check.surveysNear.first.villageCode, '075');

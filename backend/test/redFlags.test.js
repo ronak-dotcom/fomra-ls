@@ -149,6 +149,16 @@ test('only blank plots near the land: amber, all of them in one line', () => {
   assert.equal(k2.revenue, 'unchecked');
 });
 
+test('one plot with two records is listed once', () => {
+  const channel = { type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'வாய்க்கால்' };
+  const plots = [
+    { f: plot('410/2', square(0, 0, 1), { ...channel, english_derived_govt_remarks1_unicode: 'Road Govt - Transport Infra' }), d: 16 },
+    { f: plot('410/2', square(0, 0, 1), { ...channel, english_derived_govt_remarks1_unicode: 'Drainage Govt - Water Bodies' }), d: 16 },
+  ];
+  const { items } = summarise(readRevenueAround(plots, new Set()).candidates);
+  assert.deepEqual(items.map((i) => [i.name, i.level]), [['Survey 410/2', 'red']]);
+});
+
 test('OSM tags are read as the right red flag', () => {
   assert.equal(classifyOsm({ landuse: 'cemetery' }).kind, 'burial');
   assert.equal(classifyOsm({ amenity: 'crematorium' }).what, 'Crematorium');
