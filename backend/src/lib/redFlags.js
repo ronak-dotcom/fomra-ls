@@ -764,7 +764,13 @@ function summarise(candidates, { revenueChecked = true } = {}) {
     || a.distanceM - b.distanceM);
   const kept = [];
   const perKind = {};
+  const seen = new Set();
   for (const i of items) {
+    // The same plot / place can come twice (two records for one survey
+    // number, or both map sources): keep the nearest, at the highest level.
+    const key = `${i.kind}|${i.what}|${i.name}`;
+    if (i.name && seen.has(key)) continue;
+    seen.add(key);
     perKind[i.kind] = (perKind[i.kind] || 0) + 1;
     const cap = i.kind === 'revenue' ? MAX_REVENUE_ITEMS : MAX_PER_KIND;
     if (perKind[i.kind] <= cap) kept.push(i);

@@ -243,10 +243,16 @@ class RedFlagCheck {
     );
   }
 
-  List<RedFlagItem> itemsOf(RedFlagKind kind) => [
-        for (final i in items)
-          if (i.kind == kind) i
-      ];
+  /// The items of [kind], each place once (a plot can have two records).
+  List<RedFlagItem> itemsOf(RedFlagKind kind) {
+    final seen = <String>{};
+    return [
+      for (final i in items)
+        if (i.kind == kind &&
+            (i.name.isEmpty || seen.add('${i.what}|${i.name}')))
+          i,
+    ];
+  }
 }
 
 /// What a person said about one kind (lead_red_flag_answers).
