@@ -11,6 +11,20 @@ const { supabase, retryAfterMinutes, START_BUDGET_MS } = require('./infraScoreFi
 
 const UNREADABLE_GPS_RETRY_MIN = 7 * 24 * 60;
 
+/** The lead's survey numbers, as the red-flag check takes them. */
+function surveysOf(job) {
+  const out = [];
+  if (String(job.survey_number || '').trim()) {
+    out.push({ survey: String(job.survey_number), sub: String(job.sub_division || '') });
+  }
+  for (const s of Array.isArray(job.additional_survey_numbers) ? job.additional_survey_numbers : []) {
+    if (s && String(s.survey_number || '').trim()) {
+      out.push({ survey: String(s.survey_number), sub: String(s.sub_division || '') });
+    }
+  }
+  return out.slice(0, 10);
+}
+
 /**
  * Runs checks until the time budget is used. [fetchRedFlags] is
  * (lat, lon) => payload (see redFlags.js).
@@ -62,7 +76,7 @@ async function fillNextRedFlags({ secret, fetchRedFlags, db = supabase(), now = 
 
     let payload;
     try {
-      payload = await fetchRedFlags(pin.lat, pin.lon);
+      payload = await fetchRedFlags(pin.lat, pin.lon, surveysOf(job));
     } catch (e) {
       await reportFailure(e.message || e, retryAfterMinutes((job.failures || 0) + 1));
       // The map servers are busy; leave the rest for the next call.
@@ -90,4 +104,4 @@ async function fillNextRedFlags({ secret, fetchRedFlags, db = supabase(), now = 
   return { filled, failed, idle };
 }
 
-module.exports = { fillNextRedFlags };
+module.exports = { fillNextRedFlags, surveysOf };

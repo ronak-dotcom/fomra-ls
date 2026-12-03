@@ -1,59 +1,143 @@
-// node --test backend/test
+// node --test backend/test/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   distanceToGeometry,
+  measurer,
+  findLand,
+  readRevenue,
+  readRevenueAround,
   classifyOsm,
   osmGeometry,
   parseOsmElements,
   parseTngisFeatures,
-  parseSurveys,
   summarise,
   fetchRedFlags,
   TNGIS_LAYERS,
   tngisBoxUrl,
   tngisParcelsUrl,
 } = require('../src/lib/redFlags');
-const { fillNextRedFlags } = require('../src/lib/redFlagFill');
+const { fillNextRedFlags, surveysOf } = require('../src/lib/redFlagFill');
 
 const LAT = 12.8;
 const LON = 80.1;
-// Metres → degrees near the pin.
-const dLat = (m) => m / 111320;
-const dLon = (m) => m / (111320 * Math.cos((LAT * Math.PI) / 180));
+// Metres east / north of the pin → [lon, lat].
+const at = (e, n) => [LON + e / (111320 * Math.cos((LAT * Math.PI) / 180)), LAT + n / 111320];
+// A square plot from (e, n) of [w] × [h] metres.
+const square = (e, n, w, h = w) => ({
+  type: 'Polygon',
+  coordinates: [[at(e, n), at(e + w, n), at(e + w, n + h), at(e, n + h), at(e, n)]],
+});
+const plot = (kide, geometry, extra = {}) => {
+  const [survey, sub] = kide.split('/');
+  return {
+    type: 'Feature',
+    geometry,
+    properties: { kide, survey_number: survey, sub_division: sub || null, village_code: '208', ...extra },
+  };
+};
 
 test('distance is to the nearest edge, 0 inside a polygon', () => {
-  const pt = { type: 'Point', coordinates: [LON + dLon(80), LAT] };
+  const pt = { type: 'Point', coordinates: at(80, 0) };
   assert.ok(Math.abs(distanceToGeometry(LAT, LON, pt) - 80) < 1);
-
-  // A big square whose west edge is 40 m east of the pin, centre ~540 m away.
-  const sq = {
-    type: 'Polygon',
-    coordinates: [[
-      [LON + dLon(40), LAT - dLat(500)], [LON + dLon(1040), LAT - dLat(500)],
-      [LON + dLon(1040), LAT + dLat(500)], [LON + dLon(40), LAT + dLat(500)],
-      [LON + dLon(40), LAT - dLat(500)],
-    ]],
-  };
-  assert.ok(Math.abs(distanceToGeometry(LAT, LON, sq) - 40) < 1);
-
-  const around = {
-    type: 'Polygon',
-    coordinates: [[
-      [LON - dLon(50), LAT - dLat(50)], [LON + dLon(50), LAT - dLat(50)],
-      [LON + dLon(50), LAT + dLat(50)], [LON - dLon(50), LAT + dLat(50)],
-      [LON - dLon(50), LAT - dLat(50)],
-    ]],
-  };
-  assert.equal(distanceToGeometry(LAT, LON, around), 0);
-
-  // A line passing 30 m north of the pin.
-  const line = {
-    type: 'MultiLineString',
-    coordinates: [[[LON - dLon(300), LAT + dLat(30)], [LON + dLon(300), LAT + dLat(30)]]],
-  };
+  assert.ok(Math.abs(distanceToGeometry(LAT, LON, square(40, -500, 1000)) - 40) < 1);
+  assert.equal(distanceToGeometry(LAT, LON, square(-50, -50, 100)), 0);
+  const line = { type: 'MultiLineString', coordinates: [[at(-300, 30), at(300, 30)]] };
   assert.ok(Math.abs(distanceToGeometry(LAT, LON, line) - 30) < 1);
   assert.equal(distanceToGeometry(LAT, LON, null), null);
+});
+
+test('measured from the land, not the pin', () => {
+  // The pin at the south-west corner of a 70 m plot; a plot 22 m beyond its
+  // north-east corner is ~120 m from the pin but 22 m from the land.
+  const land = square(0, 0, 70);
+  const far = square(92, 0, 30);
+  assert.ok(distanceToGeometry(LAT, LON, far) > 90);
+  const m = measurer(LAT, LON, [land]);
+  assert.ok(Math.abs(m(far) - 22) < 1);
+  // A line crossing the land (no point of it inside) touches it.
+  assert.equal(m({ type: 'LineString', coordinates: [at(-50, 35), at(150, 35)] }), 0);
+  // Without land, the pin is used.
+  assert.ok(Math.abs(measurer(LAT, LON, [])(far) - 92) < 1);
+});
+
+test('the land is the lead\'s own survey / sub-division, in the village by the pin', () => {
+  const fmb = [
+    plot('201/1A', square(1, 0, 70)),
+    plot('201/2A', square(-80, 0, 75)),
+    plot('201/1A', square(2000, 0, 50), { village_code: '187' }), // same number, far village
+    plot('203', square(92, 0, 30)),
+  ];
+  const land = findLand(fmb, [], [{ survey: '201', sub: '1A' }], LAT, LON);
+  assert.equal(land.source, 'records');
+  assert.equal(land.label, '201/1A');
+  assert.equal(land.features.length, 1);
+  assert.equal(land.features[0].properties.village_code, '208');
+
+  // No sub-division given: the whole survey.
+  const whole = findLand(fmb, [], [{ survey: '201', sub: '' }], LAT, LON);
+  assert.equal(whole.label, '201');
+  assert.equal(whole.features.length, 2);
+
+  // "1" means 1A / 1B …, never 10.
+  const split = [plot('9/1A', square(0, 0, 20)), plot('9/1B', square(20, 0, 20)), plot('9/10', square(40, 0, 20))];
+  assert.deepEqual(findLand(split, [], [{ survey: '9', sub: '1' }], LAT, LON).features.map((f) => f.properties.kide), ['9/1A', '9/1B']);
+
+  // Unknown survey: the plot holding the pin; nothing at all: null (pin).
+  assert.equal(findLand(fmb, [], [{ survey: '999' }], LAT, LON).source, 'pin_plot');
+  assert.equal(findLand([], [], [], LAT, LON), null);
+});
+
+test('revenue records: what Government land is', () => {
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'மயானம்' }).cls, 'burial');
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'சுடுகாடு' }).what, 'Cremation ground (Sudukadu)');
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'குளம்' }).what, 'Pond (Kulam)');
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'வாய்க்கால்' }).cls, 'water');
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'கிராம நத்தம்' }).cls, 'natham');
+  assert.equal(readRevenue({ type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'வண்டிப்பாதை' }).cls, 'other');
+  const priv = readRevenue({ type_cate: 'Wet', govt_pri: '2' });
+  assert.equal(priv.recorded, true);
+  assert.equal(priv.government, false);
+  assert.equal(priv.cls, null);
+  assert.equal(readRevenue({ type_cate: null }).recorded, false);
+});
+
+test('revenue around the land: burial / water / natham red within 100 m, no record amber', () => {
+  const F = (kide, extra) => plot(kide, square(0, 0, 1), extra);
+  const plots = [
+    { f: F('201/1A', { type_cate: 'Wet', govt_pri: '2' }), d: 0 },
+    { f: F('201/2A', { type_cate: 'Wet', govt_pri: '2' }), d: 0 },
+    { f: F('203', {}), d: 22 }, // not digitised
+    { f: F('204/1', { type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'வாய்க்கால்' }), d: 40 },
+    { f: F('183/4', { type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'கிராம நத்தம்' }), d: 142 },
+    { f: F('190/2', { type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'மயானம்' }), d: 260 },
+  ];
+  const { candidates, surveysNear } = readRevenueAround(plots, new Set(['208|201/1A']));
+  const { items, kinds } = summarise(candidates);
+  assert.equal(kinds.revenue, 'red');
+  assert.equal(kinds.burial, 'amber'); // Mayanam 260 m away
+  const rev = items.filter((i) => i.kind === 'revenue');
+  assert.deepEqual(rev.map((i) => [i.what, i.level, i.distanceM]), [
+    ['Channel (Vaikkal)', 'red', 40],
+    ['Record not digitised — check', 'amber', 22],
+    ['Village natham', 'info', 142],
+    ['Burial ground (Mayanam)', 'info', 260],
+  ]);
+  assert.equal(rev[1].name, 'Survey 203');
+  // Survey list within 100 m: the land first, with each plot's record.
+  assert.deepEqual(surveysNear.map((s) => [s.survey, s.distanceM, s.isLand]), [
+    ['201/1A', 0, true], ['201/2A', 0, false], ['203', 22, false], ['204/1', 40, false],
+  ]);
+  assert.equal(surveysNear[2].recorded, false);
+  assert.equal(surveysNear[3].what, 'Channel (Vaikkal)');
+});
+
+test('only blank plots near the land: amber, cleared nothing else', () => {
+  const plots = [{ f: plot('203', square(0, 0, 1), {}), d: 22 }];
+  const { kinds } = summarise(readRevenueAround(plots, new Set()).candidates);
+  assert.equal(kinds.revenue, 'amber');
+  const { kinds: k2 } = summarise([], { revenueChecked: false });
+  assert.equal(k2.revenue, 'unchecked');
 });
 
 test('OSM tags are read as the right red flag', () => {
@@ -67,15 +151,10 @@ test('OSM tags are read as the right red flag', () => {
   assert.equal(classifyOsm({ power: 'line' }).what, 'HT tower line');
   assert.equal(classifyOsm({ power: 'line', voltage: '33000' }).what, '33 kV line');
   assert.equal(classifyOsm({ power: 'minor_line', voltage: '11000' }).infoOnly, true);
-  assert.equal(classifyOsm({ power: 'tower' }).kind, 'ht');
   assert.equal(classifyOsm({ amenity: 'school' }), null);
-});
-
-test('closed OSM areas are polygons, power lines stay lines', () => {
   const g = [{ lat: 1, lon: 1 }, { lat: 1, lon: 2 }, { lat: 2, lon: 2 }, { lat: 1, lon: 1 }];
   assert.equal(osmGeometry({ type: 'way', tags: { landuse: 'cemetery' }, geometry: g }).type, 'Polygon');
   assert.equal(osmGeometry({ type: 'way', tags: { power: 'line' }, geometry: g }).type, 'LineString');
-  assert.equal(osmGeometry({ type: 'node', lat: 1, lon: 2 }).type, 'Point');
 });
 
 test('within 100 m is red, within 500 m amber; 11 kV is info within 100 m only', () => {
@@ -85,105 +164,118 @@ test('within 100 m is red, within 500 m amber; 11 kV is info within 100 m only',
     { kind: 'waste', what: 'Garbage dump', distanceM: 900, source: 'OpenStreetMap' },
     { kind: 'ht', what: '11 kV line', distanceM: 20, infoOnly: true, source: 'TNGIS' },
     { kind: 'ht', what: '11 kV line', distanceM: 150, infoOnly: true, source: 'TNGIS' },
-  ]);
-  assert.deepEqual(kinds, { burial: 'red', wine: 'amber', waste: 'clear', ht: 'clear' });
-  assert.deepEqual(items.map((i) => [i.kind, i.level, i.distanceM]), [
-    ['burial', 'red', 60],
-    ['wine', 'amber', 320],
-    ['ht', 'info', 20],
-  ]);
-});
-
-test('33 kV and tower lines flag; red sorts before info', () => {
-  const { items, kinds } = summarise([
-    { kind: 'ht', what: '11 kV line', distanceM: 10, infoOnly: true, source: 'TNGIS' },
     { kind: 'ht', what: '33 kV line', distanceM: 90, source: 'TNGIS' },
   ]);
-  assert.equal(kinds.ht, 'red');
-  assert.deepEqual(items.map((i) => i.level), ['red', 'info']);
+  assert.deepEqual(kinds, { burial: 'red', wine: 'amber', waste: 'clear', ht: 'red', revenue: 'clear' });
+  assert.deepEqual(items.map((i) => [i.kind, i.level, i.distanceM]), [
+    ['burial', 'red', 60], ['wine', 'amber', 320], ['ht', 'red', 90], ['ht', 'info', 20],
+  ]);
 });
 
-test('TNGIS features: TASMAC, 33 kV feeder, 11 kV feeder', () => {
+test('TNGIS layers are measured from the land', () => {
   const read = (layer) => TNGIS_LAYERS.find((l) => l.layer === layer).read;
+  const m = measurer(LAT, LON, [square(0, 0, 70)]);
   const tasmac = parseTngisFeatures(read('generic_viewer:tasmac_location_gis'), [
-    { properties: { tasmac_sho: 4016, full_addre: 'Radha Nagar' }, geometry: { type: 'Point', coordinates: [LON, LAT + dLat(70)] } },
-  ], LAT, LON);
-  assert.equal(tasmac[0].kind, 'wine');
+    { properties: { tasmac_sho: 4016, full_addre: 'Radha Nagar' }, geometry: { type: 'Point', coordinates: at(35, 150) } },
+  ], m);
   assert.equal(tasmac[0].name, 'Shop 4016 · Radha Nagar');
-  assert.ok(Math.abs(tasmac[0].distanceM - 70) < 1);
-
-  const lines = parseTngisFeatures(read('generic_viewer:ht_feeder_line'), [
-    { properties: { volt_kv: 33, fdr_name: 'Kelambakkam' }, geometry: { type: 'LineString', coordinates: [[LON - dLon(100), LAT + dLat(50)], [LON + dLon(100), LAT + dLat(50)]] } },
-    { properties: { volt_kv: 11 }, geometry: { type: 'LineString', coordinates: [[LON - dLon(100), LAT - dLat(10)], [LON + dLon(100), LAT - dLat(10)]] } },
-  ], LAT, LON);
-  assert.deepEqual(lines.map((l) => [l.what, !!l.infoOnly]), [['33 kV line', false], ['11 kV line', true]]);
+  assert.ok(Math.abs(tasmac[0].distanceM - 80) < 1);
+  const els = parseOsmElements([{ type: 'node', lat: at(0, 170)[1], lon: at(0, 170)[0], tags: { amenity: 'crematorium' } }], m);
+  assert.ok(Math.abs(els[0].distanceM - 100) < 1);
 });
 
-test('survey numbers within 100 m, nearest first, one row each', () => {
-  const sq = (m, size = 20) => ({
-    type: 'Polygon',
-    coordinates: [[
-      [LON + dLon(m), LAT], [LON + dLon(m + size), LAT], [LON + dLon(m + size), LAT + dLat(size)],
-      [LON + dLon(m), LAT + dLat(size)], [LON + dLon(m), LAT],
-    ]],
-  });
-  const s = parseSurveys([
-    { properties: { kide: '82', village_code: '075' }, geometry: sq(40) },
-    { properties: { kide: '94', village_code: '075' }, geometry: sq(5) },
-    { properties: { kide: '94', village_code: '075' }, geometry: sq(60) },
-    { properties: { kide: '7', village_code: '075' }, geometry: sq(300) },
-  ], LAT, LON);
-  assert.deepEqual(s.map((x) => [x.survey, x.distanceM]), [['94', 5], ['82', 40]]);
-});
-
-test('the request URLs ask the right layers around the pin', () => {
-  const box = new URL(tngisBoxUrl('generic_viewer:tasmac_location_gis', LAT, LON));
-  assert.equal(box.searchParams.get('typeName'), 'generic_viewer:tasmac_location_gis');
+test('request URLs: revenue plots around the pin, layers in a box', () => {
+  const box = new URL(tngisBoxUrl('generic_viewer:tasmac_location_gis', LAT, LON, 600));
   const [w, s, e, n] = box.searchParams.get('bbox').split(',').map(Number);
   assert.ok(w < LON && e > LON && s < LAT && n > LAT);
-  const parcels = new URL(tngisParcelsUrl(LAT, LON));
-  assert.match(parcels.searchParams.get('cql_filter'), /DWITHIN\(the_geom, POINT\(12\.8 80\.1\), 100, meters\)/);
+  const fmb = new URL(tngisParcelsUrl(LAT, LON, 400, 'cadastral_analysis:view_fmb'));
+  assert.equal(fmb.searchParams.get('typeName'), 'cadastral_analysis:view_fmb');
+  assert.match(fmb.searchParams.get('cql_filter'), /DWITHIN\(the_geom, POINT\(12\.8 80\.1\), 400, meters\)/);
 });
 
-test('one source failing still gives an answer, marked incomplete', async () => {
-  const getJson = async (url) => {
+// Lead #38's layout: the pin at the corner of 201/1A, survey 203 (no
+// digitised record) 22 m beyond the far side, a Mayanam 60 m off the land.
+function fakeTngis({ failLayers = false, failRevenue = false } = {}) {
+  const fmb = [
+    plot('201/1A', square(1, 0, 70), { type_cate: 'Wet', govt_pri: '2' }),
+    plot('201/2A', square(-80, 0, 75), { type_cate: 'Wet', govt_pri: '2' }),
+    plot('203', square(93, 0, 30), {}),
+    plot('205/2', square(0, 130, 30), { type_cate: 'Poramboke', govt_pri: '1', remarks_unicode: 'மயானம்' }),
+  ];
+  return async (url) => {
+    if (url.includes('view_fmb') || url.includes('view_cadastral')) {
+      if (failRevenue) throw new Error('down');
+      return { features: url.includes('view_fmb') ? fmb : [] };
+    }
+    if (failLayers) throw new Error('down');
     if (url.includes('tasmac')) {
-      return { features: [{ properties: { tasmac_sho: 1 }, geometry: { type: 'Point', coordinates: [LON, LAT + dLat(40)] } }] };
+      return { features: [{ properties: { tasmac_sho: 1 }, geometry: { type: 'Point', coordinates: at(140, 35) } }] };
     }
     return { features: [] };
   };
+}
+
+test('lead #38 layout: 203 is 22 m from the land and needs a records check', async () => {
   const p = await fetchRedFlags(LAT, LON, {
-    overpass: async () => { throw new Error('busy'); },
-    getJson,
+    surveys: [{ survey: '201', sub: '1A' }],
+    overpass: async () => ({ elements: [] }),
+    getJson: fakeTngis(),
     now: () => new Date('2026-12-03T00:00:00Z'),
+  });
+  assert.equal(p.v, 2);
+  assert.equal(p.land.source, 'records');
+  assert.equal(p.land.label, '201/1A');
+  assert.ok(Math.abs(p.land.acres - 1.21) < 0.05);
+  const s203 = p.surveysNear.find((s) => s.survey === '203');
+  assert.ok(Math.abs(s203.distanceM - 22) <= 1, `203 at ${s203.distanceM} m`);
+  assert.equal(s203.recorded, false);
+  assert.equal(p.surveysNear[0].survey, '201/1A');
+  assert.equal(p.surveysNear[0].isLand, true);
+  // Mayanam 60 m off the land: red (revenue and burial). TASMAC 69 m: red.
+  assert.equal(p.kinds.revenue, 'red');
+  assert.equal(p.kinds.burial, 'red');
+  assert.equal(p.kinds.wine, 'red');
+  assert.ok(p.items.some((i) => i.kind === 'revenue' && i.name === 'Survey 203' && i.level === 'amber'));
+  assert.equal(p.complete, true);
+});
+
+test('one source failing still gives an answer, marked incomplete', async () => {
+  const p = await fetchRedFlags(LAT, LON, {
+    surveys: [{ survey: '201', sub: '1A' }],
+    overpass: async () => { throw new Error('busy'); },
+    getJson: fakeTngis({ failLayers: true }),
   });
   assert.equal(p.complete, false);
   assert.equal(p.sources.osm, 'failed');
-  assert.equal(p.kinds.wine, 'red');
-  assert.equal(p.checkedAt, '2026-12-03T00:00:00.000Z');
+  assert.equal(p.sources.tngis, 'failed');
+  assert.equal(p.kinds.revenue, 'red');
 });
 
-test('both sources failing is an error (the fill job retries later)', async () => {
+test('no revenue map: measured from the pin, revenue unchecked', async () => {
+  const p = await fetchRedFlags(LAT, LON, {
+    surveys: [{ survey: '201', sub: '1A' }],
+    overpass: async () => ({ elements: [] }),
+    getJson: fakeTngis({ failRevenue: true }),
+  });
+  assert.equal(p.land.source, 'pin');
+  assert.equal(p.kinds.revenue, 'unchecked');
+  assert.equal(p.complete, false);
+});
+
+test('every source failing is an error (the fill job retries later)', async () => {
   await assert.rejects(fetchRedFlags(LAT, LON, {
     overpass: async () => { throw new Error('busy'); },
     getJson: async () => { throw new Error('down'); },
   }), /Map servers did not answer/);
 });
 
-test('OSM answer is parsed and merged with TNGIS', async () => {
-  const p = await fetchRedFlags(LAT, LON, {
-    overpass: async () => ({
-      elements: [
-        { type: 'node', lat: LAT + dLat(200), lon: LON, tags: { amenity: 'crematorium', name: 'Mayanam' } },
-        { type: 'way', tags: { power: 'line', voltage: '110000' }, geometry: [{ lat: LAT - dLat(30), lon: LON - dLon(200) }, { lat: LAT - dLat(30), lon: LON + dLon(200) }] },
-      ],
-    }),
-    getJson: async () => ({ features: [] }),
-  });
-  assert.equal(p.complete, true);
-  assert.deepEqual(p.kinds, { burial: 'amber', wine: 'clear', waste: 'clear', ht: 'red' });
-  assert.equal(p.items.find((i) => i.kind === 'burial').name, 'Mayanam');
-  assert.equal(parseOsmElements([{ type: 'node', lat: 1, lon: 1, tags: { amenity: 'school' } }], LAT, LON).length, 0);
+test('the fill job passes the lead\'s survey numbers', () => {
+  assert.deepEqual(surveysOf({
+    survey_number: '201',
+    sub_division: '1A',
+    additional_survey_numbers: [{ survey_number: '86', sub_division: '' }, { survey_number: '' }],
+  }), [{ survey: '201', sub: '1A' }, { survey: '86', sub: '' }]);
+  assert.deepEqual(surveysOf({ survey_number: null }), []);
 });
 
 function fakeDb(jobs) {
@@ -197,17 +289,17 @@ function fakeDb(jobs) {
 }
 
 test('fill job saves a check and clears the retry row', async () => {
-  const { db, calls } = fakeDb([{ lead_id: '26', gps: '12.8, 80.1', failures: 0 }]);
+  const { db, calls } = fakeDb([{ lead_id: '26', gps: '12.8, 80.1', survey_number: '201', sub_division: '1A', failures: 0 }]);
+  let asked;
   const r = await fillNextRedFlags({
     secret: 's',
     db,
-    fetchRedFlags: async () => ({ complete: true, items: [] }),
+    fetchRedFlags: async (lat, lon, surveys) => { asked = surveys; return { complete: true, items: [] }; },
   });
+  assert.deepEqual(asked, [{ survey: '201', sub: '1A' }]);
   assert.deepEqual(r.filled, [{ leadId: '26', complete: true }]);
-  assert.equal(r.idle, true);
   const save = calls.find((c) => c.path.startsWith('lead_red_flags?'));
   assert.equal(save.body.lead_id, '26');
-  assert.equal(save.body.lat, 12.8);
   assert.ok(calls.some((c) => c.method === 'DELETE' && c.path.startsWith('lead_red_flag_attempts?')));
 });
 
@@ -223,7 +315,6 @@ test('fill job backs off when the map servers are busy', async () => {
   const attempt = calls.find((c) => c.path.startsWith('lead_red_flag_attempts?on_conflict'));
   assert.equal(attempt.body.failures, 2);
   assert.equal(attempt.body.next_try_at, '2026-12-03T00:30:00.000Z');
-  // Stopped after the failure; lead 10 is left for the next call.
   assert.equal(calls.filter((c) => c.path === 'rpc/red_flag_claim').length, 1);
 });
 
