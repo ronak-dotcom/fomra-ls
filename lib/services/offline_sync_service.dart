@@ -13,6 +13,7 @@ import '../models/land_lead_meeting.dart';
 import '../models/land_lead_site_visit.dart';
 import '../models/lead_drop_reason.dart';
 import '../models/owner_profile.dart';
+import '../models/red_flags.dart';
 import '../screens/task_management/task_management_screen.dart' as tasks;
 import 'app_store.dart';
 import 'auth_service.dart';
@@ -25,6 +26,7 @@ import 'lead_follow_up_service.dart';
 import 'lead_review_service.dart';
 import 'notifications_service.dart';
 import 'offline_queue_store.dart';
+import 'red_flag_service.dart';
 import 'voice_note_service.dart';
 
 /// Watches connectivity and drains the offline outbox when the network returns.
@@ -496,6 +498,14 @@ class OfflineSyncService extends ChangeNotifier {
         id: op.payload['id'] as String?,
       );
     });
+    // What was near the land (each answer has its own id: no doubles).
+    final flags = [
+      for (final r in (op.payload['red_flags'] as List? ?? const []))
+        if (r is Map)
+          if (RedFlagAnswer.fromRow(Map<String, dynamic>.from(r)) case final a?)
+            a,
+    ];
+    await RedFlagService.saveAnswers(flags);
     final photos = await _blobs(op);
     if (photos.isNotEmpty) {
       final urls = await LandLeadService.addSitePhotos(leadId, photos,

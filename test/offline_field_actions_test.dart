@@ -14,6 +14,7 @@ final _calls = <String>[];
 bool _netDown = false;
 bool _lockedLead = false;
 var _visitInserts = 0;
+final _flagRows = <List>[];
 
 String _jwt() {
   String b64(Map<String, Object> m) =>
@@ -40,6 +41,13 @@ void main() {
           return j({'code': '23505', 'message': 'duplicate key value', 'details': '', 'hint': null}, 409);
         }
         return j({...body, 'logged_by_name': 'Exec', 'created_at': DateTime.now().toIso8601String()});
+      }
+      if (p.endsWith('/lead_red_flag_answers') && req.method == 'POST') {
+        _flagRows.add(jsonDecode(req.body) as List);
+        if (_flagRows.length > 1) {
+          return j({'code': '23505', 'message': 'duplicate key value', 'details': '', 'hint': null}, 409);
+        }
+        return j(_flagRows.last, 201);
       }
       if (p.endsWith('/land_leads') && req.method == 'PATCH' && _lockedLead) {
         return j({
@@ -85,6 +93,7 @@ void main() {
     _netDown = false;
     _lockedLead = false;
     _visitInserts = 0;
+    _flagRows.clear();
     for (final o in await OfflineQueueStore.load()) {
       await OfflineQueueStore.remove(o.id);
     }
@@ -164,6 +173,46 @@ void main() {
     expect(synced, 2);
     expect(sync.pendingCount, 0);
     expect(_visitInserts, 2);
+  });
+
+  test('a site visit kept on the phone uploads what was near the land, once',
+      () async {
+    final flags = [
+      for (final k in ['burial', 'wine', 'waste', 'ht'])
+        {
+          'id': 'f-$k',
+          'lead_id': '20',
+          'kind': k,
+          'present': k == 'ht',
+          if (k == 'ht') 'distance_m': 30,
+          'note': '',
+          'source': 'site_visit',
+          'answered_by_name': 'Exec',
+          'answered_at': DateTime(2026, 12, 2, 11).toUtc().toIso8601String(),
+        },
+    ];
+    for (var i = 0; i < 2; i++) {
+      await sync.runOrQueue(
+        type: OfflineOpType.siteVisit,
+        label: 'Site visit',
+        payload: {
+          'lead_id': '20',
+          'id': 'v1',
+          'visited_at': DateTime(2026, 12, 2, 11).toUtc().toIso8601String(),
+          'visit_type': 'employee',
+          'red_flags': flags,
+        },
+        online: () async => throw http.ClientException('Failed to fetch'),
+      );
+    }
+    expect(await sync.syncNow(), 2);
+    expect(sync.pendingCount, 0);
+    expect(sync.failedCount, 0);
+    expect(_flagRows.first, hasLength(4));
+    expect((_flagRows.first.firstWhere((r) => r['kind'] == 'ht') as Map)['distance_m'], 30);
+    // The second upload of the same visit was refused as a duplicate and
+    // counted as already saved.
+    expect(_flagRows, hasLength(2));
   });
 
   test('refused on upload: set aside with the reason, management told, '
