@@ -1,68 +1,194 @@
 // Red flags near a lead's land: burial / cremation grounds, liquor shops and
-// bars, garbage dumps / sewage plants / slaughter houses, and high-tension
-// power (tower lines, 33 kV lines, sub-stations).
+// bars, garbage dumps / sewage plants / slaughter houses, high-tension power
+// (tower lines, 33 kV lines, sub-stations) and, from the revenue records,
+// Government land (burial ground, water body, village natham) next door.
 //
-// Two sources, both measured from the lead's pin to the NEAREST EDGE of each
-// place or line (not its centre, so a large burial ground next to the land
-// counts as next to it):
-//   • the official TNGIS (Tamil Nadu GIS) layers — TASMAC shops, TNEB HT
-//     feeder lines and sub-stations, Government burial-ground lists;
-//   • OpenStreetMap (Overpass) — cemeteries, crematoriums, bars, landfills,
+// Distances are measured from the EDGE OF THE LAND — the lead's own survey /
+// sub-division on the TNGIS revenue map — to the nearest edge of each place
+// or line. Only when the land can't be found on the revenue map is the GPS
+// pin used instead (a pin at one corner of a 1-acre plot is ~60–90 m from the
+// far side, so measuring from it misses neighbours).
+//
+// Sources:
+//   • TNGIS (official Tamil Nadu GIS): TASMAC shops, TNEB HT feeder lines and
+//     sub-stations, Government burial-ground lists, and the revenue map
+//     (view_fmb: each sub-division's classification — Wet / Dry / Poramboke —
+//     and what Government land is: pond, channel, natham, burial ground …);
+//   • OpenStreetMap (Overpass): cemeteries, crematoriums, bars, landfills,
 //     sewage plants, slaughter houses, transmission lines and towers.
 //
 // Within 100 m is red, within 500 m amber. 11 kV road-side lines are listed
-// (within 100 m) for information only; they do not flag the lead.
+// (within 100 m) for information only. Revenue: burial ground / water body /
+// natham within 100 m is red; a plot within 100 m whose record is not
+// digitised is amber ("check records").
 
-const RED_FLAG_VERSION = 1;
+const RED_FLAG_VERSION = 2;
 const RED_M = 100;
 const AMBER_M = 500;
 const INFO_M = 100;
 const SURVEY_M = 100;
+const NEARBY_RECORD_M = 300;
+const LAND_SEARCH_M = 400;
+const PIN_SLACK_M = 5;
 const MAX_PER_KIND = 5;
+const MAX_REVENUE_ITEMS = 14;
 
-const KINDS = ['burial', 'wine', 'waste', 'ht'];
+const KINDS = ['burial', 'wine', 'waste', 'ht', 'revenue'];
 
 const TNGIS_WFS = 'https://tngis.tn.gov.in/tngismaps/wfs';
 const TNGIS_TIMEOUT_MS = 15000;
+const FMB_LAYER = 'cadastral_analysis:view_fmb';
+const CADASTRAL_LAYER = 'cadastral_analysis:view_cadastral';
 
 // ── Geometry (metres, flat-earth around the pin: fine within a few km) ──────
 
 function projector(lat0, lon0) {
   const k = 111320;
   const cos = Math.cos((lat0 * Math.PI) / 180);
-  return (lon, lat) => [(lon - lon0) * k * cos, (lat - lat0) * k];
+  return ([lon, lat]) => [(lon - lon0) * k * cos, (lat - lat0) * k];
 }
 
-function segmentDistance(a, b) {
-  // Distance from the origin (the pin) to segment a–b.
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const len = dx * dx + dy * dy;
-  let t = len ? -(a[0] * dx + a[1] * dy) / len : 0;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(a[0] + t * dx, a[1] + t * dy);
-}
-
-function pathDistance(points) {
-  if (points.length === 1) return Math.hypot(points[0][0], points[0][1]);
-  let min = Infinity;
-  for (let i = 1; i < points.length; i++) {
-    min = Math.min(min, segmentDistance(points[i - 1], points[i]));
+/** A GeoJSON geometry as projected parts: polygons (outer ring first) and paths. */
+function toParts(geometry, project) {
+  const polys = [];
+  const paths = [];
+  if (!geometry || !geometry.type) return { polys, paths };
+  const c = geometry.coordinates;
+  const ring = (r) => (r || []).map(project);
+  switch (geometry.type) {
+    case 'Point':
+      paths.push([project(c)]);
+      break;
+    case 'MultiPoint':
+      for (const p of c) paths.push([project(p)]);
+      break;
+    case 'LineString':
+      paths.push(ring(c));
+      break;
+    case 'MultiLineString':
+      for (const l of c) paths.push(ring(l));
+      break;
+    case 'Polygon':
+      polys.push(c.map(ring));
+      break;
+    case 'MultiPolygon':
+      for (const p of c) polys.push(p.map(ring));
+      break;
+    default:
+      break;
   }
-  return min;
+  return { polys, paths };
 }
 
-/** Whether the origin (the pin) is inside [ring] (closed or not). */
-function originInRing(ring) {
+function pointInRing([px, py], ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];
     const [xj, yj] = ring[j];
-    if ((yi > 0) !== (yj > 0) && 0 < ((xj - xi) * (0 - yi)) / (yj - yi) + xi) {
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
       inside = !inside;
     }
   }
   return inside;
+}
+
+function pointInPoly(p, rings) {
+  if (!rings.length || rings[0].length < 3 || !pointInRing(p, rings[0])) return false;
+  return !rings.slice(1).some((h) => h.length >= 3 && pointInRing(p, h));
+}
+
+function pointSegment([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = dx * dx + dy * dy;
+  let t = len ? ((px - ax) * dx + (py - ay) * dy) / len : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + t * dx - px, ay + t * dy - py);
+}
+
+function cross(o, a, b) {
+  return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+}
+
+function segmentsCross(a, b, c, d) {
+  const d1 = cross(c, d, a);
+  const d2 = cross(c, d, b);
+  const d3 = cross(a, b, c);
+  const d4 = cross(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
+    && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+function segmentSegment(a, b, c, d) {
+  if (segmentsCross(a, b, c, d)) return 0;
+  return Math.min(
+    pointSegment(a, c, d), pointSegment(b, c, d),
+    pointSegment(c, a, b), pointSegment(d, a, b),
+  );
+}
+
+/** Segments of a part list (a single point counts as a zero-length segment). */
+function segmentsOf({ polys, paths }) {
+  const out = [];
+  const add = (pts, closed) => {
+    if (pts.length === 1) out.push([pts[0], pts[0]]);
+    for (let i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i]]);
+    if (closed && pts.length > 2) {
+      const a = pts[pts.length - 1];
+      const b = pts[0];
+      if (a[0] !== b[0] || a[1] !== b[1]) out.push([a, b]);
+    }
+  };
+  for (const p of polys) for (const r of p) add(r, true);
+  for (const p of paths) add(p, false);
+  return out;
+}
+
+function verticesOf({ polys, paths }) {
+  const out = [];
+  for (const p of polys) for (const r of p) out.push(...r);
+  for (const p of paths) out.push(...p);
+  return out;
+}
+
+function boxOf(parts) {
+  const v = verticesOf(parts);
+  if (!v.length) return null;
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  for (const [x, y] of v) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
+}
+
+function boxGap(a, b) {
+  const dx = Math.max(0, a[0] - b[2], b[0] - a[2]);
+  const dy = Math.max(0, a[1] - b[3], b[1] - a[3]);
+  return Math.hypot(dx, dy);
+}
+
+/** Metres between two part lists: 0 when they touch, overlap or one is inside. */
+function partsDistance(a, b, cutoff = Infinity) {
+  const ba = boxOf(a);
+  const bb = boxOf(b);
+  if (!ba || !bb) return null;
+  if (boxGap(ba, bb) > cutoff) return boxGap(ba, bb);
+  for (const p of verticesOf(b)) if (a.polys.some((poly) => pointInPoly(p, poly))) return 0;
+  for (const p of verticesOf(a)) if (b.polys.some((poly) => pointInPoly(p, poly))) return 0;
+  const sa = segmentsOf(a);
+  const sb = segmentsOf(b);
+  let min = Infinity;
+  for (const [p, q] of sa) {
+    for (const [r, s] of sb) {
+      const d = segmentSegment(p, q, r, s);
+      if (d < min) {
+        min = d;
+        if (min === 0) return 0;
+      }
+    }
+  }
+  return min;
 }
 
 /**
@@ -70,50 +196,157 @@ function originInRing(ring) {
  * 0 when the pin is inside a polygon. Null for an empty / unknown geometry.
  */
 function distanceToGeometry(lat, lon, geometry) {
-  if (!geometry || !geometry.type) return null;
-  const p = projector(lat, lon);
-  const pts = (coords) => coords.map(([x, y]) => p(x, y));
-  const c = geometry.coordinates;
-  let min = Infinity;
-  const polygon = (rings) => {
-    if (!rings || !rings.length) return;
-    const outer = pts(rings[0]);
-    if (outer.length >= 3 && originInRing(outer)) {
-      // Inside the outer ring and not inside a hole.
-      const inHole = rings.slice(1).some((h) => originInRing(pts(h)));
-      if (!inHole) { min = 0; return; }
-    }
-    for (const r of rings) min = Math.min(min, pathDistance(pts(r)));
-  };
-  switch (geometry.type) {
-    case 'Point':
-      min = pathDistance([p(c[0], c[1])]);
-      break;
-    case 'MultiPoint':
-      for (const q of c) min = Math.min(min, pathDistance([p(q[0], q[1])]));
-      break;
-    case 'LineString':
-      min = pathDistance(pts(c));
-      break;
-    case 'MultiLineString':
-      for (const l of c) min = Math.min(min, pathDistance(pts(l)));
-      break;
-    case 'Polygon':
-      polygon(c);
-      break;
-    case 'MultiPolygon':
-      for (const poly of c) polygon(poly);
-      break;
-    default:
-      return null;
+  const project = projector(lat, lon);
+  const d = partsDistance({ polys: [], paths: [[[0, 0]]] }, toParts(geometry, project));
+  return d == null || !Number.isFinite(d) ? null : d;
+}
+
+/**
+ * A distance function from the land (GeoJSON geometries of its plots) — or
+ * from the pin when there is no land — to any geometry.
+ */
+function measurer(lat, lon, landGeometries) {
+  const project = projector(lat, lon);
+  const land = { polys: [], paths: [] };
+  for (const g of landGeometries || []) {
+    const p = toParts(g, project);
+    land.polys.push(...p.polys);
+    land.paths.push(...p.paths);
   }
-  return Number.isFinite(min) ? min : null;
+  if (!land.polys.length && !land.paths.length) land.paths.push([[0, 0]]);
+  return (geometry, cutoff = 2000) => {
+    const d = partsDistance(land, toParts(geometry, project), cutoff);
+    return d == null || !Number.isFinite(d) ? null : d;
+  };
+}
+
+function areaAcres(geometries, lat, lon) {
+  const project = projector(lat, lon);
+  let m2 = 0;
+  for (const g of geometries) {
+    for (const poly of toParts(g, project).polys) {
+      const r = poly[0] || [];
+      let s = 0;
+      for (let i = 0; i < r.length; i++) {
+        const [x1, y1] = r[i];
+        const [x2, y2] = r[(i + 1) % r.length];
+        s += x1 * y2 - x2 * y1;
+      }
+      m2 += Math.abs(s / 2);
+    }
+  }
+  return m2 / 4046.86;
+}
+
+/** Furthest point of the land from the pin, in metres. */
+function reachOf(geometries, lat, lon) {
+  const project = projector(lat, lon);
+  let max = 0;
+  for (const g of geometries) {
+    for (const [x, y] of verticesOf(toParts(g, project))) max = Math.max(max, Math.hypot(x, y));
+  }
+  return max;
+}
+
+// ── The land on the revenue map ─────────────────────────────────────────────
+
+function normSurvey(s) {
+  return String(s ?? '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function normSub(s) {
+  const t = String(s ?? '').trim().toUpperCase().replace(/[\s/\\-]+/g, '');
+  return t === '0' ? '' : t;
+}
+
+/** "201/1A" → sub "1A"; "207 4" → "4". */
+function subOf(props = {}) {
+  const sub = normSub(props.sub_division);
+  if (sub) return sub;
+  const kide = String(props.kide || '').trim();
+  const m = kide.match(/^[^/\s]+[/\s]+(.+)$/);
+  return m ? normSub(m[1]) : '';
+}
+
+/** "1A1" / "1A2" are parts of "1A"; "1A" / "1B" of "1"; "10" is not part of "1". */
+function subExtends(sub, of) {
+  if (!of || !sub.startsWith(of) || sub.length === of.length) return false;
+  const last = of.slice(-1);
+  const next = sub.charAt(of.length);
+  return /\d/.test(last) ? /[A-Z]/.test(next) : /\d/.test(next);
+}
+
+function labelOf(props = {}) {
+  const kide = String(props.kide || '').trim().replace(/\s+/, '/');
+  return kide || String(props.survey_number || '').trim();
+}
+
+/**
+ * The lead's own plots: for each of its survey numbers, the matching revenue
+ * sub-division (or the whole survey when no sub-division is given or found),
+ * in the village nearest the pin. Then the plot holding the pin. Null when
+ * nothing fits — the pin is used instead.
+ */
+function findLand(fmb, cadastral, surveys, lat, lon) {
+  const dist = (f) => distanceToGeometry(lat, lon, f.geometry) ?? Infinity;
+  const nearestVillage = (cands) => {
+    let best = null;
+    for (const f of cands) {
+      const d = dist(f);
+      if (!best || d < best.d) best = { d, v: String(f.properties?.village_code ?? '') };
+    }
+    if (!best || best.d > LAND_SEARCH_M) return [];
+    return cands.filter((f) => String(f.properties?.village_code ?? '') === best.v);
+  };
+
+  const picked = [];
+  const labels = [];
+  for (const s of surveys || []) {
+    const survey = normSurvey(s?.survey);
+    if (!survey) continue;
+    const sub = normSub(s?.sub);
+    const sameSurvey = (f) => normSurvey(f.properties?.survey_number) === survey;
+    let parts = [];
+    if (sub) {
+      parts = nearestVillage(fmb.filter((f) => sameSurvey(f) && subOf(f.properties) === sub));
+      // "1A" written for a plot split further ("1A1", "1A2"): take them all.
+      if (!parts.length) {
+        parts = nearestVillage(fmb.filter((f) => sameSurvey(f) && subExtends(subOf(f.properties), sub)));
+      }
+    }
+    if (!parts.length) parts = nearestVillage(fmb.filter(sameSurvey));
+    if (!parts.length) parts = nearestVillage(cadastral.filter(sameSurvey));
+    if (!parts.length) continue;
+    picked.push(...parts);
+    labels.push(sub && parts.every((f) => {
+      const s2 = subOf(f.properties);
+      return s2 === sub || subExtends(s2, sub);
+    })
+      ? `${survey}/${sub}`
+      : survey);
+  }
+  if (picked.length) {
+    return { features: picked, source: 'records', label: [...new Set(labels)].join(', ') };
+  }
+  // The plot under the pin (GPS is a few metres off at best: up to 5 m).
+  let holder = null;
+  for (const list of [fmb, cadastral]) {
+    for (const f of list) {
+      const d = dist(f);
+      if (d <= PIN_SLACK_M && (!holder || d < holder.d)) holder = { f, d };
+    }
+    if (holder) break;
+  }
+  if (holder) {
+    return { features: [holder.f], source: 'pin_plot', label: labelOf(holder.f.properties) };
+  }
+  return null;
 }
 
 // ── OpenStreetMap ──────────────────────────────────────────────────────────
 
 function buildRedFlagQuery(lat, lon, radiusM = AMBER_M) {
-  const a = `(around:${radiusM},${lat},${lon})`;
+  const a = `(around:${Math.round(radiusM)},${lat},${lon})`;
   const parts = [
     `nwr["landuse"="cemetery"]${a};`,
     `nwr["amenity"~"^(grave_yard|crematorium)$"]${a};`,
@@ -217,12 +450,12 @@ function osmName(tags = {}) {
   return String(tags.name || tags['name:en'] || tags.operator || '').trim();
 }
 
-function parseOsmElements(elements, lat, lon) {
+function parseOsmElements(elements, measure) {
   const out = [];
   for (const el of elements || []) {
     const c = classifyOsm(el.tags);
     if (!c) continue;
-    const d = distanceToGeometry(lat, lon, osmGeometry(el));
+    const d = measure(osmGeometry(el));
     if (d == null) continue;
     out.push({ ...c, name: osmName(el.tags), distanceM: d, source: 'OpenStreetMap' });
   }
@@ -296,22 +529,22 @@ function wfsUrl(params) {
 }
 
 /** Features of [layer] in a box ~[radiusM] around the pin. */
-function tngisBoxUrl(layer, lat, lon, radiusM = AMBER_M) {
+function tngisBoxUrl(layer, lat, lon, radiusM = AMBER_M, maxFeatures = 200) {
   const dLat = (radiusM * 1.05) / 111320;
   const dLon = dLat / Math.cos((lat * Math.PI) / 180);
   return wfsUrl({
     typeName: layer,
-    maxFeatures: '200',
+    maxFeatures: String(maxFeatures),
     bbox: `${lon - dLon},${lat - dLat},${lon + dLon},${lat + dLat},EPSG:4326`,
   });
 }
 
-/** Revenue survey parcels within [radiusM] (CQL axis order is lat lon). */
-function tngisParcelsUrl(lat, lon, radiusM = SURVEY_M) {
+/** Revenue-map plots within [radiusM] of the pin (CQL axis order is lat lon). */
+function tngisParcelsUrl(lat, lon, radiusM = LAND_SEARCH_M, layer = CADASTRAL_LAYER) {
   return wfsUrl({
-    typeName: 'cadastral_analysis:view_cadastral',
-    maxFeatures: '80',
-    cql_filter: `DWITHIN(the_geom, POINT(${lat} ${lon}), ${radiusM}, meters)`,
+    typeName: layer,
+    maxFeatures: '800',
+    cql_filter: `DWITHIN(the_geom, POINT(${lat} ${lon}), ${Math.round(radiusM)}, meters)`,
   });
 }
 
@@ -327,47 +560,178 @@ async function fetchJson(url, { timeoutMs = TNGIS_TIMEOUT_MS } = {}) {
   return JSON.parse(text);
 }
 
-function parseTngisFeatures(read, features, lat, lon) {
+function parseTngisFeatures(read, features, measure) {
   const out = [];
   for (const f of features || []) {
     const c = read(f.properties || {});
     if (!c) continue;
-    const d = distanceToGeometry(lat, lon, f.geometry);
+    const d = measure(f.geometry);
     if (d == null) continue;
     out.push({ ...c, distanceM: d, source: 'TNGIS' });
   }
   return out;
 }
 
-/** Survey numbers within [SURVEY_M] of the pin, nearest first. */
-function parseSurveys(features, lat, lon) {
-  const best = new Map();
-  for (const f of features || []) {
+// ── Revenue records (view_fmb) ──────────────────────────────────────────────
+
+// What a Government (Poramboke) plot is, from its remark (Tamil or English).
+const REVENUE_RULES = [
+  { re: /மயான/, cls: 'burial', what: 'Burial ground (Mayanam)' },
+  { re: /சுடுகா/, cls: 'burial', what: 'Cremation ground (Sudukadu)' },
+  { re: /இடுகா|கல்லறை|burial|cremat|mayan|sudu|cemeter|grave/i, cls: 'burial', what: 'Burial ground' },
+  { re: /ஏரி|\beri\b|lake/i, cls: 'water', what: 'Lake (Eri)' },
+  { re: /கண்மாய்|தாங்கல்|tank/i, cls: 'water', what: 'Tank' },
+  { re: /ஊருணி|குளம்|குட்டை|kulam|pond/i, cls: 'water', what: 'Pond (Kulam)' },
+  { re: /வாய்க்கால்|கால்வாய்|channel|canal|vaikkal/i, cls: 'water', what: 'Channel (Vaikkal)' },
+  { re: /ஓடை|odai|stream/i, cls: 'water', what: 'Stream (Odai)' },
+  { re: /ஆறு|river/i, cls: 'water', what: 'River' },
+  { re: /நத்தம்|natham|nattam/i, cls: 'natham', what: 'Village natham' },
+  { re: /பாதை|சாலை|வண்டி|road|path|cart/i, cls: 'other', what: 'Road / cart-track' },
+  { re: /மேய்ச்சல்|grazing/i, cls: 'other', what: 'Grazing land' },
+  { re: /தரிசு/, cls: 'other', what: 'Waste land (Tharisu)' },
+];
+
+function remarkOf(p = {}) {
+  return [p.remarks_unicode, p.remarks1_unicode, p.english_derived_govt_remarks1_unicode,
+    p.derived_from_english_govt_remarks1_unicode]
+    .map((v) => String(v ?? '').trim())
+    .filter((v) => v && v !== 'null')
+    .join(' ');
+}
+
+/**
+ * A revenue plot's record: { recorded, government, cls, what, remark }.
+ * recorded = the plot has a digitised classification.
+ */
+function readRevenue(p = {}) {
+  const typeCate = String(p.type_cate ?? '').trim();
+  const remark = remarkOf(p);
+  const recorded = Boolean(typeCate && typeCate !== 'null');
+  const government = String(p.govt_pri ?? '') === '1' || /poramboke/i.test(typeCate);
+  let rule = null;
+  if (government || remark) rule = REVENUE_RULES.find((r) => r.re.test(remark)) || null;
+  return {
+    recorded,
+    government,
+    typeCate: recorded ? typeCate : '',
+    cls: rule ? rule.cls : (government ? 'other' : null),
+    what: rule ? rule.what : (government ? 'Government land (Poramboke)' : ''),
+    remark,
+  };
+}
+
+/**
+ * Revenue findings around the land. [plots] are revenue-map features (FMB
+ * sub-divisions and whole surveys) with their distance from the land.
+ * Returns { candidates, surveysNear }.
+ */
+function readRevenueAround(plots, landKeys) {
+  const candidates = [];
+  const groups = new Map(); // village|survey → { recorded, nearest, label, codes }
+  const surveysNear = new Map();
+
+  for (const { f, d } of plots) {
     const p = f.properties || {};
-    const survey = String(p.kide || p.survey_number || '').trim();
-    if (!survey || survey === '0') continue;
-    const d = distanceToGeometry(lat, lon, f.geometry);
-    if (d == null || d > SURVEY_M) continue;
-    const key = `${p.district_code}|${p.taluk_code}|${p.village_code}|${survey}`;
-    const prev = best.get(key);
-    if (prev && prev.distanceM <= d) continue;
-    best.set(key, {
-      survey,
-      distanceM: Math.round(d),
-      districtCode: p.district_code ?? null,
-      talukCode: p.taluk_code ?? null,
-      villageCode: p.village_code ?? null,
+    const survey = normSurvey(p.survey_number);
+    if (!survey) continue;
+    const village = String(p.village_code ?? '');
+    const key = `${village}|${labelOf(p)}`;
+    const rec = readRevenue(p);
+    const isLand = landKeys.has(key);
+
+    if (d <= SURVEY_M) {
+      const prev = surveysNear.get(key);
+      if (!prev || d < prev.distanceM) {
+        surveysNear.set(key, {
+          survey: labelOf(p),
+          distanceM: Math.round(d),
+          isLand,
+          classification: rec.typeCate,
+          government: rec.government,
+          what: rec.what,
+          recorded: rec.recorded,
+          districtCode: p.district_code ?? null,
+          talukCode: p.taluk_code ?? null,
+          villageCode: p.village_code ?? null,
+        });
+      }
+    }
+
+    // Government land that matters.
+    if (!isLand && rec.government && ['burial', 'water', 'natham'].includes(rec.cls)) {
+      const red = d <= RED_M;
+      if (red || d <= NEARBY_RECORD_M) {
+        candidates.push({
+          kind: 'revenue',
+          what: rec.what,
+          name: `Survey ${labelOf(p)}`,
+          detail: rec.remark,
+          distanceM: d,
+          infoOnly: !red,
+          source: 'Revenue records',
+        });
+      }
+      if (rec.cls === 'burial') {
+        candidates.push({
+          kind: 'burial',
+          what: rec.what,
+          name: `Survey ${labelOf(p)}`,
+          distanceM: d,
+          source: 'Revenue records',
+        });
+      }
+    } else if (!isLand && rec.government && d <= RED_M) {
+      candidates.push({
+        kind: 'revenue',
+        what: rec.what,
+        name: `Survey ${labelOf(p)}`,
+        detail: rec.remark,
+        distanceM: d,
+        infoOnly: true,
+        source: 'Revenue records',
+      });
+    }
+
+    // Whole surveys whose record is not digitised (no part has a class).
+    const gKey = `${village}|${survey}`;
+    const g = groups.get(gKey) || { recorded: false, nearest: Infinity, label: survey, land: false };
+    g.recorded = g.recorded || rec.recorded;
+    if (d < g.nearest) g.nearest = d;
+    g.land = g.land || isLand;
+    groups.set(gKey, g);
+  }
+
+  for (const g of groups.values()) {
+    if (g.recorded || g.land || g.nearest > SURVEY_M) continue;
+    candidates.push({
+      kind: 'revenue',
+      what: 'Record not digitised — check',
+      name: `Survey ${g.label}`,
+      distanceM: g.nearest,
+      check: true,
+      source: 'Revenue records',
     });
   }
-  return [...best.values()].sort((a, b) => a.distanceM - b.distanceM).slice(0, 30);
+
+  return {
+    candidates,
+    surveysNear: [...surveysNear.values()]
+      .sort((a, b) => (b.isLand - a.isLand) || a.distanceM - b.distanceM)
+      .slice(0, 40),
+  };
 }
 
 // ── Putting it together ─────────────────────────────────────────────────────
 
 function levelFor(candidate) {
   const d = candidate.distanceM;
-  if (candidate.infoOnly) return d <= INFO_M ? 'info' : null;
+  if (candidate.check) return d <= SURVEY_M ? 'amber' : null;
+  if (candidate.infoOnly) {
+    const limit = candidate.kind === 'revenue' ? NEARBY_RECORD_M : INFO_M;
+    return d <= limit ? 'info' : null;
+  }
   if (d <= RED_M) return 'red';
+  if (candidate.kind === 'revenue') return null;
   if (d <= AMBER_M) return 'amber';
   return null;
 }
@@ -375,11 +739,10 @@ function levelFor(candidate) {
 const LEVEL_RANK = { clear: 0, info: 0, amber: 1, red: 2 };
 
 /**
- * Candidates (from either source) → the saved list: levelled, nearest first,
- * at most [MAX_PER_KIND] per kind (red/amber kept before info), and the
- * level per kind.
+ * Candidates (from any source) → the saved list: levelled, nearest first,
+ * a few per kind (red / amber kept before info), and the level per kind.
  */
-function summarise(candidates) {
+function summarise(candidates, { revenueChecked = true } = {}) {
   const items = [];
   for (const c of candidates) {
     const level = levelFor(c);
@@ -395,52 +758,100 @@ function summarise(candidates) {
     });
   }
   const order = (i) => KINDS.indexOf(i.kind);
+  const rank = { red: 0, amber: 1, info: 2 };
   items.sort((a, b) => order(a) - order(b)
-    || (a.level === 'info') - (b.level === 'info')
+    || rank[a.level] - rank[b.level]
     || a.distanceM - b.distanceM);
   const kept = [];
   const perKind = {};
   for (const i of items) {
     perKind[i.kind] = (perKind[i.kind] || 0) + 1;
-    if (perKind[i.kind] <= MAX_PER_KIND) kept.push(i);
+    const cap = i.kind === 'revenue' ? MAX_REVENUE_ITEMS : MAX_PER_KIND;
+    if (perKind[i.kind] <= cap) kept.push(i);
   }
   const kinds = {};
   for (const k of KINDS) kinds[k] = 'clear';
+  if (!revenueChecked) kinds.revenue = 'unchecked';
   for (const i of kept) {
     if (i.level === 'info') continue;
-    if (LEVEL_RANK[i.level] > LEVEL_RANK[kinds[i.kind]]) kinds[i.kind] = i.level;
+    if (LEVEL_RANK[i.level] > LEVEL_RANK[kinds[i.kind]] || kinds[i.kind] === 'unchecked') {
+      kinds[i.kind] = i.level;
+    }
   }
   return { items: kept, kinds };
 }
 
 /**
- * The red-flag check for a pin. [overpass] runs an Overpass query (the POI
- * route's mirror runner); [getJson] fetches a URL as JSON. Throws only when
- * BOTH sources fail; with one, the answer says which (complete: false).
+ * The red-flag check for a lead. [surveys] are its survey numbers
+ * ([{ survey, sub }]), used to find the land on the revenue map. [overpass]
+ * runs an Overpass query (the POI route's mirror runner); [getJson] fetches
+ * a URL as JSON. Throws only when every source fails; with some, the
+ * answer says which (complete: false).
  */
-async function fetchRedFlags(lat, lon, { overpass, getJson = fetchJson, now = () => new Date() } = {}) {
+async function fetchRedFlags(lat, lon, {
+  surveys = [],
+  overpass,
+  getJson = fetchJson,
+  now = () => new Date(),
+} = {}) {
+  // 1. The revenue map around the pin: find the land, read its neighbours.
+  const [fmbRes, cadRes] = await Promise.allSettled([
+    getJson(tngisParcelsUrl(lat, lon, LAND_SEARCH_M, FMB_LAYER)),
+    getJson(tngisParcelsUrl(lat, lon, LAND_SEARCH_M, CADASTRAL_LAYER)),
+  ]);
+  const fmb = fmbRes.status === 'fulfilled' ? fmbRes.value.features || [] : [];
+  const cadastral = cadRes.status === 'fulfilled' ? cadRes.value.features || [] : [];
+  const revenueOk = fmbRes.status === 'fulfilled' || cadRes.status === 'fulfilled';
+
+  const land = findLand(fmb, cadastral, surveys, lat, lon);
+  const landGeoms = land ? land.features.map((f) => f.geometry) : [];
+  const measure = measurer(lat, lon, landGeoms);
+  const reach = land ? reachOf(landGeoms, lat, lon) : 0;
+  const radius = Math.min(AMBER_M + reach, 1500);
+
+  // 2. Everything else, around the land.
   const osmTask = overpass
-    ? overpass(buildRedFlagQuery(lat, lon)).then((d) => {
+    ? overpass(buildRedFlagQuery(lat, lon, radius)).then((d) => {
       if (d?.remark && !(d.elements || []).length) throw new Error(String(d.remark));
-      return parseOsmElements(d?.elements, lat, lon);
+      return parseOsmElements(d?.elements, measure);
     })
     : Promise.reject(new Error('no map server'));
-  const layerTasks = TNGIS_LAYERS.map((l) => getJson(tngisBoxUrl(l.layer, lat, lon))
-    .then((j) => parseTngisFeatures(l.read, j.features, lat, lon)));
-  const surveysTask = getJson(tngisParcelsUrl(lat, lon)).then((j) => parseSurveys(j.features, lat, lon));
-
-  const [osm, surveys, ...layers] = await Promise.allSettled([osmTask, surveysTask, ...layerTasks]);
+  const layerTasks = TNGIS_LAYERS.map((l) => getJson(tngisBoxUrl(l.layer, lat, lon, radius))
+    .then((j) => parseTngisFeatures(l.read, j.features, measure)));
+  const [osm, ...layers] = await Promise.allSettled([osmTask, ...layerTasks]);
   const layerOk = layers.filter((r) => r.status === 'fulfilled');
-  if (osm.status === 'rejected' && layerOk.length === 0) {
+
+  if (osm.status === 'rejected' && layerOk.length === 0 && !revenueOk) {
     const err = new Error(`Map servers did not answer (${osm.reason?.message || 'OpenStreetMap failed'}; TNGIS failed)`);
     err.status = 502;
     throw err;
   }
+
+  // 3. Revenue records around the land (FMB sub-divisions, plus whole
+  //    surveys that have none).
+  const landKeys = new Set((land?.features || []).map((f) =>
+    `${String(f.properties?.village_code ?? '')}|${labelOf(f.properties)}`));
+  const fmbSurveys = new Set(fmb.map((f) =>
+    `${String(f.properties?.village_code ?? '')}|${normSurvey(f.properties?.survey_number)}`));
+  const plots = [];
+  for (const f of fmb) plots.push(f);
+  for (const f of cadastral) {
+    const k = `${String(f.properties?.village_code ?? '')}|${normSurvey(f.properties?.survey_number)}`;
+    if (!fmbSurveys.has(k)) plots.push(f);
+  }
+  const measured = [];
+  for (const f of plots) {
+    const d = measure(f.geometry, NEARBY_RECORD_M + 50);
+    if (d != null && d <= NEARBY_RECORD_M) measured.push({ f, d });
+  }
+  const revenue = readRevenueAround(measured, landKeys);
+
   const candidates = [
     ...(osm.status === 'fulfilled' ? osm.value : []),
     ...layerOk.flatMap((r) => r.value),
+    ...revenue.candidates,
   ];
-  const { items, kinds } = summarise(candidates);
+  const { items, kinds } = summarise(candidates, { revenueChecked: revenueOk });
   const tngis = layerOk.length === layers.length ? 'ok' : layerOk.length ? 'partial' : 'failed';
   return {
     v: RED_FLAG_VERSION,
@@ -449,15 +860,22 @@ async function fetchRedFlags(lat, lon, { overpass, getJson = fetchJson, now = ()
     checkedAt: now().toISOString(),
     redM: RED_M,
     amberM: AMBER_M,
+    land: land
+      ? {
+        source: land.source,
+        label: land.label,
+        acres: Math.round(areaAcres(landGeoms, lat, lon) * 100) / 100,
+      }
+      : { source: 'pin', label: '', acres: null },
     items,
     kinds,
-    surveysNear: surveys.status === 'fulfilled' ? surveys.value : [],
+    surveysNear: revenue.surveysNear,
     sources: {
       osm: osm.status === 'fulfilled' ? 'ok' : 'failed',
       tngis,
-      surveys: surveys.status === 'fulfilled' ? 'ok' : 'failed',
+      revenue: fmbRes.status === 'fulfilled' ? 'ok' : (revenueOk ? 'partial' : 'failed'),
     },
-    complete: osm.status === 'fulfilled' && tngis === 'ok',
+    complete: osm.status === 'fulfilled' && tngis === 'ok' && fmbRes.status === 'fulfilled',
   };
 }
 
@@ -468,12 +886,15 @@ module.exports = {
   KINDS,
   TNGIS_LAYERS,
   distanceToGeometry,
+  measurer,
+  findLand,
+  readRevenue,
+  readRevenueAround,
   buildRedFlagQuery,
   classifyOsm,
   osmGeometry,
   parseOsmElements,
   parseTngisFeatures,
-  parseSurveys,
   summarise,
   fetchRedFlags,
   tngisBoxUrl,

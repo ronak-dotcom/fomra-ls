@@ -13,6 +13,15 @@ extension RedFlagKindX on RedFlagKind {
         RedFlagKind.revenue => 'Revenue records',
       };
 
+  /// Short form for badges and banners.
+  String get shortLabel => switch (this) {
+        RedFlagKind.burial => 'Burial ground',
+        RedFlagKind.wine => 'Wine shop',
+        RedFlagKind.waste => 'Garbage / sewage',
+        RedFlagKind.ht => 'HT line',
+        RedFlagKind.revenue => 'Revenue records',
+      };
+
   IconData get icon => switch (this) {
         RedFlagKind.burial => Icons.church_outlined,
         RedFlagKind.wine => Icons.local_bar_outlined,
@@ -100,10 +109,23 @@ class RedFlagItem {
   }
 }
 
-/// A revenue survey number within 100 m of the pin.
+/// A revenue plot (survey / sub-division) within 100 m of the land.
 class SurveyNear {
   final String survey;
   final int distanceM;
+
+  /// One of the lead's own plots.
+  final bool isLand;
+
+  /// Wet / Dry / Poramboke ('' when the record is not digitised).
+  final String classification;
+  final bool government;
+
+  /// What Government land is: "Channel (Vaikkal)", "Village natham" …
+  final String what;
+
+  /// False when the revenue map has no record for the plot.
+  final bool recorded;
   final String districtCode;
   final String talukCode;
   final String villageCode;
@@ -111,6 +133,11 @@ class SurveyNear {
   const SurveyNear({
     required this.survey,
     required this.distanceM,
+    this.isLand = false,
+    this.classification = '',
+    this.government = false,
+    this.what = '',
+    this.recorded = true,
     this.districtCode = '',
     this.talukCode = '',
     this.villageCode = '',
@@ -119,10 +146,42 @@ class SurveyNear {
   factory SurveyNear.fromJson(Map<String, dynamic> j) => SurveyNear(
         survey: '${j['survey'] ?? ''}',
         distanceM: (j['distanceM'] as num?)?.round() ?? 0,
+        isLand: j['isLand'] as bool? ?? false,
+        classification: '${j['classification'] ?? ''}',
+        government: j['government'] as bool? ?? false,
+        what: '${j['what'] ?? ''}',
+        // Checks from before records were read carry no flag: assume read.
+        recorded: j['recorded'] as bool? ?? true,
         districtCode: '${j['districtCode'] ?? ''}',
         talukCode: '${j['talukCode'] ?? ''}',
         villageCode: '${j['villageCode'] ?? ''}',
       );
+
+  /// "201/1A" → "201" (the FMB sketch is per survey number).
+  String get surveyNumber => survey.split('/').first.trim();
+}
+
+/// What the distances were measured from.
+class RedFlagLand {
+  /// 'records' (the lead's survey on the revenue map), 'pin_plot' (the plot
+  /// under the pin) or 'pin'.
+  final String source;
+
+  /// "201/1A", "201, 86" …
+  final String label;
+  final double? acres;
+
+  const RedFlagLand({this.source = 'pin', this.label = '', this.acres});
+
+  bool get isPin => source == 'pin' || label.isEmpty;
+
+  factory RedFlagLand.fromJson(Map<String, dynamic>? j) => j == null
+      ? const RedFlagLand()
+      : RedFlagLand(
+          source: '${j['source'] ?? 'pin'}',
+          label: '${j['label'] ?? ''}',
+          acres: (j['acres'] as num?)?.toDouble(),
+        );
 }
 
 /// The saved map check of a lead (lead_red_flags).
@@ -136,6 +195,9 @@ class RedFlagCheck {
   final bool complete;
   final Map<String, String> sources;
 
+  /// What distances were measured from.
+  final RedFlagLand land;
+
   const RedFlagCheck({
     required this.checkedAt,
     required this.kinds,
@@ -143,13 +205,15 @@ class RedFlagCheck {
     this.surveysNear = const [],
     this.complete = true,
     this.sources = const {},
+    this.land = const RedFlagLand(),
   });
 
   /// From the endpoint's answer (also what lead_red_flags.payload holds).
-  factory RedFlagCheck.fromPayload(Map<String, dynamic> p, {DateTime? checkedAt}) {
+  factory RedFlagCheck.fromPayload(Map<String, dynamic> p,
+      {DateTime? checkedAt}) {
     final kinds = <RedFlagKind, RedFlagLevel>{};
     final rawKinds = (p['kinds'] as Map?) ?? const {};
-    for (final k in RedFlagKindX.mapKinds) {
+    for (final k in RedFlagKind.values) {
       kinds[k] = RedFlagLevelX.parse(rawKinds[k.name] as String?);
     }
     return RedFlagCheck(
@@ -160,7 +224,8 @@ class RedFlagCheck {
       items: [
         for (final i in (p['items'] as List? ?? const []))
           if (i is Map)
-            if (RedFlagItem.fromJson(Map<String, dynamic>.from(i)) case final item?)
+            if (RedFlagItem.fromJson(Map<String, dynamic>.from(i))
+                case final item?)
               item,
       ],
       surveysNear: [
@@ -172,11 +237,16 @@ class RedFlagCheck {
         for (final e in ((p['sources'] as Map?) ?? const {}).entries)
           '${e.key}': '${e.value}',
       },
+      land: RedFlagLand.fromJson(p['land'] is Map
+          ? Map<String, dynamic>.from(p['land'] as Map)
+          : null),
     );
   }
 
-  List<RedFlagItem> itemsOf(RedFlagKind kind) =>
-      [for (final i in items) if (i.kind == kind) i];
+  List<RedFlagItem> itemsOf(RedFlagKind kind) => [
+        for (final i in items)
+          if (i.kind == kind) i
+      ];
 }
 
 /// What a person said about one kind (lead_red_flag_answers).
@@ -271,8 +341,10 @@ class LeadRedFlags {
     return best;
   }
 
-  List<RedFlagKind> kindsAt(RedFlagLevel level) =>
-      [for (final k in RedFlagKind.values) if (levelOf(k) == level) k];
+  List<RedFlagKind> kindsAt(RedFlagLevel level) => [
+        for (final k in RedFlagKind.values)
+          if (levelOf(k) == level) k
+      ];
 }
 
 /// Red / amber / clear per lead, from lead_red_flag_summary (list badges).

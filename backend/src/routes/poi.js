@@ -217,14 +217,27 @@ router.post('/fill-next', async (req, res) => {
 
 const redFlagCache = new Map();
 
-function redFlagsAt(lat, lon) {
-  return fetchRedFlags(lat, lon, { overpass: runOverpassQuery });
+function redFlagsAt(lat, lon, surveys = []) {
+  return fetchRedFlags(lat, lon, { surveys, overpass: runOverpassQuery });
+}
+
+/** [{ survey, sub }] from a request body (at most 10, short strings only). */
+function surveysFrom(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 10)
+    .filter((s) => s && typeof s === 'object')
+    .map((s) => ({
+      survey: String(s.survey ?? '').slice(0, 20),
+      sub: String(s.sub ?? '').slice(0, 20),
+    }))
+    .filter((s) => s.survey.trim());
 }
 
 // POST /api/poi/red-flags
-// Body: { lat, lon } — burial grounds, liquor shops, garbage / sewage and HT
-// power within 500 m of the pin (see lib/redFlags.js). The app saves the
-// answer on the lead.
+// Body: { lat, lon, surveys: [{ survey, sub }] } — burial grounds, liquor
+// shops, garbage / sewage, HT power and Government land on the revenue
+// records near the land (found on the revenue map by its survey numbers;
+// see lib/redFlags.js). The app saves the answer on the lead.
 router.post('/red-flags', async (req, res) => {
   const lat = parseFloat(req.body?.lat);
   const lon = parseFloat(req.body?.lon);
@@ -232,13 +245,14 @@ router.post('/red-flags', async (req, res) => {
       || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return res.status(400).json({ error: 'lat and lon are required' });
   }
-  const key = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+  const surveys = surveysFrom(req.body?.surveys);
+  const key = `${lat.toFixed(5)},${lon.toFixed(5)}|${JSON.stringify(surveys)}`;
   const hit = redFlagCache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS && hit.payload.complete) {
     return res.json({ ...hit.payload, cached: true });
   }
   try {
-    const payload = await redFlagsAt(lat, lon);
+    const payload = await redFlagsAt(lat, lon, surveys);
     redFlagCache.set(key, { at: Date.now(), payload });
     if (redFlagCache.size > 500) redFlagCache.delete(redFlagCache.keys().next().value);
     return res.json(payload);

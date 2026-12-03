@@ -238,7 +238,7 @@ begin
       v_line := lead_red_flag_label(v_kind) || ': '
         || coalesce(v_item->>'what', 'found')
         || coalesce(' "' || nullif(v_item->>'name', '') || '"', '')
-        || coalesce(' ' || (v_item->>'distanceM') || ' m from the pin', '')
+        || coalesce(' ' || (v_item->>'distanceM') || ' m from the land', '')
         || coalesce(' (' || (v_item->>'source') || ')', '');
     end if;
     v_lines := v_lines || v_line;
@@ -378,3 +378,103 @@ create trigger land_leads_red_flags_invalidate
 --       (select decrypted_secret from vault.decrypted_secrets where name = 'infra_fill_secret')),
 --     timeout_milliseconds := 60000);
 -- $cron$);
+
+-- ── v2 (measured from the land's revenue-map plot; automatic revenue check) ──
+-- The fill job also needs the lead's survey numbers; checks from v1 (measured
+-- from the pin) are redone.
+drop function if exists public.red_flag_claim(text, int);
+create or replace function public.red_flag_claim(p_secret text, p_limit int default 1)
+returns table (lead_id text, gps text, failures int, survey_number text,
+               sub_division text, additional_survey_numbers jsonb)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+#variable_conflict use_column
+declare
+  v_secret text;
+begin
+  select decrypted_secret into v_secret
+  from vault.decrypted_secrets where name = 'infra_fill_secret' limit 1;
+  if v_secret is null or p_secret is distinct from v_secret then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('red_flag_claim'));
+
+  return query
+  with picked as (
+    select l.id as lead_id, l.gps_coordinates as gps, coalesce(a.failures, 0) as failures,
+           l.survey_number, l.sub_division,
+           coalesce(l.additional_survey_numbers, '[]'::jsonb) as additional_survey_numbers
+    from public.land_leads l
+    left join public.lead_red_flags f on f.lead_id = l.id
+    left join public.lead_red_flag_attempts a on a.lead_id = l.id
+    where coalesce(btrim(l.gps_coordinates), '') <> ''
+      and (f.lead_id is null
+           or f.checked_at < now() - interval '60 days'
+           or coalesce(f.payload->>'v', '') <> '2'
+           or (coalesce(f.payload->>'complete', 'false') <> 'true'
+               and f.checked_at < now() - interval '6 hours'))
+      and (a.next_try_at is null or a.next_try_at <= now())
+    order by (f.lead_id is not null), (l.status in ('signed', 'dropped')),
+             l.added_on desc nulls last, l.id
+    limit greatest(1, least(coalesce(p_limit, 1), 5))
+  ), leased as (
+    insert into public.lead_red_flag_attempts as t
+      (lead_id, failures, last_attempt_at, next_try_at)
+    select p.lead_id, p.failures, now(), now() + interval '3 minutes'
+    from picked p
+    on conflict (lead_id) do update
+      set last_attempt_at = excluded.last_attempt_at,
+          next_try_at = excluded.next_try_at
+    returning t.lead_id
+  )
+  select p.lead_id, p.gps, p.failures, p.survey_number, p.sub_division,
+         p.additional_survey_numbers
+  from picked p;
+end;
+$$;
+
+revoke all on function public.red_flag_claim(text, int) from public, anon, authenticated;
+grant execute on function public.red_flag_claim(text, int) to service_role;
+
+-- A new survey number moves the land: check again.
+create or replace function public.lead_red_flags_invalidate()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.gps_coordinates is distinct from old.gps_coordinates
+     or new.survey_number is distinct from old.survey_number
+     or new.sub_division is distinct from old.sub_division
+     or new.additional_survey_numbers is distinct from old.additional_survey_numbers then
+    delete from public.lead_red_flags where lead_id = new.id;
+    delete from public.lead_red_flag_attempts where lead_id = new.id;
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists land_leads_red_flags_invalidate on public.land_leads;
+create trigger land_leads_red_flags_invalidate
+  after update of gps_coordinates, survey_number, sub_division, additional_survey_numbers
+  on public.land_leads
+  for each row execute function public.lead_red_flags_invalidate();
+
+create or replace function public.lead_red_flag_label(p_kind text)
+returns text
+language sql
+immutable
+as $$
+  select case p_kind
+    when 'burial' then 'Burial / cremation ground'
+    when 'wine' then 'Wine shop / bar'
+    when 'waste' then 'Garbage dump / sewage'
+    when 'ht' then 'HT line / tower'
+    when 'revenue' then 'Revenue records (burial ground / water body / natham)'
+    else p_kind
+  end;
+$$;
