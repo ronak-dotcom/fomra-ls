@@ -7,6 +7,8 @@ const {
   computeInfrastructureScores,
 } = require('../lib/overpassInfrastructure');
 const { fillNext } = require('../lib/infraScoreFill');
+const { fetchRedFlags } = require('../lib/redFlags');
+const { fillNextRedFlags } = require('../lib/redFlagFill');
 
 const INFRA_SCORE_VERSION = 2;
 
@@ -204,6 +206,55 @@ router.post('/fill-next', async (req, res) => {
     const result = await fillNext({
       secret: req.get('x-fill-secret') || '',
       fetchInfrastructure,
+    });
+    return res.json(result);
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+// ── Red flags near a lead ────────────────────────────────────────────────────
+
+const redFlagCache = new Map();
+
+function redFlagsAt(lat, lon) {
+  return fetchRedFlags(lat, lon, { overpass: runOverpassQuery });
+}
+
+// POST /api/poi/red-flags
+// Body: { lat, lon } — burial grounds, liquor shops, garbage / sewage and HT
+// power within 500 m of the pin (see lib/redFlags.js). The app saves the
+// answer on the lead.
+router.post('/red-flags', async (req, res) => {
+  const lat = parseFloat(req.body?.lat);
+  const lon = parseFloat(req.body?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)
+      || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return res.status(400).json({ error: 'lat and lon are required' });
+  }
+  const key = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+  const hit = redFlagCache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS && hit.payload.complete) {
+    return res.json({ ...hit.payload, cached: true });
+  }
+  try {
+    const payload = await redFlagsAt(lat, lon);
+    redFlagCache.set(key, { at: Date.now(), payload });
+    if (redFlagCache.size > 500) redFlagCache.delete(redFlagCache.keys().next().value);
+    return res.json(payload);
+  } catch (err) {
+    return res.status(err.status || 502).json({ error: err.message });
+  }
+});
+
+// POST /api/poi/red-flags/fill-next  (header x-fill-secret)
+// Called every couple of minutes by the database scheduler: checks the next
+// lead that has no red-flag check (or an old / incomplete one).
+router.post('/red-flags/fill-next', async (req, res) => {
+  try {
+    const result = await fillNextRedFlags({
+      secret: req.get('x-fill-secret') || '',
+      fetchRedFlags: redFlagsAt,
     });
     return res.json(result);
   } catch (err) {

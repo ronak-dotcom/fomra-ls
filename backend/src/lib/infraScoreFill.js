@@ -139,4 +139,4 @@ async function fillNext({ secret, fetchInfrastructure, db = supabase(), now = ()
   return { filled, failed, idle };
 }
 
-module.exports = { fillNext, retryAfterMinutes, START_BUDGET_MS };
+module.exports = { fillNext, retryAfterMinutes, START_BUDGET_MS, supabase };
