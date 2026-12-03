@@ -32,6 +32,13 @@ String redFlagLevelText(RedFlagLevel level) => switch (level) {
 String _kindList(List<RedFlagKind> kinds) =>
     kinds.map((k) => k.label).join(', ');
 
+/// "Wine shop within 500 m, revenue records to check".
+String _amberList(List<RedFlagKind> kinds) => kinds
+    .map((k) => k == RedFlagKind.revenue
+        ? 'revenue records of nearby plots'
+        : '${k.shortLabel} within 500 m')
+    .join(', ');
+
 /// "Red flag" / "Check nearby" pill for a lead card (nothing when clear).
 class RedFlagBadge extends StatelessWidget {
   final String leadId;
@@ -52,7 +59,7 @@ class RedFlagBadge extends StatelessWidget {
         return Tooltip(
           message: red
               ? 'Within 100 m: ${_kindList(s.redKinds)}'
-              : 'Within 500 m: ${_kindList(s.amberKinds)}',
+              : 'To check: ${_amberList(s.amberKinds)}',
           child: Container(
             key: ValueKey('red-flag-badge-$leadId'),
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -104,7 +111,7 @@ class LeadRedFlagBanner extends StatelessWidget {
         final color = red ? AppColors.error : AppColors.warning;
         final text = red
             ? 'Red flag within 100 m: ${_kindList(s.redKinds)}'
-            : 'Within 500 m: ${_kindList(s.amberKinds)}';
+            : 'To check: ${_amberList(s.amberKinds)}';
         return Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Material(
@@ -416,8 +423,7 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
       _error = null;
     });
     try {
-      final check = await RedFlagService.checkNow(
-          widget.lead.leadId, widget.lead.gpsCoordinates);
+      final check = await RedFlagService.checkNow(widget.lead);
       if (!mounted) return;
       setState(() => _data = LeadRedFlags(
             check: check,
@@ -513,8 +519,8 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
           ),
           const SizedBox(height: 3),
           Text(
-            'Within 100 m is red, within 500 m amber — measured from the map '
-            'pin to the nearest edge.',
+            _measuredFrom(data.check?.land),
+            key: const ValueKey('red-flag-measured-from'),
             style: TextStyle(fontSize: 11.5, color: context.fomraTextTertiary),
           ),
           const SizedBox(height: 8),
@@ -669,8 +675,39 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
     return '$where: $what$who, $when$overrides';
   }
 
+  static String _measuredFrom(RedFlagLand? land) {
+    const rule = 'Within 100 m is red, within 500 m amber';
+    if (land == null) return '$rule — measured from the edge of the land.';
+    if (land.source == 'records' && land.label.isNotEmpty) {
+      final acres = land.acres == null ? '' : ', ${land.acres} acre';
+      return '$rule — measured from the edge of the land: survey '
+          '${land.label} on the revenue map$acres.';
+    }
+    if (land.source == 'pin_plot' && land.label.isNotEmpty) {
+      return '$rule — measured from survey ${land.label}, the plot under the '
+          'map pin (the lead\'s survey number was not found on the revenue map).';
+    }
+    return '$rule — measured from the map pin (the land was not found on the '
+        'revenue map, so plots on its far side may be missed).';
+  }
+
+  static String _surveyChip(SurveyNear s, bool own) {
+    if (own) return '${s.survey} (this land)';
+    final what = !s.recorded
+        ? ' · no record'
+        : s.government && s.what.isNotEmpty
+            ? ' · ${s.what}'
+            : s.classification.isNotEmpty
+                ? ' · ${s.classification}'
+                : '';
+    return '${s.survey} · ${s.distanceM} m$what';
+  }
+
   Widget _revenue(BuildContext context, LeadRedFlags data) {
     final surveys = data.check?.surveysNear ?? const <SurveyNear>[];
+    final landIsPin = data.check?.land.isPin ?? true;
+    final found =
+        data.check?.itemsOf(RedFlagKind.revenue) ?? const <RedFlagItem>[];
     final last = data.latestAnswer(RedFlagKind.revenue);
     final level = data.levelOf(RedFlagKind.revenue);
     final pin = parseLeadGps(widget.lead.gpsCoordinates);
@@ -691,11 +728,12 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
               ),
             ),
             Text(
-              level == RedFlagLevel.unchecked
-                  ? 'Not checked'
-                  : level == RedFlagLevel.red
-                      ? 'Found'
-                      : 'Clear',
+              switch (level) {
+                RedFlagLevel.red => 'Within 100 m',
+                RedFlagLevel.amber => 'Check records',
+                RedFlagLevel.clear => 'Clear',
+                RedFlagLevel.unchecked => 'Not checked',
+              },
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -704,13 +742,31 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        for (final i in found)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              '${i.what} · ${i.name} · ${i.distanceM} m'
+              '${i.isInfo ? ' (not a red flag)' : ''}',
+              key: ValueKey('revenue-item-${i.name}'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: i.isInfo ? FontWeight.w400 : FontWeight.w600,
+                color: switch (i.level) {
+                  'red' => AppColors.error,
+                  'amber' => AppColors.warning,
+                  _ => context.fomraTextTertiary,
+                },
+              ),
+            ),
+          ),
+        const SizedBox(height: 6),
         Text(
           surveys.isEmpty
               ? (data.check == null
-                  ? 'Survey numbers near the land show once the map is checked.'
-                  : 'No survey parcels found within 100 m on the revenue map.')
-              : 'Survey numbers within 100 m — tap one for its FMB sketch:',
+                  ? 'Plots near the land show once the map is checked.'
+                  : 'No plots found within 100 m on the revenue map.')
+              : 'Plots within 100 m of the land — tap one for its FMB sketch:',
           style: TextStyle(fontSize: 12, color: context.fomraTextSecondary),
         ),
         if (surveys.isNotEmpty) ...[
@@ -722,9 +778,8 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
               for (final s in surveys)
                 ActionChip(
                   key: ValueKey('survey-near-${s.survey}'),
-                  label: Text(s.distanceM == 0
-                      ? '${s.survey} (this land)'
-                      : '${s.survey} · ${s.distanceM} m'),
+                  label: Text(_surveyChip(
+                      s, s.isLand || (landIsPin && s.distanceM == 0))),
                   labelStyle: const TextStyle(fontSize: 12),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _openFmb(s, pin?.latitude, pin?.longitude),
@@ -747,7 +802,7 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              'Last check: ${last.present ? 'Mayanam / Poramboke nearby' : 'nothing nearby'}'
+              'Last check: ${last.present ? 'Yes — burial ground / water body / natham nearby' : 'No — none of these nearby'}'
               '${last.answeredByName.trim().isEmpty ? '' : ' · ${last.answeredByName.trim()}'}'
               ' · ${DateFormat('d MMM').format(last.answeredAt)}'
               '${last.note.trim().isEmpty ? '' : ' — ${last.note.trim()}'}',
@@ -757,7 +812,8 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
         if (!widget.readOnly) ...[
           const SizedBox(height: 4),
           Text(
-            'Burial ground (Mayanam) or Poramboke within 100 m as per revenue records?',
+            'After checking the records (A-register / Adangal / VAO): burial '
+            'ground, water body or natham within 100 m of the land?',
             style: TextStyle(fontSize: 12.5, color: context.fomraTextPrimary),
           ),
           const SizedBox(height: 6),
@@ -847,8 +903,8 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
           ],
         ),
         Text(
-          'Sources: TNGIS (TASMAC, TNEB lines) and OpenStreetMap. Maps can miss '
-          'places — the site visit answer is final.',
+          'Sources: TNGIS (revenue map, TASMAC, TNEB lines) and OpenStreetMap. '
+          'Maps can miss places — the site visit answer is final.',
           style: TextStyle(fontSize: 11, color: context.fomraTextTertiary),
         ),
       ],
@@ -860,7 +916,9 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
       if (s.districtCode.isNotEmpty) 'dc': s.districtCode,
       if (s.talukCode.isNotEmpty) 'tc': s.talukCode,
       if (s.villageCode.isNotEmpty) 'vc': s.villageCode,
-      'surveyNo': s.survey,
+      'surveyNo': s.surveyNumber,
+      if (s.survey.contains('/'))
+        'subDiv': s.survey.substring(s.survey.indexOf('/') + 1),
       if (lat != null) 'lat': '$lat',
       if (lon != null) 'lon': '$lon',
     }).query;

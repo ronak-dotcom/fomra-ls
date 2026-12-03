@@ -22,7 +22,14 @@ const _payload = {
   'v': 1,
   'checkedAt': '2026-12-03T04:30:00.000Z',
   'complete': true,
-  'kinds': {'burial': 'red', 'wine': 'amber', 'waste': 'clear', 'ht': 'clear'},
+  'land': {'source': 'records', 'label': '94/1A', 'acres': 1.15},
+  'kinds': {
+    'burial': 'red',
+    'wine': 'amber',
+    'waste': 'clear',
+    'ht': 'clear',
+    'revenue': 'amber',
+  },
   'items': [
     {
       'kind': 'burial',
@@ -48,10 +55,62 @@ const _payload = {
       'level': 'info',
       'source': 'TNGIS',
     },
+    {
+      'kind': 'revenue',
+      'what': 'Record not digitised — check',
+      'name': 'Survey 82',
+      'distanceM': 40,
+      'level': 'amber',
+      'source': 'Revenue records',
+    },
+    {
+      'kind': 'revenue',
+      'what': 'Village natham',
+      'name': 'Survey 183/4',
+      'distanceM': 142,
+      'level': 'info',
+      'source': 'Revenue records',
+    },
   ],
   'surveysNear': [
-    {'survey': '94', 'distanceM': 0, 'districtCode': 3, 'talukCode': 14, 'villageCode': '075'},
-    {'survey': '82', 'distanceM': 40, 'districtCode': 3, 'talukCode': 14, 'villageCode': '075'},
+    {
+      'survey': '94/1A',
+      'distanceM': 0,
+      'isLand': true,
+      'classification': 'Wet',
+      'recorded': true,
+      'districtCode': 3,
+      'talukCode': 14,
+      'villageCode': '075'
+    },
+    {
+      'survey': '94/2',
+      'distanceM': 0,
+      'classification': 'Wet',
+      'recorded': true,
+      'districtCode': 3,
+      'talukCode': 14,
+      'villageCode': '075'
+    },
+    {
+      'survey': '82',
+      'distanceM': 40,
+      'recorded': false,
+      'districtCode': 3,
+      'talukCode': 14,
+      'villageCode': '075'
+    },
+    {
+      'survey': '96/2',
+      'distanceM': 60,
+      'classification': 'Poramboke',
+      'government': true,
+      'what': 'Road / cart-track',
+      'recorded': true,
+      'districtCode': 3,
+      'talukCode': 14,
+      'villageCode': '075'
+    },
   ],
 };
 
@@ -79,9 +138,9 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     final client = MockClient((req) async {
-      http.Response j(Object? o, [int code = 200]) => http.Response(
-          jsonEncode(o), code,
-          headers: {'content-type': 'application/json'}, request: req);
+      http.Response j(Object? o, [int code = 200]) =>
+          http.Response(jsonEncode(o), code,
+              headers: {'content-type': 'application/json'}, request: req);
       final table = req.url.path.split('/').last;
       if (req.method == 'POST') {
         final body = jsonDecode(req.body);
@@ -136,14 +195,23 @@ void main() {
       expect(check.kinds[RedFlagKind.burial], RedFlagLevel.red);
       expect(check.kinds[RedFlagKind.wine], RedFlagLevel.amber);
       expect(check.itemsOf(RedFlagKind.ht).single.isInfo, isTrue);
-      expect(check.surveysNear.map((s) => s.survey), ['94', '82']);
+      expect(check.surveysNear.map((s) => s.survey),
+          ['94/1A', '94/2', '82', '96/2']);
       expect(check.surveysNear.first.villageCode, '075');
+      expect(check.surveysNear.first.isLand, isTrue);
+      expect(check.surveysNear.first.surveyNumber, '94');
+      expect(check.surveysNear[2].recorded, isFalse);
+      expect(check.kinds[RedFlagKind.revenue], RedFlagLevel.amber);
+      expect(check.land.label, '94/1A');
+      expect(check.land.isPin, isFalse);
     });
 
     test('the map decides until someone answers', () {
       final f = LeadRedFlags(check: check);
       expect(f.overall, RedFlagLevel.red);
-      expect(f.levelOf(RedFlagKind.revenue), RedFlagLevel.unchecked);
+      expect(f.levelOf(RedFlagKind.revenue), RedFlagLevel.amber);
+      expect(const LeadRedFlags().levelOf(RedFlagKind.revenue),
+          RedFlagLevel.unchecked);
     });
 
     test('the latest answer overrides the map (No clears, Yes is red)', () {
@@ -154,7 +222,8 @@ void main() {
       ]);
       expect(f.levelOf(RedFlagKind.burial), RedFlagLevel.clear);
       expect(f.levelOf(RedFlagKind.wine), RedFlagLevel.clear);
-      expect(f.overall, RedFlagLevel.clear);
+      // The plots without a record still need checking.
+      expect(f.overall, RedFlagLevel.amber);
 
       final g = LeadRedFlags(answers: [ans(RedFlagKind.revenue, true, 3)]);
       expect(g.overall, RedFlagLevel.red);
@@ -196,6 +265,37 @@ void main() {
       r.dispose();
     });
 
+    test('the check is told the lead\'s survey numbers (to find the land)', () {
+      final lead = LandLead(
+        leadId: '38',
+        inputSource: InputSource.broker,
+        location: '',
+        gpsCoordinates: '12.85, 79.98',
+        village: '',
+        taluk: '',
+        district: '',
+        pincode: '',
+        surveyNumber: ' 201 ',
+        subDivision: '1A',
+        additionalSurveyNumbers: const [
+          SurveyEntry(surveyNumber: '203', subDivision: ''),
+          SurveyEntry(surveyNumber: ''),
+        ],
+        landExtent: '',
+        ownerName: '',
+        contactDetails: '',
+        landType: LandType.agricultural,
+        roadWidth: '',
+        accessDetails: '',
+        notes: '',
+        addedOn: DateTime(2026, 9, 1),
+      );
+      expect(RedFlagService.surveysOf(lead), [
+        {'survey': '201', 'sub': '1A'},
+        {'survey': '203', 'sub': ''},
+      ]);
+    });
+
     test('a resend of answers already saved counts as saved', () async {
       final a = RedFlagAnswer(
         id: '11111111-1111-4111-8111-111111111111',
@@ -209,7 +309,8 @@ void main() {
     });
   });
 
-  Future<void> pumpIn(WidgetTester t, Widget child, {double width = 420}) async {
+  Future<void> pumpIn(WidgetTester t, Widget child,
+      {double width = 420}) async {
     t.view.physicalSize = Size(width, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -218,7 +319,8 @@ void main() {
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ));
     for (var i = 0; i < 5; i++) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await t.pump(const Duration(milliseconds: 50));
     }
   }
@@ -242,7 +344,9 @@ void main() {
 
       expect(find.text('Red flags near the land'), findsOneWidget);
       expect(find.text('Red flag'), findsOneWidget);
-      expect(find.textContaining('Burial ground "Sudukaadu" · 40 m · OpenStreetMap'),
+      expect(
+          find.textContaining(
+              'Burial ground "Sudukaadu" · 40 m · OpenStreetMap'),
           findsOneWidget);
       expect(find.text('Within 100 m'), findsOneWidget);
       // The site visit said No: the wine shop is clear, and says why.
@@ -251,10 +355,20 @@ void main() {
       // 11 kV is listed but not a flag.
       expect(find.textContaining('11 kV line · 20 m · TNGIS · not a red flag'),
           findsOneWidget);
-      // Revenue records: survey numbers within 100 m.
-      expect(find.byKey(const ValueKey('survey-near-94')), findsOneWidget);
-      expect(find.text('82 · 40 m'), findsOneWidget);
-      expect(find.text('94 (this land)'), findsOneWidget);
+      // Measured from the land, not the pin.
+      expect(find.textContaining('survey 94/1A on the revenue map, 1.15 acre'),
+          findsOneWidget);
+      // Revenue records: plots within 100 m with what each record says.
+      expect(find.text('Check records'), findsOneWidget);
+      expect(find.text('Record not digitised — check · Survey 82 · 40 m'),
+          findsOneWidget);
+      expect(find.textContaining('Village natham · Survey 183/4 · 142 m'),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('survey-near-94/1A')), findsOneWidget);
+      expect(find.text('94/1A (this land)'), findsOneWidget);
+      expect(find.text('94/2 · 0 m · Wet'), findsOneWidget);
+      expect(find.text('82 · 40 m · no record'), findsOneWidget);
+      expect(find.text('96/2 · 60 m · Road / cart-track'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -263,10 +377,12 @@ void main() {
       await pumpIn(t, LeadRedFlagCard(lead: _lead(), autoCheck: false));
       await t.tap(find.byKey(const ValueKey('revenue-yes')));
       await t.pump();
-      await t.enterText(find.byKey(const ValueKey('revenue-note')), 'S.No 95 Mayanam');
+      await t.enterText(
+          find.byKey(const ValueKey('revenue-note')), 'S.No 95 Mayanam');
       await t.tap(find.byKey(const ValueKey('revenue-save')));
       for (var i = 0; i < 4; i++) {
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump(const Duration(milliseconds: 50));
       }
       final rows = _posts['lead_red_flag_answers']!.single as List;
@@ -275,7 +391,8 @@ void main() {
       expect(row['present'], isTrue);
       expect(row['note'], 'S.No 95 Mayanam');
       expect(row['source'], 'lead_page');
-      expect(find.textContaining('Mayanam / Poramboke nearby'), findsOneWidget);
+      expect(find.textContaining('Yes — burial ground / water body / natham'),
+          findsOneWidget);
       await t.pump(const Duration(seconds: 5));
     });
 
@@ -288,7 +405,8 @@ void main() {
 
     testWidgets('fits a narrow phone', (t) async {
       _savedCheck = {'payload': _payload, 'checked_at': '2026-12-03T04:30:00Z'};
-      await pumpIn(t, LeadRedFlagCard(lead: _lead(), autoCheck: false), width: 320);
+      await pumpIn(t, LeadRedFlagCard(lead: _lead(), autoCheck: false),
+          width: 320);
       expect(t.takeException(), isNull);
     });
   });
@@ -302,6 +420,9 @@ void main() {
         '2': const RedFlagSummary(
             level: RedFlagLevel.amber, amberKinds: [RedFlagKind.wine]),
         '3': const RedFlagSummary(level: RedFlagLevel.clear),
+        '5': const RedFlagSummary(
+            level: RedFlagLevel.amber,
+            amberKinds: [RedFlagKind.wine, RedFlagKind.revenue]),
       });
       await pumpIn(
         t,
@@ -311,12 +432,17 @@ void main() {
           RedFlagBadge(leadId: '3'),
           RedFlagBadge(leadId: '4'),
           LeadRedFlagBanner(leadId: '1'),
+          LeadRedFlagBanner(leadId: '5'),
         ]),
       );
       expect(find.text('Red flag'), findsOneWidget);
       expect(find.text('Check nearby'), findsOneWidget);
       expect(find.byKey(const ValueKey('red-flag-badge-3')), findsNothing);
       expect(find.text('Red flag within 100 m: Burial / cremation ground'),
+          findsOneWidget);
+      expect(
+          find.text(
+              'To check: Wine shop within 500 m, revenue records of nearby plots'),
           findsOneWidget);
     });
   });
@@ -328,10 +454,12 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(MaterialApp(
         theme: appTheme(),
-        home: const Scaffold(body: Center(child: SiteVisitDialog(leadId: '77'))),
+        home:
+            const Scaffold(body: Center(child: SiteVisitDialog(leadId: '77'))),
       ));
       for (var i = 0; i < 4; i++) {
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
         await t.pump(const Duration(milliseconds: 50));
       }
     }
@@ -345,7 +473,8 @@ void main() {
       }
       await t.tap(find.text('Site visit done'));
       await t.pump();
-      expect(find.textContaining('Answer what is near the land'), findsOneWidget);
+      expect(
+          find.textContaining('Answer what is near the land'), findsOneWidget);
       expect(_posts['land_lead_site_visits'], isNull);
     });
 
@@ -356,7 +485,8 @@ void main() {
         final yes = k == RedFlagKind.ht;
         await t.ensureVisible(
             find.byKey(ValueKey('near-${k.name}-${yes ? 'yes' : 'no'}')));
-        await t.tap(find.byKey(ValueKey('near-${k.name}-${yes ? 'yes' : 'no'}')));
+        await t
+            .tap(find.byKey(ValueKey('near-${k.name}-${yes ? 'yes' : 'no'}')));
         await t.pump();
       }
       expect(find.byKey(const ValueKey('near-ht-distance')), findsOneWidget);
@@ -364,11 +494,13 @@ void main() {
       await t.ensureVisible(find.text('Site visit done'));
       await t.tap(find.text('Site visit done'));
       for (var i = 0; i < 8; i++) {
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)));
         await t.pump(const Duration(milliseconds: 50));
       }
       expect(_posts['land_lead_site_visits'], hasLength(1));
-      final rows = (_posts['lead_red_flag_answers']!.single as List).cast<Map>();
+      final rows =
+          (_posts['lead_red_flag_answers']!.single as List).cast<Map>();
       expect(rows, hasLength(4));
       final ht = rows.firstWhere((r) => r['kind'] == 'ht');
       expect(ht['present'], isTrue);

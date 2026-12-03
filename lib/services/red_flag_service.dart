@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/land_lead.dart';
 import '../models/red_flags.dart';
 import '../utils/lead_location_parser.dart';
 import 'api_client.dart';
@@ -40,23 +41,38 @@ class RedFlagService {
           ? null
           : RedFlagCheck.fromPayload(
               Map<String, dynamic>.from(row['payload'] as Map),
-              checkedAt:
-                  DateTime.tryParse(row['checked_at'] as String? ?? '')?.toLocal(),
+              checkedAt: DateTime.tryParse(row['checked_at'] as String? ?? '')
+                  ?.toLocal(),
             ),
       answers: answers,
     );
   }
 
-  /// Checks the map around the lead's pin now and saves the answer.
+  /// The lead's survey numbers, as the check takes them (it finds the land
+  /// on the revenue map with these).
+  static List<Map<String, String>> surveysOf(LandLead lead) => [
+        if (lead.surveyNumber.trim().isNotEmpty)
+          {'survey': lead.surveyNumber.trim(), 'sub': lead.subDivision.trim()},
+        for (final s in lead.additionalSurveyNumbers)
+          if (s.surveyNumber.trim().isNotEmpty)
+            {'survey': s.surveyNumber.trim(), 'sub': s.subDivision.trim()},
+      ];
+
+  /// Checks the map around the lead's land now and saves the answer.
   /// Throws [StateError] when the lead has no readable GPS.
-  static Future<RedFlagCheck> checkNow(String leadId, String gps) async {
-    final pin = parseLeadGps(gps);
+  static Future<RedFlagCheck> checkNow(LandLead lead) async {
+    final leadId = lead.leadId;
+    final pin = parseLeadGps(lead.gpsCoordinates);
     if (pin == null) {
       throw StateError('This lead has no GPS location to check around.');
     }
     final payload = await ApiClient.post(
       '/api/poi/red-flags',
-      {'lat': pin.latitude, 'lon': pin.longitude},
+      {
+        'lat': pin.latitude,
+        'lon': pin.longitude,
+        'surveys': surveysOf(lead),
+      },
       auth: false,
     ).timeout(const Duration(seconds: 70));
     final checkedAt = DateTime.now();
