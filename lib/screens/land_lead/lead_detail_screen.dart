@@ -39,6 +39,8 @@ import '../../utils/note_time.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../services/voice_note_service.dart';
 import '../../widgets/lead_key_facts.dart';
+import '../../widgets/red_flags.dart';
+import '../../services/red_flag_service.dart';
 import '../../widgets/voice_note_recorder_dialog.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
@@ -230,6 +232,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
     _loadActivityData();
     _loadReviews();
     _refreshAutoNotes();
+    RedFlagStore.instance.refresh();
     if (lead.status == LeadStatus.dropped) _loadReopenRequest();
     if (AuthService.instance.isManagement) {
       _loadPendingRename();
@@ -383,6 +386,17 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
 
   /// Scrolls the Activity Timeline into view. Retries a few frames so a just-
   /// switched Activity tab has time to mount under [_timelineKey].
+  /// Opens the Infrastructure tab, where the red flags are listed.
+  Future<void> _showRedFlags() async {
+    final switched = _tabController.index != _miTabStart;
+    _tabController.index = _miTabStart;
+    await _scrollToTimeline(
+      delay: switched
+          ? const Duration(milliseconds: 120)
+          : const Duration(milliseconds: 16),
+    );
+  }
+
   Future<void> _scrollToTimeline({Duration delay = Duration.zero}) async {
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);
@@ -1438,6 +1452,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       onStatusChanged: _changeStatus,
       onCreateTask: _openCreateTask,
       onViewTasks: _openViewTasks,
+      onShowRedFlags: _showRedFlags,
       onEdit: _canEditSite ? _openEdit : null,
       onRename: _canEditSite ? _openRenameDialog : null,
       onNavigate:
@@ -2113,6 +2128,9 @@ class _LeadSummaryCard extends StatelessWidget {
   final VoidCallback onViewTasks;
   final VoidCallback? onNavigate;
 
+  /// Opens the red flags (Infrastructure tab).
+  final VoidCallback? onShowRedFlags;
+
   /// Edit the lead. Null when the current user can't edit this lead.
   final VoidCallback? onEdit;
 
@@ -2130,6 +2148,7 @@ class _LeadSummaryCard extends StatelessWidget {
     required this.onCreateTask,
     required this.onViewTasks,
     this.onNavigate,
+    this.onShowRedFlags,
     this.onEdit,
     this.onRename,
   });
@@ -2289,6 +2308,8 @@ class _LeadSummaryCard extends StatelessWidget {
           const SizedBox(height: 12),
           // Key facts: rate per acre first — the number everyone asks for.
           LeadKeyFacts(lead: lead),
+          // Burial ground / wine shop / garbage / HT line too close.
+          LeadRedFlagBanner(leadId: lead.leadId, onOpen: onShowRedFlags),
           const SizedBox(height: 10),
           // The other facts, as small pills.
           Wrap(
@@ -2697,11 +2718,22 @@ class _WorkspacePanel extends StatelessWidget {
                     case 1:
                       return _SitePhotosTab(lead: lead);
                     case 2:
-                      return _LazyMarketIntelTab(
-                        active: shouldLoadMiTab(2),
-                        lead: lead,
-                        section: MarketIntelLeadSection.infrastructure,
-                        scrollable: false,
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          LeadRedFlagCard(
+                            key: ValueKey('red-flags-${lead.leadId}-${lead.gpsCoordinates}'),
+                            lead: lead,
+                            readOnly: readOnly,
+                          ),
+                          const SizedBox(height: 12),
+                          _LazyMarketIntelTab(
+                            active: shouldLoadMiTab(2),
+                            lead: lead,
+                            section: MarketIntelLeadSection.infrastructure,
+                            scrollable: false,
+                          ),
+                        ],
                       );
                     case 3:
                       return _LazyMarketIntelTab(

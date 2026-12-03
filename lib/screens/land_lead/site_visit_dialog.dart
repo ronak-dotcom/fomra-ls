@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 import '../../widgets/ui/app_components.dart';
 
 import '../../models/land_lead_site_visit.dart';
+import '../../models/red_flags.dart';
 import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/land_lead_service.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../services/offline_queue_store.dart';
 import '../../services/offline_sync_service.dart';
+import '../../services/red_flag_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/photo_shrink.dart';
 import '../../utils/uuid.dart';
 import '../../widgets/separate_date_time_fields.dart';
+import '../../widgets/red_flags.dart';
 import '../../widgets/site_photo_picker.dart';
 import '../../widgets/ui/app_feedback.dart';
 import '../../widgets/ui/dialog_error_banner.dart';
@@ -68,7 +71,11 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
   /// The visit is saved; only the photos are left to upload (a retry after
   /// a weak signal must not log the visit twice).
   bool _visitSaved = false;
+  bool _flagsSaved = false;
   String? _saveStatus;
+
+  /// Burial ground / wine shop / garbage / HT line within 100 m: required.
+  final RedFlagReplies _near = RedFlagReplies();
 
   int get _photoRoom =>
       (kMaxSitePhotos - widget.existingPhotos - _photos.length)
@@ -102,6 +109,12 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
   void initState() {
     super.initState();
     _loadVisits();
+  }
+
+  @override
+  void dispose() {
+    _near.dispose();
+    super.dispose();
   }
 
   Future<void> _loadVisits() async {
@@ -155,6 +168,12 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
 
   Future<void> _markDone() async {
     if (_saving || _preparingPhoto) return;
+    if (!_visitSaved && !_near.complete) {
+      _near.flagMissing();
+      setState(() => _formError =
+          'Answer what is near the land (Yes or No for each of the four).');
+      return;
+    }
 
     setState(() {
       _formError = null;
@@ -162,6 +181,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
       _saveStatus = null;
     });
     final photos = List.of(_photos);
+    final flags = _near.toAnswers(leadId: widget.leadId, at: _visitedAt);
     try {
       final savedNow = await OfflineSyncService.instance.runOrQueue(
         type: OfflineOpType.siteVisit,
@@ -173,6 +193,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
           'visited_at': _visitedAt.toUtc().toIso8601String(),
           'visit_type': widget.visitType.name,
           'photo_tag': _visitId,
+          'red_flags': [for (final a in flags) a.toRow()],
         },
         photos: photos,
         timeout: const Duration(seconds: 90),
@@ -186,6 +207,10 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
             );
             _visitSaved = true;
             widget.onVisitDone?.call();
+          }
+          if (!_flagsSaved) {
+            await RedFlagService.saveAnswers(flags);
+            _flagsSaved = true;
           }
           if (photos.isNotEmpty) {
             final urls = await LandLeadService.addSitePhotos(
@@ -203,6 +228,7 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
         },
       );
       if (!mounted) return;
+      final redNow = flags.where((a) => a.present).toList();
       if (!savedNow) {
         // Kept on the phone; it uploads by itself when signal returns.
         if (!_visitSaved) widget.onVisitDone?.call();
@@ -217,9 +243,13 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
       }
       AppFeedback.success(
         context,
-        _isManagement && !AuthService.instance.isManagement
-            ? 'Management site visit sent for approval'
-            : _successMessage,
+        (_isManagement && !AuthService.instance.isManagement
+                ? 'Management site visit sent for approval'
+                : _successMessage) +
+            (redNow.isEmpty
+                ? ''
+                : ' · Red flag noted: '
+                    '${redNow.map((a) => a.kind.label).join(', ')}'),
       );
       Navigator.pop(context);
     } catch (e) {
@@ -392,6 +422,10 @@ class _SiteVisitDialogState extends State<SiteVisitDialog> {
                           onEditDate: _editDate,
                           onEditTime: _editTime,
                         ),
+                      if (!widget.readOnly && !_visitSaved) ...[
+                        const SizedBox(height: 16),
+                        RedFlagQuestions(replies: _near, enabled: !_saving),
+                      ],
                       if (!widget.readOnly) ...[
                         const SizedBox(height: 16),
                         _photoRow(context),

@@ -17,6 +17,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/legal_document_catalog.dart';
+import '../../services/red_flag_service.dart';
+import '../../widgets/red_flags.dart';
 import '../../widgets/offline_status_banner.dart';
 import '../../widgets/lead_key_facts.dart';
 import '../../widgets/fomra_app_bar.dart';
@@ -247,6 +249,7 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
     if (mounted) setState(() { _loading = true; _loadError = null; });
     try {
       final leads = await LandLeadService.getAllOrSaved();
+      RedFlagStore.instance.refresh();
       AppStore.instance.setLeads(leads);
     } catch (e, st) {
       // Technical detail goes to the error log; the user gets plain words.
@@ -1335,6 +1338,10 @@ class _LeadListRowState extends State<_LeadListRow> {
                                   const SizedBox(width: 8),
                                   const LiveGpsBadge(),
                                 ],
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: RedFlagBadge(leadId: lead.leadId),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 4),
