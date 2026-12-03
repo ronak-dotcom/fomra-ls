@@ -119,11 +119,11 @@ test('revenue around the land: burial / water / natham red within 100 m, no reco
   const rev = items.filter((i) => i.kind === 'revenue');
   assert.deepEqual(rev.map((i) => [i.what, i.level, i.distanceM]), [
     ['Channel (Vaikkal)', 'red', 40],
-    ['Record not digitised — check', 'amber', 22],
+    ['No digitised record — check', 'amber', 22],
     ['Village natham', 'info', 142],
     ['Burial ground (Mayanam)', 'info', 260],
   ]);
-  assert.equal(rev[1].name, 'Survey 203');
+  assert.equal(rev[1].name, '203 (22 m)');
   // Survey list within 100 m: the land first, with each plot's record.
   assert.deepEqual(surveysNear.map((s) => [s.survey, s.distanceM, s.isLand]), [
     ['201/1A', 0, true], ['201/2A', 0, false], ['203', 22, false], ['204/1', 40, false],
@@ -132,10 +132,19 @@ test('revenue around the land: burial / water / natham red within 100 m, no reco
   assert.equal(surveysNear[3].what, 'Channel (Vaikkal)');
 });
 
-test('only blank plots near the land: amber, cleared nothing else', () => {
-  const plots = [{ f: plot('203', square(0, 0, 1), {}), d: 22 }];
-  const { kinds } = summarise(readRevenueAround(plots, new Set()).candidates);
+test('only blank plots near the land: amber, all of them in one line', () => {
+  const plots = [
+    { f: plot('203', square(0, 0, 1), {}), d: 22 },
+    // "207 4" on the revenue map is plot 207/4.
+    { f: { geometry: square(0, 0, 1), properties: { kide: '207 4', survey_number: '207 4', village_code: '208' } }, d: 21 },
+    // A sub-division with no record, though its siblings have one.
+    { f: plot('185/1A1B', square(0, 0, 1), {}), d: 11 },
+    { f: plot('185/2A1A', square(0, 0, 1), { type_cate: 'Wet', govt_pri: '2' }), d: 16 },
+    { f: plot('9', square(0, 0, 1), {}), d: 140 }, // too far
+  ];
+  const { items, kinds } = summarise(readRevenueAround(plots, new Set()).candidates);
   assert.equal(kinds.revenue, 'amber');
+  assert.deepEqual(items.map((i) => i.name), ['185/1A1B (11 m), 207/4 (21 m), 203 (22 m)']);
   const { kinds: k2 } = summarise([], { revenueChecked: false });
   assert.equal(k2.revenue, 'unchecked');
 });
@@ -235,7 +244,8 @@ test('lead #38 layout: 203 is 22 m from the land and needs a records check', asy
   assert.equal(p.kinds.revenue, 'red');
   assert.equal(p.kinds.burial, 'red');
   assert.equal(p.kinds.wine, 'red');
-  assert.ok(p.items.some((i) => i.kind === 'revenue' && i.name === 'Survey 203' && i.level === 'amber'));
+  assert.ok(p.items.some((i) => i.kind === 'revenue' && i.level === 'amber'
+    && /\b203 \(22 m\)/.test(i.name)), JSON.stringify(p.items));
   assert.equal(p.complete, true);
 });
 

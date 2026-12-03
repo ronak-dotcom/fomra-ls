@@ -57,8 +57,8 @@ const _payload = {
     },
     {
       'kind': 'revenue',
-      'what': 'Record not digitised — check',
-      'name': 'Survey 82',
+      'what': 'No digitised record — check',
+      'name': '82 (40 m)',
       'distanceM': 40,
       'level': 'amber',
       'source': 'Revenue records',
@@ -360,8 +360,8 @@ void main() {
           findsOneWidget);
       // Revenue records: plots within 100 m with what each record says.
       expect(find.text('Check records'), findsOneWidget);
-      expect(find.text('Record not digitised — check · Survey 82 · 40 m'),
-          findsOneWidget);
+      expect(
+          find.text('No digitised record — check: 82 (40 m)'), findsOneWidget);
       expect(find.textContaining('Village natham · Survey 183/4 · 142 m'),
           findsOneWidget);
       expect(find.byKey(const ValueKey('survey-near-94/1A')), findsOneWidget);
