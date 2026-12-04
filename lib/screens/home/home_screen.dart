@@ -16,7 +16,6 @@ import '../land_lead/leads_map_screen.dart';
 import '../land_lead/management_visit_review_dialog.dart';
 import '../../services/approval_chain.dart';
 import '../../services/auth_service.dart';
-import '../../services/broker_directory.dart';
 import '../../services/app_store.dart';
 import '../../models/employee_profile.dart';
 import '../../services/employee_service.dart';
@@ -110,9 +109,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// approval (so My month can explain why no target is active yet).
   bool _monthlyTargetPendingApproval = false;
 
-  /// Approved per-category targets when the active target is the employee's
-  /// own approved submission.
-  Map<String, int> _approvedTargetValues = const {};
   List<LandLeadMeeting> _targetMeetings = const [];
   List<LeadFollowUp> _overdueFollowUps = const [];
   /// Target lines My month adds under the site visit / meeting lines: broker
@@ -255,7 +251,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     var targetCount = 0;
     var fromEmployee = false;
     var pendingApproval = false;
-    Map<String, int> approvedValues = const {};
 
     try {
       // Prefer the dedicated approved lookup, then fall back to history so a
@@ -268,7 +263,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (approved != null) {
         fromEmployee = true;
         targetCount = approved.sitesProgressTarget;
-        approvedValues = approved.effectiveValues;
       } else {
         final history =
             await MonthlyTargetSubmissionService.getForEmployee(myEmail);
@@ -287,7 +281,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           } else if (current.isApproved) {
             fromEmployee = true;
             targetCount = current.sitesProgressTarget;
-            approvedValues = current.effectiveValues;
           }
           // Rejected → fall through to management target below.
         }
@@ -309,7 +302,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _monthlyTargetCount = pendingApproval ? 0 : targetCount;
     _monthlyTargetFromEmployee = fromEmployee && !pendingApproval;
     _monthlyTargetPendingApproval = pendingApproval;
-    _approvedTargetValues = pendingApproval ? const {} : approvedValues;
     _recomputeMonthlyProgress();
   }
 
@@ -331,40 +323,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_isManagement) return;
     final now = DateTime.now();
     final visible = AppStore.instance.visibleLeads;
-    final visibleIds = {for (final l in visible) l.leadId};
     final extra = <(String, MonthlyTargetProgress)>[];
-    final tv = _approvedTargetValues;
-    if (_monthlyTargetFromEmployee && tv.isNotEmpty) {
-      // New Brokers / Broker Meetings are optional: only when targeted.
-      final firsts = FirstMeetings.of(_targetMeetings);
-      final brokerMeetings = tv[TargetCategory.brokerMeetings.key] ?? 0;
-      if (brokerMeetings > 0) {
-        extra.add((
-          'Broker meetings',
-          MonthlyTargetProgress.forMonth(
-            target: brokerMeetings,
-            now: now,
-            completedOn: [
-              for (final m in firsts.broker)
-                if (visibleIds.contains(m.leadId)) m.metAt,
-            ],
-          ),
-        ));
-      }
-      final newBrokers = tv[TargetCategory.newBrokers.key] ?? 0;
-      if (newBrokers > 0) {
-        extra.add((
-          'New brokers',
-          MonthlyTargetProgress.forMonth(
-            target: newBrokers,
-            now: now,
-            // A broker counts as "new" the first time they appear on one of
-            // this executive's leads.
-            completedOn: _newBrokerDatesThisMonth(visible, now),
-          ),
-        ));
-      }
-    } else if (!_monthlyTargetPendingApproval && _monthlyTargetCount > 0) {
+    // Broker targets now sit in the Team Performance row itself (with the
+    // month's productivity); only a management-set target adds a line here.
+    if (!_monthlyTargetFromEmployee &&
+        !_monthlyTargetPendingApproval &&
+        _monthlyTargetCount > 0) {
       // Management-set target: sites added this month.
       extra.add((
         'Sites added',
@@ -380,28 +344,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _targetsLoaded = true;
       _extraTargets = extra;
     });
-  }
-
-  /// A broker counts toward "New Brokers" the first time their name shows
-  /// up on this executive's leads at all — i.e. the earliest lead carrying
-  /// that broker name was added this month. A broker name seen on any
-  /// earlier lead doesn't count again just because they show up on another
-  /// lead this month.
-  List<DateTime> _newBrokerDatesThisMonth(List<LandLead> leads, DateTime now) {
-    final firstSeen = <String, DateTime>{};
-    for (final l in leads) {
-      // By mobile number: one broker typed two ways is still one broker.
-      if (l.brokerName.trim().isEmpty) continue;
-      final broker = BrokerDirectory.keyFor(l);
-      final existing = firstSeen[broker];
-      if (existing == null || l.addedOn.isBefore(existing)) {
-        firstSeen[broker] = l.addedOn;
-      }
-    }
-    return [
-      for (final d in firstSeen.values)
-        if (d.year == now.year && d.month == now.month) d,
-    ];
   }
 
   void _openMyMonthlyTargets() {
@@ -1315,14 +1257,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               PortalFadeSection(
                 index: 1,
                 child: PortalSectionCard(
-                  title: _canApprove
-                      ? 'Team this month'
-                      : 'My month · ${_monthName(_clock)}',
+                  title: _canApprove ? 'Team performance' : 'My month',
                   subtitle: _canApprove
-                      ? 'Site visits & meetings against target · tap a '
-                          'name for the pipeline and site age'
-                      : 'Against your approved target · tap a number for '
-                          'the sites',
+                      ? 'Productivity, site visits & meetings against each '
+                          "person's target · tap a name for the pipeline"
+                      : 'Productivity against your approved targets · tap '
+                          'a number for the sites',
                   icon: Icons.emoji_events_outlined,
                   child: TeamPerformanceCard(
                     leads: _homeSummaryLeads,

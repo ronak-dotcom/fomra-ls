@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../analytics/monthly_target_progress.dart';
+import '../analytics/team_performance.dart';
 import '../models/land_lead.dart';
 import '../models/land_lead_meeting.dart';
 import '../models/land_lead_site_visit.dart';
@@ -411,6 +412,29 @@ abstract final class InsightReports {
       return t > 0 ? '$done / $t' : '$done';
     }
 
+    // Overall productivity for a one-month period: the same rows as Home's
+    // Team performance, counted to now (this month) or the month's end.
+    final productivity = <String, TargetProductivity>{};
+    if (month != null) {
+      final monthEnd = DateTime(month.year, month.month + 1)
+          .subtract(const Duration(milliseconds: 1));
+      for (final r in TeamPerformanceRow.build(
+        leads: leads,
+        meetings: [
+          for (final m in i.meetings)
+            if (ids.contains(m.leadId)) m,
+        ],
+        targets: i.targets,
+        now: i.now.isBefore(monthEnd) ? i.now : monthEnd,
+      )) {
+        productivity[_key(r.executive)] = r.productivity;
+      }
+    }
+    final team = TargetProductivity.team([
+      for (final k in names.keys)
+        if (productivity[k] case final p?) p,
+    ]);
+
     final keys = names.keys.toList()
       ..sort((a, b) => (added[b]?.length ?? 0).compareTo(added[a]?.length ?? 0));
     int total(Map<String, List<Object>> m) =>
@@ -432,9 +456,11 @@ abstract final class InsightReports {
         ReportPreviewSection(
           title: month == null
               ? 'By executive'
-              : 'By executive · done / target for ${DateFormat('MMMM').format(month)}',
-          headers: const [
+              : 'By executive · done / target for ${DateFormat('MMMM').format(month)}'
+                  '${team.hasTarget ? ' · team productivity ${team.label}' : ''}',
+          headers: [
             'Executive',
+            if (month != null) 'Productivity',
             'New leads',
             'Owner meetings',
             'Mgmt meetings',
@@ -445,6 +471,7 @@ abstract final class InsightReports {
             for (final k in keys)
               [
                 names[k]!,
+                if (month != null) productivity[k]?.label ?? '—',
                 vs(added[k]?.length ?? 0, TargetCategory.siteVisits.key, k),
                 vs(self[k]?.length ?? 0, TargetCategory.selfMeetings.key, k),
                 vs(mgmt[k]?.length ?? 0, TargetCategory.managementMeetings.key, k),
@@ -453,6 +480,8 @@ abstract final class InsightReports {
               ],
           ],
           rowLeads: [for (final k in keys) added[k] ?? const []],
+          // With a target month the on-screen table swaps Reviews logged
+          // for Productivity; the download keeps every column.
           screenColumns: const [0, 1, 2, 3, 4],
           emptyMessage: 'No activity in this period.',
         ),

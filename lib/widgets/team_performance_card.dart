@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../analytics/monthly_target_progress.dart';
 import '../analytics/team_performance.dart';
@@ -11,11 +12,12 @@ import '../services/monthly_target_submission_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
 
-/// Home "Team Performance": site visits today / this week / this month and
-/// self / management meetings, each against the month's approved target, per
-/// executive, ranked by site visits this month. Tap an executive for their
-/// pipeline (leads, negotiation, legal, closed); tap any number for the
-/// properties behind it.
+/// Home "Team Performance": per executive, overall productivity (the month's
+/// targets put together), site visits today / this week / this month and
+/// self / management meetings (and broker targets when set), each against
+/// the month's approved target, ranked by site visits. Step back a month to
+/// see how it ended. Tap an executive for their pipeline (leads,
+/// negotiation, legal, closed); tap any number for the properties behind it.
 ///
 /// [leads] is already scoped to what the viewer may see; [onlyExecutive]
 /// shows just that person (executives see their own row).
@@ -53,34 +55,69 @@ class TeamPerformanceCard extends StatefulWidget {
 
 class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
   List<LandLeadMeeting> _meetings = const [];
-  List<MonthlyTargetSubmission> _targets = const [];
+  final _targetsBy = <String, List<MonthlyTargetSubmission>>{};
   final _open = <String>{};
+
+  /// First day of the month shown.
+  late DateTime _month;
+
+  /// How far back the month switch goes.
+  static const _monthsBack = 12;
+
+  DateTime get _now => widget.now ?? DateTime.now();
+
+  bool get _isCurrent => _month.year == _now.year && _month.month == _now.month;
+
+  /// What the numbers are counted up to: now for this month, the month's
+  /// last moment for a past one (its final count).
+  DateTime get _asOf => _isCurrent
+      ? _now
+      : DateTime(_month.year, _month.month + 1)
+          .subtract(const Duration(milliseconds: 1));
+
+  String get _period =>
+      MonthlyTargetSubmission.periodOf(_month.year, _month.month);
+
+  List<MonthlyTargetSubmission> get _targets =>
+      widget.targets ?? _targetsBy[_period] ?? const [];
+
+  bool get _canGoBack =>
+      (_now.year * 12 + _now.month) - (_month.year * 12 + _month.month) <
+      _monthsBack;
+
+  /// "this month" / "in November".
+  String get _monthWord =>
+      _isCurrent ? 'this month' : 'in ${DateFormat('MMMM').format(_month)}';
 
   @override
   void initState() {
     super.initState();
+    _month = DateTime(_now.year, _now.month);
     _meetings = widget.meetings ?? const [];
-    _targets = widget.targets ?? const [];
-    if (widget.meetings == null || widget.targets == null) _load();
+    if (widget.meetings == null) _loadMeetings();
+    _loadTargets();
   }
 
-  Future<void> _load() async {
-    final n = widget.now ?? DateTime.now();
-    final results = await Future.wait([
-      widget.meetings == null
-          ? ManagementBiActivityService.loadMeetings()
-          : Future.value(widget.meetings!),
-      widget.targets == null
-          ? MonthlyTargetSubmissionService.allForPeriod(
-                  MonthlyTargetSubmission.periodOf(n.year, n.month))
-              .catchError((_) => <MonthlyTargetSubmission>[])
-          : Future.value(widget.targets!),
-    ]);
+  Future<void> _loadMeetings() async {
+    final meetings = await ManagementBiActivityService.loadMeetings();
     if (!mounted) return;
-    setState(() {
-      _meetings = results[0] as List<LandLeadMeeting>;
-      _targets = results[1] as List<MonthlyTargetSubmission>;
-    });
+    setState(() => _meetings = meetings);
+  }
+
+  /// The approved targets of the month shown (each month loaded once).
+  Future<void> _loadTargets() async {
+    if (widget.targets != null) return;
+    final period = _period;
+    if (_targetsBy.containsKey(period)) return;
+    final list = await MonthlyTargetSubmissionService.allForPeriod(period)
+        .catchError((_) => <MonthlyTargetSubmission>[]);
+    if (!mounted) return;
+    setState(() => _targetsBy[period] = list);
+  }
+
+  void _shiftMonth(int by) {
+    setState(() => _month = DateTime(_month.year, _month.month + by));
+    _loadTargets();
   }
 
   void _openList(String title, String subtitle, List<LandLead> leads) {
@@ -105,50 +142,70 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
       leads: widget.leads,
       meetings: _meetings,
       targets: _targets,
-      now: widget.now,
+      now: _asOf,
     ).where((r) => only == null || r.executive.toLowerCase() == only).toList();
-    if (rows.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'No site visits or targets this month yet.',
-              style:
-                  TextStyle(fontSize: 13.5, color: context.fomraTextSecondary),
-            ),
-          ),
-          if (widget.note != null) widget.note!,
-        ],
-      );
-    }
     final showRank = rows.length > 1;
+    final team =
+        TargetProductivity.team([for (final r in rows) r.productivity]);
+    // Extra lines and the target note are about this month.
+    final note = _isCurrent ? widget.note : null;
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 760;
+      if (rows.isEmpty) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _monthBar(team, showRank: true, wide: wide),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No site visits or targets $_monthWord'
+                '${_isCurrent ? ' yet' : ''}.',
+                style: TextStyle(
+                    fontSize: 13.5, color: context.fomraTextSecondary),
+              ),
+            ),
+            if (note != null) note,
+          ],
+        );
+      }
+      // A broker column only when someone set that target this month.
+      final brokerCols = (
+        meetings: rows.any((r) => r.brokerMeetings.target > 0),
+        brokers: rows.any((r) => r.newBrokers.target > 0),
+      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (wide) _header(context) else if (showRank) _teamLine(rows),
+          _monthBar(team, showRank: showRank, wide: wide),
+          const SizedBox(height: 6),
+          if (wide)
+            _header(context, brokerCols)
+          else if (showRank)
+            _teamLine(rows),
           for (final r in rows)
-            wide ? _wideRow(r, showRank) : _phoneRow(r, showRank),
-          if (!showRank && widget.extraLines.isNotEmpty)
+            wide ? _wideRow(r, showRank, brokerCols) : _phoneRow(r, showRank),
+          if (!showRank && _isCurrent && widget.extraLines.isNotEmpty)
             Padding(
-              padding: EdgeInsets.fromLTRB(wide ? 40 : 14, 4, wide ? 28 : 14, 0),
+              padding:
+                  EdgeInsets.fromLTRB(wide ? 40 : 14, 4, wide ? 28 : 14, 0),
               child: Column(children: [
                 for (final (label, line) in widget.extraLines)
                   _phoneLine(rows.first, label, line),
               ]),
             ),
-          if (widget.note != null) ...[
+          if (note != null) ...[
             const SizedBox(height: 10),
-            widget.note!,
+            note,
           ],
           const SizedBox(height: 10),
           Text(
-            '${showRank ? 'Ranked by site visits this month (new Lead IDs). ' : ''}'
+            '${showRank ? 'Ranked by site visits $_monthWord (new Lead IDs). ' : ''}'
+            'Productivity is the average of each target set for the month, '
+            'each counted up to 100%. '
             'Meetings count the first one per land. Bars: green on pace for '
-            "today's date, amber behind, red far behind. Tap "
+            "${_isCurrent ? "today's date" : 'the month'}, amber behind, red "
+            'far behind. Tap '
             '${showRank ? 'a name' : 'your name'} for the pipeline and site age, any '
             'number for the properties.',
             style: TextStyle(
@@ -157,6 +214,70 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
         ],
       );
     });
+  }
+
+  /// "‹ December 2026 ›" and how the month is going overall.
+  Widget _monthBar(TargetProductivity team,
+      {required bool showRank, required bool wide}) {
+    final month = DateFormat('MMMM y').format(_month);
+    final nav = Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(
+        tooltip: 'Previous month',
+        visualDensity: VisualDensity.compact,
+        onPressed: _canGoBack ? () => _shiftMonth(-1) : null,
+        icon: const Icon(Icons.chevron_left_rounded),
+      ),
+      Text(month,
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            color: context.fomraTextPrimary,
+          )),
+      IconButton(
+        tooltip: 'Next month',
+        visualDensity: VisualDensity.compact,
+        onPressed: _isCurrent ? null : () => _shiftMonth(1),
+        icon: const Icon(Icons.chevron_right_rounded),
+      ),
+    ]);
+    final gone = _isCurrent
+        ? '${team.hasTarget ? team.expectedPercent.round() : (_now.day / DateTime(_now.year, _now.month + 1, 0).day * 100).round()}% of the month gone'
+        : 'final';
+    final muted = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: context.fomraTextSecondary,
+    );
+    final Widget summary;
+    if (showRank && team.hasTarget) {
+      summary = Text.rich(
+        TextSpan(style: muted, children: [
+          const TextSpan(text: 'Team productivity '),
+          TextSpan(
+            text: team.label,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: _productivityColor(context, team),
+            ),
+          ),
+          TextSpan(text: ' · $gone'),
+        ]),
+      );
+    } else if (showRank) {
+      summary = Text('No approved targets for $month', style: muted);
+    } else {
+      summary = Text(_isCurrent ? gone : 'Final for $month', style: muted);
+    }
+    return wide
+        ? Row(children: [nav, const Spacer(), summary])
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              nav,
+              Padding(padding: const EdgeInsets.only(left: 12), child: summary),
+            ],
+          );
   }
 
   // ── Wide (desktop / tablet) ───────────────────────────────────────────────
@@ -168,7 +289,8 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
         color: context.fomraTextTertiary,
       );
 
-  Widget _header(BuildContext context) {
+  Widget _header(
+      BuildContext context, ({bool meetings, bool brokers}) brokerCols) {
     Widget hd(String s, int f) => Expanded(
         flex: f,
         child: Text(s, textAlign: TextAlign.center, style: _h(context)));
@@ -177,17 +299,23 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
       child: Row(children: [
         const SizedBox(width: 40),
         Expanded(flex: 4, child: Text('EXECUTIVE', style: _h(context))),
-        hd('TODAY', 2),
-        hd('WEEK', 2),
-        hd('SITE VISITS · MONTH', 4),
+        hd('PRODUCTIVITY', 3),
+        if (_isCurrent) ...[
+          hd('TODAY', 2),
+          hd('WEEK', 2),
+        ],
+        hd(_isCurrent ? 'SITE VISITS · MONTH' : 'SITE VISITS', 4),
         hd('SELF MEETINGS', 4),
         hd('MGMT MEETINGS', 4),
+        if (brokerCols.meetings) hd('BROKER MTGS', 4),
+        if (brokerCols.brokers) hd('NEW BROKERS', 4),
         const SizedBox(width: 28),
       ]),
     );
   }
 
-  Widget _wideRow(TeamPerformanceRow r, bool showRank) {
+  Widget _wideRow(TeamPerformanceRow r, bool showRank,
+      ({bool meetings, bool brokers}) brokerCols) {
     final open = _open.contains(r.executive);
     return Container(
       decoration: BoxDecoration(
@@ -201,20 +329,23 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
             child: Row(children: [
               SizedBox(width: 40, child: showRank ? _Rank(r.rank) : null),
               Expanded(flex: 4, child: _name(r)),
-              Expanded(
-                  flex: 2,
-                  child: _count(
-                      r.today,
-                      AppColors.success,
-                      () => _openList('Site visits · ${r.executive}',
-                          'Today · new Lead IDs', r.today))),
-              Expanded(
-                  flex: 2,
-                  child: _count(
-                      r.week,
-                      AppColors.info,
-                      () => _openList('Site visits · ${r.executive}',
-                          'This week · new Lead IDs', r.week))),
+              Expanded(flex: 3, child: _productivityCell(r.productivity)),
+              if (_isCurrent) ...[
+                Expanded(
+                    flex: 2,
+                    child: _count(
+                        r.today,
+                        AppColors.success,
+                        () => _openList('Site visits · ${r.executive}',
+                            'Today · new Lead IDs', r.today))),
+                Expanded(
+                    flex: 2,
+                    child: _count(
+                        r.week,
+                        AppColors.info,
+                        () => _openList('Site visits · ${r.executive}',
+                            'This week · new Lead IDs', r.week))),
+              ],
               Expanded(flex: 4, child: _target(r, 'Site visits', r.siteVisits)),
               Expanded(
                   flex: 4, child: _target(r, 'Self meetings', r.selfMeetings)),
@@ -222,6 +353,18 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                   flex: 4,
                   child:
                       _target(r, 'Management meetings', r.managementMeetings)),
+              if (brokerCols.meetings)
+                Expanded(
+                    flex: 4,
+                    child: r.brokerMeetings.target > 0
+                        ? _target(r, 'Broker meetings', r.brokerMeetings)
+                        : _noTarget()),
+              if (brokerCols.brokers)
+                Expanded(
+                    flex: 4,
+                    child: r.newBrokers.target > 0
+                        ? _target(r, 'New brokers', r.newBrokers)
+                        : _noTarget()),
               SizedBox(
                 width: 28,
                 child: Icon(
@@ -249,11 +392,13 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
     int sum(int Function(TeamPerformanceRow) f) =>
         rows.fold(0, (s, r) => s + f(r));
     final target = sum((r) => r.siteVisits.target);
+    final month = '${sum((r) => r.siteVisits.achieved)}'
+        '${target > 0 ? '/$target' : ''}';
     return Text(
-      'Team · Today ${sum((r) => r.today.length)} · '
-      'Week ${sum((r) => r.week.length)} · '
-      'Month ${sum((r) => r.siteVisits.achieved)}'
-      '${target > 0 ? '/$target' : ''}',
+      _isCurrent
+          ? 'Team · Today ${sum((r) => r.today.length)} · '
+              'Week ${sum((r) => r.week.length)} · Month $month'
+          : 'Team · Site visits $month',
       style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
@@ -320,8 +465,14 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                     ),
                   ),
                 ),
-                stat('TODAY', r.today, AppColors.success, 'Today'),
-                stat('WEEK', r.week, AppColors.info, 'This week'),
+                if (showRank) ...[
+                  const SizedBox(width: 6),
+                  _productivityPill(r.productivity),
+                ],
+                if (_isCurrent) ...[
+                  stat('TODAY', r.today, AppColors.success, 'Today'),
+                  stat('WEEK', r.week, AppColors.info, 'This week'),
+                ],
               ]),
               // A team: one compact block per person (three numbers side
               // by side); your own row: a full line each.
@@ -337,12 +488,34 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
                     _cell(r, 'Mgmt mtgs', r.managementMeetings,
                         listLabel: 'Management meetings'),
                   ]),
-                )
-              else ...[
+                ),
+              if (showRank && r.brokerTargets.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    for (final (label, line) in r.brokerTargets) ...[
+                      _cell(
+                          r,
+                          label == 'Broker meetings' ? 'Broker mtgs' : label,
+                          line,
+                          listLabel: label),
+                      const SizedBox(width: 10),
+                    ],
+                    // Keep the three-across widths of the row above.
+                    for (var i = r.brokerTargets.length; i < 3; i++) ...[
+                      const Expanded(child: SizedBox()),
+                      if (i < 2) const SizedBox(width: 10),
+                    ],
+                  ]),
+                ),
+              if (!showRank) ...[
+                _productivityLine(r.productivity),
                 _phoneLine(r, 'Site visits', r.siteVisits),
                 _phoneLine(r, 'Self meetings', r.selfMeetings),
                 _phoneLine(r, 'Mgmt meetings', r.managementMeetings,
                     listLabel: 'Management meetings'),
+                for (final (label, line) in r.brokerTargets)
+                  _phoneLine(r, label, line),
               ],
               if (open) ...[
                 const SizedBox(height: 12),
@@ -420,7 +593,7 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
 
   void _openLine(TeamPerformanceRow r, String label, TargetLine t) {
     final leads = _byIds(t.leadIds);
-    _openList('$label · ${r.executive}', '${leads.length} this month', leads);
+    _openList('$label · ${r.executive}', '${leads.length} $_monthWord', leads);
   }
 
   Widget _name(TeamPerformanceRow r, {double size = 14.5}) => Text(
@@ -500,6 +673,107 @@ class _TeamPerformanceCardState extends State<TeamPerformanceCard> {
           ]),
         ),
       );
+
+  /// "Site visits 3/25 · Self meetings 2/10 …" for a tooltip.
+  String _partsText(TargetProductivity p) => p.hasTarget
+      ? [
+          for (final (label, t) in p.parts) '$label ${t.achieved}/${t.target}',
+        ].join(' · ')
+      : 'No approved target $_monthWord';
+
+  /// Wide table: the percentage over a bar.
+  Widget _productivityCell(TargetProductivity p) => Tooltip(
+        message: _partsText(p),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          child: Column(children: [
+            Text(
+              p.hasTarget ? p.label : 'No target',
+              textAlign: TextAlign.center,
+              style: p.hasTarget
+                  ? TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _productivityColor(context, p),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  : TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.fomraTextTertiary,
+                    ),
+            ),
+            const SizedBox(height: 4),
+            _Bar.productivity(p),
+          ]),
+        ),
+      );
+
+  /// Phone team block: a small badge next to the name.
+  Widget _productivityPill(TargetProductivity p) {
+    final color = _productivityColor(context, p);
+    return Tooltip(
+      message: _partsText(p),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: p.hasTarget ? color.withValues(alpha: 0.12) : null,
+          borderRadius: BorderRadius.circular(12),
+          border: p.hasTarget ? null : Border.all(color: context.fomraBorder),
+        ),
+        child: Text(
+          p.hasTarget ? p.label : 'No target',
+          style: TextStyle(
+            fontSize: p.hasTarget ? 13.5 : 11,
+            fontWeight: FontWeight.w800,
+            color: p.hasTarget ? color : context.fomraTextTertiary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Your own row on a phone: the first, bolder line.
+  Widget _productivityLine(TargetProductivity p) => Tooltip(
+        message: _partsText(p),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 5),
+          child: Row(children: [
+            SizedBox(
+              width: 112,
+              child: Text('Productivity',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.fomraTextPrimary,
+                  )),
+            ),
+            Expanded(child: _Bar.productivity(p, height: 7)),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 58,
+              child: Text(
+                p.label,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: p.hasTarget
+                      ? _productivityColor(context, p)
+                      : context.fomraTextTertiary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  /// A broker column for someone without that target.
+  Widget _noTarget() => Text('—',
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 14, color: context.fomraTextTertiary));
 
   Widget _pipeline(TeamPerformanceRow r, {bool compact = false}) {
     Widget tile(String label, List<LandLead> leads, Color color,
@@ -604,19 +878,34 @@ Color _paceColor(BuildContext context, TargetPace pace, int achieved) =>
         achieved > 0 ? context.fomraTextPrimary : context.fomraTextTertiary,
     };
 
+Color _productivityColor(BuildContext context, TargetProductivity p) =>
+    _paceColor(context, p.pace, p.percent > 0 ? 1 : 0);
+
 class _Bar extends StatelessWidget {
-  final MonthlyTargetProgress p;
-  const _Bar(this.p);
+  final double value;
+  final TargetPace pace;
+  final int achieved;
+  final double height;
+
+  _Bar(MonthlyTargetProgress p)
+      : value = p.hasTarget ? p.completionPercent / 100 : 0,
+        pace = paceOf(p),
+        achieved = p.achieved,
+        height = 5;
+
+  _Bar.productivity(TargetProductivity p, {this.height = 5})
+      : value = p.percent / 100,
+        pace = p.pace,
+        achieved = p.percent > 0 ? 1 : 0;
 
   @override
   Widget build(BuildContext context) {
-    final pace = paceOf(p);
-    final color = _paceColor(context, pace, p.achieved);
+    final color = _paceColor(context, pace, achieved);
     return ClipRRect(
       borderRadius: BorderRadius.circular(4),
       child: LinearProgressIndicator(
-        value: p.hasTarget ? p.completionPercent / 100 : 0,
-        minHeight: 5,
+        value: value,
+        minHeight: height,
         backgroundColor: pace == TargetPace.none
             ? context.fomraDivider
             : color.withValues(alpha: 0.15),
