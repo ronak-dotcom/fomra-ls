@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../config/counting_tile_provider.dart';
 import '../config/maptiler_tiles.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
@@ -272,6 +273,7 @@ class _LeadLocationMapCardState extends State<LeadLocationMapCard> {
                       TileLayer(
                         urlTemplate: widget.tileUrl,
                         userAgentPackageName: 'in.fomrahousing.fomrals',
+                        tileProvider: CountingTileProvider(),
                       ),
                       MarkerLayer(markers: [
                         Marker(

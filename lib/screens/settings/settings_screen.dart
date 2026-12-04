@@ -27,6 +27,7 @@ import '../employee_management/employee_management_portal_screen.dart';
 import 'employee_monthly_targets_page.dart';
 import 'error_log_page.dart';
 import 'feature_controls_page.dart';
+import 'map_usage_page.dart';
 import 'monthly_targets_management_page.dart';
 import '../../services/csv_saver_stub.dart'
     if (dart.library.html) '../../services/csv_saver_web.dart'
@@ -107,6 +108,18 @@ class SettingsScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const FeatureControlsPage(),
+                    ),
+                  ),
+                ),
+              if (isManagement)
+                _SettingsTile(
+                  icon: Icons.map_outlined,
+                  label: 'Map usage',
+                  accent: AppColors.success,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MapUsagePage(),
                     ),
                   ),
                 ),
