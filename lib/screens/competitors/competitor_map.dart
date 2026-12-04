@@ -40,7 +40,8 @@ class CompetitorMap extends StatefulWidget {
 }
 
 class _CompetitorMapState extends State<CompetitorMap> {
-  bool _satellite = true;
+  // Street map first, like every map; satellite is one tap away.
+  bool _satellite = false;
   CompetitorProject? _selected;
 
   /// Stages switched off in the legend, and whether our lead pins show.

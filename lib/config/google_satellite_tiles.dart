@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../services/map_tile_usage.dart';
+
 /// Google satellite imagery (Map Tiles API, 2D tiles) for the satellite view.
 /// On only when a key is built in (`--dart-define=GOOGLE_MAPS_KEY=…`, set from
 /// the Vercel env var of the same name); otherwise MapTiler's satellite stays.
@@ -10,6 +12,10 @@ import 'package:http/http.dart' as http;
 /// Google tiles need a session token, created once and renewed before it
 /// expires. Until it is ready (or if Google refuses, e.g. the daily limit is
 /// reached), maps use the MapTiler / Esri satellite instead.
+///
+/// Google is used only while this month's Google tiles are under the limit
+/// in Settings › Map usage (near the free allowance); past it, and until the
+/// month's count is known, the satellite view is MapTiler / Esri again.
 abstract final class GoogleSatelliteTiles {
   static const apiKey = String.fromEnvironment('GOOGLE_MAPS_KEY');
 
@@ -21,6 +27,7 @@ abstract final class GoogleSatelliteTiles {
 
   /// The tile address while a session is valid, else null.
   static String? get urlTemplate {
+    if (!isConfigured || !MapTileUsage.instance.googleAllowed) return null;
     final s = _session;
     final exp = _expires;
     if (s == null || exp == null || DateTime.now().isAfter(exp)) {

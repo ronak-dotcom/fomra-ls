@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 
+import 'counting_tile_provider.dart';
 import 'google_satellite_tiles.dart';
 
 /// MapTiler raster tiles (OpenMapTiles / OMT schema).
@@ -98,8 +98,9 @@ class MapTilerTiles {
       userAgentPackageName: packageName,
       maxZoom: 22,
       // Cancel off-screen tile requests so the visible tiles load first — the
-      // biggest perceived-speed win for flutter_map (esp. on web).
-      tileProvider: CancellableNetworkTileProvider(),
+      // biggest perceived-speed win for flutter_map (esp. on web) — and count
+      // each tile loaded (Settings › Map usage).
+      tileProvider: CountingTileProvider(),
       // Keep more tiles around and preload a ring so panning/first paint is
       // smoother instead of loading tile-by-tile.
       keepBuffer: 4,
