@@ -9,6 +9,11 @@ class AppNotification {
   final String? referenceId;
   bool isRead;
 
+  /// Drop requests (the notification IS the request): when it was approved,
+  /// rejected or closed by the lead being dropped. Null = still waiting —
+  /// opening the notification (is_read) does not decide it.
+  final DateTime? resolvedAt;
+
   AppNotification({
     required this.id,
     required this.title,
@@ -19,6 +24,7 @@ class AppNotification {
     this.leadId,
     this.referenceId,
     this.isRead = false,
+    this.resolvedAt,
   });
 
   factory AppNotification.fromRow(Map<String, dynamic> r) => AppNotification(
@@ -31,6 +37,8 @@ class AppNotification {
         leadId: r['lead_id'] as String?,
         referenceId: r['reference_id'] as String?,
         isRead: r['is_read'] as bool? ?? false,
+        resolvedAt:
+            DateTime.tryParse(r['resolved_at'] as String? ?? '')?.toLocal(),
       );
 
   static NotificationType _typeFromName(String? name) => switch (name) {

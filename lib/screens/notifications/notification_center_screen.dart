@@ -12,6 +12,7 @@ import '../../services/notifications_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
+import '../../utils/notification_text.dart';
 import '../../widgets/fomra_app_shell.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_loader.dart';
@@ -270,6 +271,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           else
             ..._filtered.map((n) {
               final accent = n.type.color;
+              final lead = NotificationText.lead(
+                  n, AppStore.instance.displayNameForLeadId);
+              final message = NotificationText.message(n);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: AppCard(
@@ -329,10 +333,21 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                 color: context.fomraTextPrimary,
                               ),
                             ),
-                            if (n.message.isNotEmpty) ...[
+                            if (lead.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                lead,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                            if (message.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
-                                n.message,
+                                message,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: context.fomraTextSecondary,
