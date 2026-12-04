@@ -167,9 +167,12 @@ void main() {
         ],
       ),
     );
+    // Productivity: 2/25 (8%), 1/10 (10%), 1/8 (12.5%) → average 10%.
+    expect(data.sections.first.headers[1], 'Productivity');
     expect(data.sections.first.rows, [
-      ['Devaraj', '2 / 25', '1 / 10', '1 / 8', '1', '0'],
+      ['Devaraj', '10%', '2 / 25', '1 / 10', '1 / 8', '1', '0'],
     ]);
+    expect(data.sections.first.title, endsWith('team productivity 10%'));
   });
 
   test('Land bank value: acres and rupees at each stage', () {

@@ -4,6 +4,9 @@ import '../models/monthly_target_submission.dart';
 import '../utils/lead_location_parser.dart';
 import 'management_bi_metrics.dart';
 import 'monthly_target_progress.dart';
+import 'target_productivity.dart';
+
+export 'target_productivity.dart' show TargetPace, paceOf, TargetProductivity;
 
 /// One line of a monthly target: what was achieved this month, against the
 /// approved target (0 = none set), and the lands behind the number.
@@ -16,22 +19,11 @@ class TargetLine {
   int get target => progress.target;
 }
 
-/// How an executive is pacing against a target for today's date.
-enum TargetPace { none, onPace, behind, farBehind }
-
-TargetPace paceOf(MonthlyTargetProgress p) {
-  if (!p.hasTarget) return TargetPace.none;
-  if (p.isOnTrack) return TargetPace.onPace;
-  // At least 60% of where an even run-rate would have them today.
-  return p.achieved >= p.expectedToday * 0.6
-      ? TargetPace.behind
-      : TargetPace.farBehind;
-}
-
 /// Home "Team Performance": per executive, site visits today / this week /
 /// this month (new Lead IDs), self and management meetings this month (first
 /// per land), each against the month's approved target, plus their pipeline.
-/// Ranked by site visits this month.
+/// Broker meetings and new brokers count when targeted. [productivity] puts
+/// the month's targets together. Ranked by site visits this month.
 class TeamPerformanceRow {
   final String executive;
   final int rank;
@@ -40,6 +32,11 @@ class TeamPerformanceRow {
   final TargetLine siteVisits;
   final TargetLine selfMeetings;
   final TargetLine managementMeetings;
+
+  /// Optional targets (0 when not set): the first meeting with the broker
+  /// present on a land, and brokers new to this executive.
+  final TargetLine brokerMeetings;
+  final TargetLine newBrokers;
 
   /// Pipeline (all time): every Lead ID they created, and those now in
   /// negotiation, legal and closed (signed).
@@ -61,6 +58,8 @@ class TeamPerformanceRow {
     required this.siteVisits,
     required this.selfMeetings,
     required this.managementMeetings,
+    required this.brokerMeetings,
+    required this.newBrokers,
     required this.leads,
     required this.negotiation,
     required this.legal,
@@ -69,9 +68,26 @@ class TeamPerformanceRow {
     required this.openByAge,
   });
 
+  /// The month's targets put together: the average share done of each
+  /// target set (each capped at 100%).
+  TargetProductivity get productivity => TargetProductivity.of([
+        ('Site visits', siteVisits.progress),
+        ('Self meetings', selfMeetings.progress),
+        ('Management meetings', managementMeetings.progress),
+        ('Broker meetings', brokerMeetings.progress),
+        ('New brokers', newBrokers.progress),
+      ]);
+
+  /// Broker targets are optional; these are the ones set this month.
+  List<(String, TargetLine)> get brokerTargets => [
+        if (brokerMeetings.target > 0) ('Broker meetings', brokerMeetings),
+        if (newBrokers.target > 0) ('New brokers', newBrokers),
+      ];
+
   /// [leads] and [meetings] are what the viewer may see; pass ALL meetings so
   /// "first meeting on a land" is judged on its whole history. [targets] are
-  /// this month's submissions (only approved ones count). [now] is local.
+  /// this month's submissions (only approved ones count). [now] is local;
+  /// for a past month pass its last moment to get the month's final count.
   static List<TeamPerformanceRow> build({
     required List<LandLead> leads,
     required List<LandLeadMeeting> meetings,
@@ -155,6 +171,12 @@ class TeamPerformanceRow {
             meetingsBy(firsts.self, k)),
         managementMeetings: line(values, TargetCategory.managementMeetings.key,
             meetingsBy(firsts.management, k)),
+        brokerMeetings: line(values, TargetCategory.brokerMeetings.key,
+            meetingsBy(firsts.broker, k)),
+        newBrokers: line(values, TargetCategory.newBrokers.key, [
+          for (final b in NewBrokers.firstSeen(mine))
+            if (inMonth(b.$1)) b,
+        ]),
         leads: mine,
         negotiation: [
           for (final l in mine)
@@ -204,6 +226,8 @@ class TeamPerformanceRow {
         siteVisits: siteVisits,
         selfMeetings: selfMeetings,
         managementMeetings: managementMeetings,
+        brokerMeetings: brokerMeetings,
+        newBrokers: newBrokers,
         leads: leads,
         negotiation: negotiation,
         legal: legal,
