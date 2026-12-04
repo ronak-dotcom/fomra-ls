@@ -16,6 +16,7 @@ import '../services/notification_hub.dart';
 import '../services/push_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
+import '../utils/notification_text.dart';
 import 'ui/app_components.dart';
 
 bool _isMonthlyTargetNotification(AppNotification n) =>
@@ -344,7 +345,9 @@ class _NotificationsDropdown extends StatelessWidget {
                                               ? FontWeight.normal
                                               : FontWeight.w600,
                                           fontSize: 13.5)),
-                                  subtitle: Text(n.message,
+                                  subtitle: Text(
+                                      NotificationText.summary(n,
+                                          AppStore.instance.displayNameForLeadId),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 12)),
@@ -606,9 +609,11 @@ class _ToastCardState extends State<_ToastCard>
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            if (d.message.isNotEmpty)
+                            if (NotificationText.summary(
+                                    d, AppStore.instance.displayNameForLeadId)
+                                case final text when text.isNotEmpty)
                               Text(
-                                d.message,
+                                text,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(

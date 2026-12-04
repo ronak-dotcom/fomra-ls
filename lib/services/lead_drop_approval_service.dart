@@ -28,7 +28,9 @@ class LeadDropApprovalRequest {
   String get id => notification.id;
   String get leadId => notification.leadId ?? '';
   DateTime get createdAt => notification.time;
-  bool get isPending => !notification.isRead;
+  /// Waiting until approved or rejected — opening the notification (read)
+  /// does not take it off Approvals.
+  bool get isPending => notification.resolvedAt == null;
 
   /// The drop request IS the notification, so its audience is who it's
   /// currently waiting on ('management' or an approver's email).
@@ -117,11 +119,14 @@ class LeadDropApprovalService {
         ? 'management'
         : (AuthService.instance.currentUser?.email ?? '').trim().toLowerCase();
     if (audience.isEmpty) return const [];
-    final notifications =
-        await NotificationsService.getAll(audience: audience);
+    // Waiting = not yet approved or rejected. Opening the notification (read)
+    // does not count, so asking for undecided ones directly.
+    final notifications = await NotificationsService.waitingRequests(
+      audience: audience,
+      titlePrefix: _requestPrefix,
+    );
     return notifications
         .where(isDropRequest)
-        .where((notification) => !notification.isRead)
         .map(toRequest)
         .whereType<LeadDropApprovalRequest>()
         .toList();
@@ -172,7 +177,7 @@ class LeadDropApprovalService {
       AppStore.instance.updateLeadStatus(request.leadId, LeadStatus.dropped);
     }
 
-    await NotificationsService.markRead(request.id);
+    await NotificationsService.resolve(request.id);
     await _notifySubmitter(
       request,
       type: approve ? 'verification' : 'alert',

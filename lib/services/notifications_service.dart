@@ -56,6 +56,26 @@ class NotificationsService {
         .toList();
   }
 
+  /// Requests addressed to [audience] that nobody has decided yet (however
+  /// old, read or not), newest first. [titlePrefix] picks the kind, e.g.
+  /// 'Drop request · '.
+  static Future<List<AppNotification>> waitingRequests({
+    required String audience,
+    required String titlePrefix,
+  }) async {
+    final rows = await _db
+        .from('notifications')
+        .select()
+        .eq('audience', audience)
+        .eq('type', 'pending_approval')
+        .like('title', '$titlePrefix%')
+        .isFilter('resolved_at', null)
+        .order('created_at', ascending: false);
+    return (rows as List)
+        .map((r) => AppNotification.fromRow(r as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Insert a notification for an audience ('management' | 'employee').
   /// Fire-and-forget from the UI; failures are swallowed by the caller.
   static Future<void> create({
@@ -97,6 +117,15 @@ class NotificationsService {
 
   static Future<void> markRead(String id) async {
     await _db.from('notifications').update({'is_read': true}).eq('id', id);
+  }
+
+  /// Marks a request notification decided (approved / rejected): it leaves
+  /// the approver's queue. Reading it alone never does that.
+  static Future<void> resolve(String id) async {
+    await _db.from('notifications').update({
+      'is_read': true,
+      'resolved_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id);
   }
 
   /// Re-addresses an existing notification to a different audience (used by the
