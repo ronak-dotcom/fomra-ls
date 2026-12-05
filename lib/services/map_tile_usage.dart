@@ -15,9 +15,10 @@ class MapTileUsage with WidgetsBindingObserver {
   MapTileUsage._();
   static final MapTileUsage instance = MapTileUsage._();
 
-  /// Used when the limit has not been read yet: 90% of Google's 100,000 free
-  /// 2D map tiles a month.
-  static const defaultGoogleLimit = 90000;
+  /// Used when the limit has not been read yet: 90% of the 70,000 free calls
+  /// a month that India pricing gives each Google Maps product (the lowest
+  /// figure Google shows; Settings › Map usage holds the real limit).
+  static const defaultGoogleLimit = 63000;
 
   static const _flushEvery = Duration(seconds: 45);
   static const _flushAt = 300;
