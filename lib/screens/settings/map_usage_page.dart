@@ -106,7 +106,7 @@ class _MapUsagePageState extends State<MapUsagePage> {
   Future<void> _saveLimit() async {
     final value = int.tryParse(_limit.text.replaceAll(',', '').trim());
     if (value == null || value < 0) {
-      AppFeedback.warning(context, 'Enter the number of tiles, e.g. 90000.');
+      AppFeedback.warning(context, 'Enter the number of tiles, e.g. 63000.');
       return;
     }
     setState(() => _saving = true);
@@ -312,9 +312,10 @@ class _MapUsagePageState extends State<MapUsagePage> {
           ]),
           const SizedBox(height: 6),
           Text(
-            "Google's free allowance is 100,000 tiles a month (700,000 on "
-            'India pricing). 90,000 keeps a margin; raise it once India '
-            'pricing shows on the Google account.',
+            'On India pricing Google gives 70,000 free calls a month per '
+            'product; Map Tiles may get more (up to 700,000). Check Google '
+            'Maps Platform › Quotas, and keep this limit about 10% under the '
+            'free amount — 63,000 for 70,000.',
             style: TextStyle(
                 fontSize: 12, height: 1.35, color: context.fomraTextTertiary),
           ),
