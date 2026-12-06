@@ -169,6 +169,10 @@ class _FilteredLeadsScreenState extends State<FilteredLeadsScreen> {
                     hintText: 'Search within this list — name, village, '
                         'district, survey no…',
                     showReviewStatus: widget.reviewFilter == null,
+                    leads: [
+                      for (final l in allLeads)
+                        if (_matchesSearch(l)) l,
+                    ],
                   ),
                 ],
               ],

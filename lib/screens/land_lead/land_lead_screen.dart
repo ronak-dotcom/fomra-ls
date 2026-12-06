@@ -933,6 +933,8 @@ class _LandLeadScreenState extends State<LandLeadScreen> {
       context: context,
       initial: _filters,
       employeeNames: _isManagement ? _employeeNames : const [],
+      // Counts and "Show N leads" over the list as searched.
+      leads: _leads.where(_matchesSearch).toList(),
     );
     if (applied != null && mounted) _applyFilters(applied);
   }

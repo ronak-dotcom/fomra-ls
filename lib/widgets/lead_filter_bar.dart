@@ -26,6 +26,10 @@ class LeadFilterBar extends StatefulWidget {
   final bool showPendingStatus;
   final bool showReviewStatus;
 
+  /// The list being filtered (before these filters, search applied), so the
+  /// panel can show counts and "Show N leads". Optional.
+  final List<LandLead>? leads;
+
   const LeadFilterBar({
     super.key,
     required this.filters,
@@ -35,6 +39,7 @@ class LeadFilterBar extends StatefulWidget {
     this.showLeadSource = true,
     this.showPendingStatus = true,
     this.showReviewStatus = true,
+    this.leads,
   });
 
   @override
@@ -81,6 +86,7 @@ class _LeadFilterBarState extends State<LeadFilterBar> {
       showLeadSource: widget.showLeadSource,
       showPendingStatus: widget.showPendingStatus,
       showReviewStatus: widget.showReviewStatus,
+      leads: widget.leads,
     );
     if (applied == null || !mounted) return;
     widget.filters.assignFrom(applied);
