@@ -123,10 +123,14 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
     return list;
   }
 
-  List<LandLead> get _filteredLeads {
+  List<LandLead> get _filteredLeads => _filterLeads();
+
+  /// The map's leads through its own controls, and (unless [more] is false)
+  /// the "More filters" panel too.
+  List<LandLead> _filterLeads({bool more = true}) {
     final q = _search.trim().toLowerCase();
     return _scopedLeads.where((l) {
-      if (!_moreFilters.matches(l)) return false;
+      if (more && !_moreFilters.matches(l)) return false;
       if (_stages.isNotEmpty && !_stages.contains(l.status)) return false;
       if (_executive.isNotEmpty &&
           !_executive.contains(l.createdByName.trim())) {
@@ -714,7 +718,16 @@ class _LeadsMapScreenState extends State<LeadsMapScreen> {
               final applied = await showLandWorkspaceFilterPanel(
                 context: context,
                 initial: _moreFilters,
-                showPendingStatus: true,
+                // Counted over what the map's own controls already let
+                // through, and without the sections those controls are.
+                leads: _filterLeads(more: false),
+                hide: const {
+                  FilterSection.stage,
+                  FilterSection.executive,
+                  FilterSection.broker,
+                  FilterSection.dates,
+                  FilterSection.review,
+                },
               );
               if (applied != null) {
                 apply(() => _moreFilters.assignFrom(applied));

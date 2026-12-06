@@ -30,18 +30,18 @@ void main() {
   testWidgets('review section is offered as compact chips on normal lists',
       (t) async {
     await _openPanel(t, showReviewStatus: true);
-    await t.scrollUntilVisible(find.text('Property Review'), 300,
+    await t.scrollUntilVisible(find.text('Property review & meetings'), 300,
         scrollable: find.byType(Scrollable).last);
-    expect(find.text('Property Review'), findsOneWidget);
+    expect(find.text('Property review & meetings'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Overdue'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Upcoming'), findsOneWidget);
   });
 
   testWidgets('review section is hidden on review-status lists', (t) async {
     await _openPanel(t, showReviewStatus: false);
-    expect(find.text('Property Review'), findsNothing);
+    expect(find.text('Property review & meetings'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'Upcoming'), findsNothing);
-    // The rest of the panel is still there.
-    expect(find.text('Lead Status'), findsOneWidget);
+    // The rest of the panel is still there (meetings stay, on their own).
+    expect(find.text('Stage'), findsOneWidget);
   });
 }
