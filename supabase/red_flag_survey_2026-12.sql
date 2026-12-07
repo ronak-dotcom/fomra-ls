@@ -1,10 +1,11 @@
--- Red flags v3: each map find carries the revenue survey it is in.
+-- Red flags v4: each map find carries the revenue survey it is in (v4: a
+-- find crossing the land is named as on this land, not the plot next door).
 --
--- Apply AFTER the server that writes v3 checks is live: the claim below
--- re-checks every lead whose saved check is older than v3, and an older
--- server would keep writing v2 (re-claimed again and again).
+-- Apply AFTER the server that writes v4 checks is live: the claim below
+-- re-checks every lead whose saved check is older than v4, and an older
+-- server would keep writing v3 (re-claimed again and again).
 
--- Re-check when the saved check is older than version 3 (also: never
+-- Re-check when the saved check is older than version 4 (also: never
 -- checked, older than 60 days, or incomplete for 6 hours).
 create or replace function public.red_flag_claim(p_secret text, p_limit integer default 1)
 returns table(lead_id text, gps text, failures integer, survey_number text,
@@ -37,7 +38,7 @@ begin
       and (f.lead_id is null
            or f.checked_at < now() - interval '60 days'
            or (case when f.payload->>'v' ~ '^[0-9]+$'
-                    then (f.payload->>'v')::int else 0 end) < 3
+                    then (f.payload->>'v')::int else 0 end) < 4
            or (coalesce(f.payload->>'complete', 'false') <> 'true'
                and f.checked_at < now() - interval '6 hours'))
       and (a.next_try_at is null or a.next_try_at <= now())

@@ -242,7 +242,7 @@ test('lead #38 layout: 203 is 22 m from the land and needs a records check', asy
     getJson: fakeTngis(),
     now: () => new Date('2026-12-03T00:00:00Z'),
   });
-  assert.equal(p.v, 3);
+  assert.equal(p.v, 4);
   assert.equal(p.land.source, 'records');
   assert.equal(p.land.label, '201/1A');
   assert.ok(Math.abs(p.land.acres - 1.21) < 0.05);
@@ -300,6 +300,21 @@ test('a red flag on the land itself is marked as on the land', () => {
     { survey: '203', onLand: false });
   // Off the map we read.
   assert.equal(locate({ type: 'Point', coordinates: at(500, 500) }), null);
+});
+
+test('a line crossing the land and the plot next door names the land', () => {
+  const plots = [
+    // Shares the land's east edge, so it is 0 m from the land too.
+    plot('202', square(71, 0, 22)),
+    plot('201/1A', square(1, 0, 70)),
+  ];
+  const measure = measurer(LAT, LON, [plots[1].geometry]);
+  const locate = surveyLocator(plots, LAT, LON, measure, new Set(['208|201/1A']));
+  const line = { type: 'LineString', coordinates: [at(-10, 20), at(130, 20)] };
+  assert.deepEqual(locate(line), { survey: '201/1A', onLand: true });
+  // Only next door: named as next door.
+  assert.deepEqual(locate({ type: 'Point', coordinates: at(80, 10) }),
+    { survey: '202', onLand: false });
 });
 
 test('one source failing still gives an answer, marked incomplete', async () => {
