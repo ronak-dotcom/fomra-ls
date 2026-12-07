@@ -100,9 +100,9 @@ class _ReviewNotesPageState extends State<ReviewNotesPage> {
         children: [
           SectionHeader(
             title: 'Review notes',
-            subtitle: 'The notes everyone picks from when reviewing a property '
-                '(they can still choose "Other" and type one). Add, rename, '
-                'drag to reorder, or hide one — changes show on every phone.',
+            subtitle: 'The only notes anyone can pick when reviewing a '
+                'property. Add, rename, drag to reorder, or hide one — '
+                'changes show on every phone straight away.',
             icon: Icons.rate_review_outlined,
             trailing: TextButton.icon(
               onPressed: () => _edit(),
