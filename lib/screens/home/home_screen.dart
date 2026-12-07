@@ -52,6 +52,9 @@ import '../../analytics/team_performance.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../services/lead_reopen_service.dart';
 import '../../services/lead_change_approval_service.dart';
+import '../../services/my_requests_service.dart';
+import '../../models/my_request.dart';
+import '../../widgets/my_requests_view.dart';
 import '../../services/land_lead_rename_service.dart';
 import '../../models/lead_change_request.dart';
 import '../../models/land_lead_rename_request.dart';
@@ -91,6 +94,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Executive: my own reviews waiting for approval.
   List<LeadReview> _myPendingReviews = [];
+
+  /// What this person sent for approval (not Management): waiting first.
+  List<MyRequest> _myRequests = const [];
+
+  Future<void> _loadMyRequests() async {
+    final list = await MyRequestsService.load();
+    if (mounted) setState(() => _myRequests = list);
+  }
 
   Future<void> _loadMyPendingReviews() async {
     final list = await LeadReviewService.myPending();
@@ -161,6 +172,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _loadTargetActivity();
       _loadOverdueFollowUps();
       if (!_canApprove) _loadMyPendingReviews();
+      _loadMyRequests();
+      MyRequestsService.changed.addListener(_loadMyRequests);
       // Re-scope the Monthly Target card when the Team / Individual toggle flips.
       ViewScope.instance.addListener(_loadMonthlyTarget);
     }
@@ -207,6 +220,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _loadTargetActivity(),
           _loadOverdueFollowUps(),
           if (!_canApprove) _loadMyPendingReviews(),
+          _loadMyRequests(),
         ],
       ]);
       if (mounted) AppFeedback.success(context, 'Up to date.');
@@ -367,6 +381,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() {});
     if (_canApprove) _loadPendingApprovals();
+    // A decision on something this person asked for arrives as a notice.
+    if (!_isManagement) _loadMyRequests();
   }
 
   /// Make sure leads are loaded so both the management leaderboard and an
@@ -407,6 +423,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AppStore.instance.removeListener(_onStoreUpdate);
     CompetitorService.instance.removeListener(_onCompetitorsChanged);
     NotificationHub.instance.removeListener(_onNotificationsChanged);
+    MyRequestsService.changed.removeListener(_loadMyRequests);
     ViewScope.instance.removeListener(_loadMonthlyTarget);
     super.dispose();
   }
@@ -899,7 +916,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       myLeadIds: {for (final l in _homeSummaryLeads) l.leadId},
       allLeads: AppStore.instance.leads,
     );
+    final myWaiting = [
+      for (final r in _myRequests)
+        if (r.isWaiting) r
+    ];
     return [
+      AttentionItem(
+        icon: Icons.hourglass_top_rounded,
+        color: AppColors.warning,
+        title: 'Sent for approval',
+        subtitle: myWaiting.isEmpty
+            ? 'Your requests waiting for a decision'
+            : 'Waiting for a decision · oldest sent '
+                '${myWaiting.first.sentLabel(DateTime.now()).replaceFirst('Sent ', '')}',
+        count: myWaiting.length,
+        clearLabel: 'requests',
+        onTap: () => showMyRequestsSheet(context,
+            requests: _myRequests, onOpenLead: _openLeadById),
+      ),
       if (_canApprove)
         AttentionItem(
           icon: Icons.approval_outlined,

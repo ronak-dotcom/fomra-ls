@@ -4,6 +4,7 @@ import '../models/lead_change_request.dart';
 import 'audit_log_service.dart';
 import 'auth_service.dart';
 import 'notifications_service.dart';
+import 'my_requests_service.dart';
 
 /// Human-readable labels for LandLeadService._auditedFields' column names,
 /// used when showing a pending change request to management. Kept here
@@ -60,6 +61,7 @@ class LeadChangeApprovalService {
       message: '$userName wants to change: $summary.',
       leadId: leadId,
     );
+    MyRequestsService.bump();
   }
 
   static Future<List<LeadChangeRequest>> getPending() async {

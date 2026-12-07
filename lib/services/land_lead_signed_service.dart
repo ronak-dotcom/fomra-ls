@@ -9,6 +9,7 @@ import 'approval_chain.dart';
 import 'auth_service.dart';
 import 'land_lead_service.dart';
 import 'notifications_service.dart';
+import 'my_requests_service.dart';
 
 /// Signed-off approval workflow: an employee submits a lead as "Project Signed"
 /// (with supporting photos/documents). The request stays pending until
@@ -65,6 +66,7 @@ class LandLeadSignedService {
     } catch (_) {
       // Request is saved even if the notification insert fails.
     }
+    MyRequestsService.bump();
 
     return request;
   }

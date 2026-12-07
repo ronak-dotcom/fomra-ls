@@ -8,6 +8,7 @@ import 'auth_service.dart';
 import 'land_lead_service.dart';
 import 'notifications_service.dart';
 import 'role_access.dart';
+import 'my_requests_service.dart';
 
 /// Reopening a dropped lead: Management, a Reporting Manager or a Head does
 /// it straight away; an executive asks, and one of them (their RM, their
@@ -121,6 +122,7 @@ class LeadReopenService {
         // Saved; it still shows in Approvals.
       }
     }
+    MyRequestsService.bump();
     return req;
   }
 

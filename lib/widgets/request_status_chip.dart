@@ -16,6 +16,19 @@ class RequestStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = RequestStatus.of(notification);
     if (state == null) return const SizedBox.shrink();
+    return RequestStateChip(
+        state: state, label: RequestStatus.label(notification));
+  }
+}
+
+/// The coloured tag for a request's [state], with [label] as its text.
+class RequestStateChip extends StatelessWidget {
+  final RequestState state;
+  final String label;
+  const RequestStateChip({super.key, required this.state, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
     final (color, icon) = switch (state) {
       RequestState.waiting => (AppColors.warning, Icons.hourglass_top_rounded),
       RequestState.approved => (AppColors.success, Icons.check_circle_rounded),
@@ -36,7 +49,7 @@ class RequestStatusChip extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              RequestStatus.label(notification),
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

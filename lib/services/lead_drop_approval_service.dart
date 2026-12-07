@@ -7,6 +7,7 @@ import '../services/approval_chain.dart';
 import '../services/auth_service.dart';
 import '../services/land_lead_service.dart';
 import '../services/notifications_service.dart';
+import 'my_requests_service.dart';
 
 class LeadDropApprovalRequest {
   final AppNotification notification;
@@ -89,6 +90,7 @@ class LeadDropApprovalService {
       leadId: leadId,
       referenceId: leadId,
     );
+    MyRequestsService.bump();
     return LeadDropApprovalRequest(
       notification: created,
       reason: reason,
