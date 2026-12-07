@@ -525,4 +525,76 @@ void main() {
       await t.pump(const Duration(seconds: 5));
     });
   });
+
+  group('which survey a red flag is in', () {
+    test('items read and show their survey', () {
+      final ht = RedFlagItem.fromJson({
+        'kind': 'ht',
+        'what': '33 kV line',
+        'name': 'NAVALUR',
+        'distanceM': 29,
+        'level': 'red',
+        'source': 'TNGIS',
+        'survey': '203',
+      })!;
+      expect(ht.survey, '203');
+      expect(ht.surveyText, 'S.No. 203');
+      final onLand = RedFlagItem.fromJson({
+        'kind': 'ht',
+        'what': '33 kV line',
+        'distanceM': 0,
+        'level': 'red',
+        'survey': '201/1A',
+        'surveyOnLand': true,
+      })!;
+      expect(onLand.surveyText, 'on this land (S.No. 201/1A)');
+      // A revenue find is already named by its survey.
+      final natham = RedFlagItem.fromJson({
+        'kind': 'revenue',
+        'what': 'Village natham',
+        'name': 'Survey 183/4',
+        'distanceM': 42,
+        'level': 'red',
+        'survey': '183/4',
+      })!;
+      expect(natham.surveyText, '');
+      // Checks saved before surveys were recorded.
+      expect(RedFlagItem.fromJson(Map<String, dynamic>.from(
+              (_payload['items'] as List).first as Map))!
+          .surveyText, '');
+    });
+
+    test('the banner names the survey of each red kind', () {
+      final check = RedFlagCheck.fromPayload({
+        'kinds': {'ht': 'red', 'burial': 'red'},
+        'items': [
+          {'kind': 'ht', 'what': '33 kV line', 'distanceM': 29,
+           'level': 'red', 'survey': '203'},
+          {'kind': 'ht', 'what': '33 kV line', 'distanceM': 80,
+           'level': 'red', 'survey': '204'},
+          {'kind': 'burial', 'what': 'Burial ground', 'distanceM': 40,
+           'level': 'red', 'survey': '275/2'},
+        ],
+      });
+      final flags = LeadRedFlags(check: check);
+      expect(
+          redKindsWithSurvey([RedFlagKind.burial, RedFlagKind.ht], flags),
+          'Burial / cremation ground (S.No. 275/2), '
+          'HT line / tower (S.No. 203; S.No. 204)');
+      // A person's Yes answer has no survey: the label alone.
+      final answered = LeadRedFlags(check: check, answers: [
+        RedFlagAnswer(
+          id: 'a',
+          leadId: '1',
+          kind: RedFlagKind.burial,
+          present: true,
+          answeredAt: DateTime(2026, 12, 7),
+        ),
+      ]);
+      expect(redKindsWithSurvey([RedFlagKind.burial], answered),
+          'Burial / cremation ground');
+      // Not loaded yet.
+      expect(redKindsWithSurvey([RedFlagKind.ht], null), 'HT line / tower');
+    });
+  });
 }

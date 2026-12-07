@@ -91,11 +91,63 @@ class RedFlagBadge extends StatelessWidget {
   }
 }
 
-/// A strip on the lead's summary card when something is too close.
-class LeadRedFlagBanner extends StatelessWidget {
+/// "HT line / tower (S.No. 203), Burial / cremation ground (S.No. 275/2)":
+/// each red kind with the survey its nearest red find is in, when the check
+/// knows it (a person's Yes answer has no survey: the label alone).
+String redKindsWithSurvey(List<RedFlagKind> kinds, LeadRedFlags? flags) {
+  String one(RedFlagKind k) {
+    final check = flags?.check;
+    if (check == null || flags!.latestAnswer(k) != null) return k.label;
+    final red = [
+      for (final i in check.itemsOf(k))
+        if (i.level == 'red') i,
+    ]..sort((a, b) => a.distanceM.compareTo(b.distanceM));
+    final surveys = <String>[];
+    for (final i in red) {
+      final t = i.survey.trim().isNotEmpty
+          ? (i.surveyOnLand ? 'on this land, S.No. ${i.survey}' : 'S.No. ${i.survey}')
+          : '';
+      if (t.isNotEmpty && !surveys.contains(t)) surveys.add(t);
+    }
+    return surveys.isEmpty
+        ? k.label
+        : '${k.label} (${surveys.take(2).join('; ')})';
+  }
+
+  return kinds.map(one).join(', ');
+}
+
+/// A strip on the lead's summary card when something is too close. Names
+/// the survey a red flag is in once the lead's check has loaded.
+class LeadRedFlagBanner extends StatefulWidget {
   final String leadId;
   final VoidCallback? onOpen;
   const LeadRedFlagBanner({super.key, required this.leadId, this.onOpen});
+
+  @override
+  State<LeadRedFlagBanner> createState() => _LeadRedFlagBannerState();
+}
+
+class _LeadRedFlagBannerState extends State<LeadRedFlagBanner> {
+  LeadRedFlags? _flags;
+  DateTime? _loadedFor;
+
+  String get leadId => widget.leadId;
+  VoidCallback? get onOpen => widget.onOpen;
+
+  /// The lead's check, loaded once per red flag seen (and again after a
+  /// re-check); without it the banner names the kinds only.
+  void _loadIfRed(RedFlagSummary? s) {
+    if (s == null || s.level != RedFlagLevel.red) return;
+    if (_loadedFor != null &&
+        DateTime.now().difference(_loadedFor!) < const Duration(minutes: 2)) {
+      return;
+    }
+    _loadedFor = DateTime.now();
+    RedFlagService.load(leadId).then((f) {
+      if (mounted) setState(() => _flags = f);
+    }).catchError((Object _) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,8 +161,9 @@ class LeadRedFlagBanner extends StatelessWidget {
         }
         final red = s.level == RedFlagLevel.red;
         final color = red ? AppColors.error : AppColors.warning;
+        _loadIfRed(s);
         final text = red
-            ? 'Red flag within 100 m: ${_kindList(s.redKinds)}'
+            ? 'Red flag within 100 m: ${redKindsWithSurvey(s.redKinds, _flags)}'
             : 'To check: ${_amberList(s.amberKinds)}';
         return Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -653,6 +706,7 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
       if (i.name.trim().isNotEmpty) '"${i.name.trim()}"',
     ];
     final tail = [
+      if (i.surveyText.isNotEmpty) i.surveyText,
       '${i.distanceM} m',
       if (i.source.isNotEmpty) i.source,
       if (i.isInfo) 'not a red flag',

@@ -22,7 +22,8 @@
 // natham within 100 m is red; a plot within 100 m whose record is not
 // digitised is amber ("check records").
 
-const RED_FLAG_VERSION = 2;
+// 3: each map item says which revenue plot (survey number) it is in.
+const RED_FLAG_VERSION = 3;
 const RED_M = 100;
 const AMBER_M = 500;
 const INFO_M = 100;
@@ -457,7 +458,9 @@ function parseOsmElements(elements, measure) {
     if (!c) continue;
     const d = measure(osmGeometry(el));
     if (d == null) continue;
-    out.push({ ...c, name: osmName(el.tags), distanceM: d, source: 'OpenStreetMap' });
+    out.push({
+      ...c, name: osmName(el.tags), distanceM: d, source: 'OpenStreetMap', geometry: osmGeometry(el),
+    });
   }
   return out;
 }
@@ -567,7 +570,7 @@ function parseTngisFeatures(read, features, measure) {
     if (!c) continue;
     const d = measure(f.geometry);
     if (d == null) continue;
-    out.push({ ...c, distanceM: d, source: 'TNGIS' });
+    out.push({ ...c, distanceM: d, source: 'TNGIS', geometry: f.geometry });
   }
   return out;
 }
@@ -669,6 +672,7 @@ function readRevenueAround(plots, landKeys) {
           distanceM: d,
           infoOnly: !red,
           source: 'Revenue records',
+          survey: labelOf(p),
         });
       }
       if (rec.cls === 'burial') {
@@ -678,6 +682,7 @@ function readRevenueAround(plots, landKeys) {
           name: `Survey ${labelOf(p)}`,
           distanceM: d,
           source: 'Revenue records',
+          survey: labelOf(p),
         });
       }
     } else if (!isLand && rec.government && d <= RED_M) {
@@ -689,6 +694,7 @@ function readRevenueAround(plots, landKeys) {
         distanceM: d,
         infoOnly: true,
         source: 'Revenue records',
+        survey: labelOf(p),
       });
     }
 
@@ -718,6 +724,48 @@ function readRevenueAround(plots, landKeys) {
     surveysNear: [...surveysNear.values()]
       .sort((a, b) => (b.isLand - a.isLand) || a.distanceM - b.distanceM)
       .slice(0, 40),
+  };
+}
+
+// ── Which survey a red flag is in ───────────────────────────────────────────
+
+/**
+ * A function from a red flag's geometry (an HT line, a shop's point, a
+ * burial ground's outline) to the revenue plot it is in: of the plots it
+ * touches, the one nearest the land — where it matters to this lead.
+ * Returns { survey, onLand } or null when it is off the revenue map we read
+ * (beyond about 400 m of the pin).
+ * [plots] are revenue-map features; [landKeys] their village|label keys that
+ * are the lead's own.
+ */
+function surveyLocator(plots, lat, lon, measure, landKeys = new Set()) {
+  const project = projector(lat, lon);
+  const prepared = [];
+  for (const f of plots) {
+    const parts = toParts(f.geometry, project);
+    if (!parts.polys.length) continue;
+    const p = f.properties || {};
+    const key = `${String(p.village_code ?? '')}|${labelOf(p)}`;
+    prepared.push({
+      label: labelOf(p),
+      parts,
+      fromLand: landKeys.has(key) ? 0 : measure(f.geometry) ?? Infinity,
+      onLand: landKeys.has(key),
+    });
+  }
+  return (geometry) => {
+    if (!geometry) return null;
+    const g = toParts(geometry, project);
+    if (!g.polys.length && !g.paths.length) return null;
+    let best = null;
+    for (const p of prepared) {
+      if (!p.label) continue;
+      if (best && p.fromLand >= best.fromLand) continue;
+      const d = partsDistance(p.parts, g, 0.5);
+      if (d == null || d > 0.5) continue;
+      best = p;
+    }
+    return best ? { survey: best.label, onLand: best.onLand } : null;
   };
 }
 
@@ -755,6 +803,8 @@ function summarise(candidates, { revenueChecked = true } = {}) {
       distanceM: Math.round(c.distanceM),
       level,
       source: c.source,
+      survey: c.survey || '',
+      ...(c.surveyOnLand ? { surveyOnLand: true } : {}),
     });
   }
   const order = (i) => KINDS.indexOf(i.kind);
@@ -852,6 +902,23 @@ async function fetchRedFlags(lat, lon, {
   }
   const revenue = readRevenueAround(measured, landKeys);
 
+  // Which survey each map find is in (revenue finds already know theirs).
+  const mapFinds = [
+    ...(osm.status === 'fulfilled' ? osm.value : []),
+    ...layerOk.flatMap((r) => r.value),
+  ];
+  if (mapFinds.length && plots.length) {
+    const locate = surveyLocator(plots, lat, lon, measure, landKeys);
+    for (const c of mapFinds) {
+      if (c.distanceM > AMBER_M) continue;
+      const at = locate(c.geometry);
+      if (at) {
+        c.survey = at.survey;
+        c.surveyOnLand = at.onLand;
+      }
+    }
+  }
+
   const candidates = [
     ...(osm.status === 'fulfilled' ? osm.value : []),
     ...layerOk.flatMap((r) => r.value),
@@ -905,6 +972,7 @@ module.exports = {
   parseOsmElements,
   parseTngisFeatures,
   summarise,
+  surveyLocator,
   fetchRedFlags,
   tngisBoxUrl,
   tngisParcelsUrl,
