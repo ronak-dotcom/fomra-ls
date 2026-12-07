@@ -126,14 +126,15 @@ create policy "review notes edited by management" on public.review_note_options
   using (public.current_access_role() = 'admin')
   with check (public.current_access_role() = 'admin');
 
--- Started from the notes the team writes most (227 reviews so far).
+-- Started from the notes the team writes most (227 reviews so far), then
+-- trimmed by management (7 Dec): "To meet land owner" became "To meet
+-- landowner again"; "To fix land owner meeting" and "Broker trying for
+-- land owner meeting" were removed.
 insert into public.review_note_options (id, label, sort_order) values
   ('waiting_owner_meeting', 'Waiting for land owner meeting', 1),
-  ('to_meet_land_owner', 'To meet land owner', 2),
-  ('to_fix_owner_meeting', 'To fix land owner meeting', 3),
-  ('broker_arranging_meeting', 'Broker trying for land owner meeting', 4),
-  ('follow_up_meeting', 'Follow up for meeting', 5),
-  ('site_visit', 'Site visit', 6),
-  ('mgmt_site_visit', 'Management site visit', 7),
-  ('mgmt_meeting', 'Management meeting', 8)
+  ('to_meet_land_owner', 'To meet landowner again', 2),
+  ('follow_up_meeting', 'Follow up for meeting', 3),
+  ('site_visit', 'Site visit', 4),
+  ('mgmt_site_visit', 'Management site visit', 5),
+  ('mgmt_meeting', 'Management meeting', 6)
 on conflict (id) do nothing;

@@ -25,13 +25,10 @@ class ReviewNoteOption {
   Map<String, dynamic> toJson() => {'id': id, 'label': label, 'active': active};
 }
 
-/// Used until the shared list loads (and offline with no saved copy) — the
-/// notes the team wrote most.
+/// Used until the shared list loads (and offline with no saved copy).
 const defaultReviewNotes = [
   ReviewNoteOption(id: 'waiting_owner_meeting', label: 'Waiting for land owner meeting'),
-  ReviewNoteOption(id: 'to_meet_land_owner', label: 'To meet land owner'),
-  ReviewNoteOption(id: 'to_fix_owner_meeting', label: 'To fix land owner meeting'),
-  ReviewNoteOption(id: 'broker_arranging_meeting', label: 'Broker trying for land owner meeting'),
+  ReviewNoteOption(id: 'to_meet_land_owner', label: 'To meet landowner again'),
   ReviewNoteOption(id: 'follow_up_meeting', label: 'Follow up for meeting'),
   ReviewNoteOption(id: 'site_visit', label: 'Site visit'),
   ReviewNoteOption(id: 'mgmt_site_visit', label: 'Management site visit'),

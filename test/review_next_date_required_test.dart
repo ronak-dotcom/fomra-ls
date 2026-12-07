@@ -53,15 +53,16 @@ void main() {
     await t.pump();
     expect(save().onPressed, isNotNull);
 
-    // The note is picked from the standard list; "Other" opens a box.
+    // The note can only be picked from the list management keeps.
     expect(find.text('Pick a review note'), findsOneWidget);
-    expect(find.text('Your note'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
     await t.tap(find.byKey(const ValueKey('review-note-choice')));
     await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('Waiting for land owner meeting').last, findsOneWidget);
-    await t.tap(find.text('Other — type a note').last);
+    expect(find.text('To meet landowner again').last, findsOneWidget);
+    expect(find.textContaining('Other'), findsNothing);
+    await t.tap(find.text('Site visit').last);
     await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('Your note'), findsOneWidget);
+    expect(find.text('Site visit'), findsOneWidget);
 
     // Let the history load (it fails offline) and its retries finish.
     for (var i = 0; i < 12; i++) {
