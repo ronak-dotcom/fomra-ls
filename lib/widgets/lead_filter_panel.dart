@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/land_lead.dart';
 import '../models/lead_review.dart';
-import '../models/owner_profile.dart';
 import '../services/app_store.dart';
 import '../services/broker_directory.dart';
 import '../services/meeting_flags_index.dart';
@@ -16,9 +15,7 @@ import 'ui/multi_select_field.dart';
 /// Review controls) can leave them out instead of showing them twice.
 enum FilterSection {
   stage,
-  attention,
   property,
-  ownerType,
   location,
   source,
   broker,
@@ -42,6 +39,8 @@ Future<LandWorkspaceFilters?> showLandWorkspaceFilterPanel({
   List<String> employeeNames = const [],
   List<LandLead>? leads,
   bool showLeadSource = true,
+  // No longer used (the panel has no pending / "needs attention" section);
+  // kept so existing callers still compile.
   bool showPendingStatus = true,
   bool showReviewStatus = true,
   bool brokerMultiSelect = false,
@@ -53,7 +52,6 @@ Future<LandWorkspaceFilters?> showLandWorkspaceFilterPanel({
   final hidden = {
     ...hide,
     if (!showLeadSource) FilterSection.source,
-    if (!showPendingStatus) FilterSection.attention,
     if (!showReviewStatus) FilterSection.review,
     if (employeeNames.isEmpty) FilterSection.executive,
   };
@@ -89,9 +87,9 @@ Future<LandWorkspaceFilters?> showLandWorkspaceFilterPanel({
 }
 
 /// One list of filters, top to bottom, every option a tap-chip (long lists a
-/// searchable picker). Filters that repeat another are not offered: Stage
-/// already covers "High priority" (New + Negotiation) and the old Meeting /
-/// Negotiation / Legal "pending" choices.
+/// searchable picker). Filters that repeat another are not offered (Stage
+/// already covers "High priority" and the old "pending" choices), and owner
+/// type / "needs attention" are left out as not needed.
 class LeadFilterPanel extends StatefulWidget {
   final LandWorkspaceFilters initial;
   final List<String> employeeNames;
@@ -120,12 +118,6 @@ const _acreRanges = <(String, double?, double?)>[
   ('2–5 ac', 2, 5),
   ('5–10 ac', 5, 10),
   ('10+ ac', 10, null),
-];
-
-/// "Needs attention": the two pending checks Stage does not already cover.
-const _attention = <(String, String)>[
-  ('survey', 'Survey number missing'),
-  ('overdue', 'Open 14+ days'),
 ];
 
 class _LeadFilterPanelState extends State<LeadFilterPanel> {
@@ -204,9 +196,7 @@ class _LeadFilterPanelState extends State<LeadFilterPanel> {
 
     final sections = <Widget>[
       if (_shows(FilterSection.stage)) _stage(),
-      if (_shows(FilterSection.attention)) _attentionSection(),
       if (_shows(FilterSection.property)) _property(),
-      if (_shows(FilterSection.ownerType)) _ownerType(),
       if (_shows(FilterSection.location)) _location(),
       if (_shows(FilterSection.source) ||
           _shows(FilterSection.broker) ||
@@ -531,34 +521,6 @@ class _LeadFilterPanelState extends State<LeadFilterPanel> {
     );
   }
 
-  Widget _attentionSection() {
-    Map<String, int>? counts;
-    if (_counting) {
-      final base = _without((f) => f.pendingStatus = null);
-      counts = {
-        for (final (v, _) in _attention)
-          v: base
-              .where(
-                  (l) => (LandWorkspaceFilters()..pendingStatus = v).matches(l))
-              .length,
-      };
-    }
-    return _section(
-      'Needs attention',
-      active: _draft.pendingStatus != null,
-      onClear: () => _draft.pendingStatus = null,
-      children: _chips<String>(
-        options: [for (final (v, _) in _attention) v],
-        labelOf: (v) => _attention.firstWhere((a) => a.$1 == v).$2,
-        isSelected: (v) => _draft.pendingStatus == v,
-        toggle: (v) =>
-            _draft.pendingStatus = _draft.pendingStatus == v ? null : v,
-        counts: counts,
-        single: true,
-      ),
-    );
-  }
-
   Widget _property() {
     final typeCounts = _counting
         ? _countBy(_without((f) => f.landTypes.clear()), (l) => l.landType)
@@ -647,25 +609,6 @@ class _LeadFilterPanelState extends State<LeadFilterPanel> {
           ),
         ]),
       ],
-    );
-  }
-
-  Widget _ownerType() {
-    final counts = _counting
-        ? _countBy(_without((f) => f.ownerTypes.clear()),
-            (l) => l.ownerOccupation.trim())
-        : null;
-    return _section(
-      'Owner type',
-      active: _draft.ownerTypes.isNotEmpty,
-      onClear: _draft.ownerTypes.clear,
-      children: _chips<String>(
-        options: [for (final (v, _) in OwnerProfile.types) v],
-        labelOf: OwnerProfile.typeShort,
-        isSelected: _draft.ownerTypes.contains,
-        toggle: (v) => _flip(_draft.ownerTypes, v),
-        counts: counts,
-      ),
     );
   }
 

@@ -12,6 +12,7 @@ const {
   parseOsmElements,
   parseTngisFeatures,
   summarise,
+  surveyLocator,
   fetchRedFlags,
   TNGIS_LAYERS,
   tngisBoxUrl,
@@ -241,7 +242,7 @@ test('lead #38 layout: 203 is 22 m from the land and needs a records check', asy
     getJson: fakeTngis(),
     now: () => new Date('2026-12-03T00:00:00Z'),
   });
-  assert.equal(p.v, 2);
+  assert.equal(p.v, 3);
   assert.equal(p.land.source, 'records');
   assert.equal(p.land.label, '201/1A');
   assert.ok(Math.abs(p.land.acres - 1.21) < 0.05);
@@ -257,6 +258,48 @@ test('lead #38 layout: 203 is 22 m from the land and needs a records check', asy
   assert.ok(p.items.some((i) => i.kind === 'revenue' && i.level === 'amber'
     && /\b203 \(22 m\)/.test(i.name)), JSON.stringify(p.items));
   assert.equal(p.complete, true);
+});
+
+test('each red flag says which survey it is in', async () => {
+  const p = await fetchRedFlags(LAT, LON, {
+    surveys: [{ survey: '201', sub: '1A' }],
+    // A 33 kV line running north through 203, 29 m east of the land.
+    overpass: async () => ({
+      elements: [{
+        type: 'way',
+        tags: { power: 'line', voltage: '33000', name: 'NAVALUR' },
+        geometry: [at(100, -60), at(100, 100)].map(([lon, lat]) => ({ lat, lon })),
+      }],
+    }),
+    getJson: fakeTngis(),
+  });
+  const ht = p.items.find((i) => i.kind === 'ht');
+  assert.equal(ht.level, 'red');
+  assert.equal(ht.survey, '203', JSON.stringify(ht));
+  assert.equal(ht.surveyOnLand, undefined);
+  // Revenue finds carry their own plot.
+  const mayanam = p.items.find((i) => i.kind === 'burial');
+  assert.equal(mayanam.survey, '205/2');
+  // The TASMAC point is off every plot we read: no survey to name.
+  const shop = p.items.find((i) => i.kind === 'wine');
+  assert.equal(shop.survey, '');
+});
+
+test('a red flag on the land itself is marked as on the land', () => {
+  const plots = [
+    plot('201/1A', square(1, 0, 70)),
+    plot('203', square(93, 0, 30)),
+  ];
+  const measure = measurer(LAT, LON, [plots[0].geometry]);
+  const locate = surveyLocator(plots, LAT, LON, measure, new Set(['208|201/1A']));
+  // A line crossing both: the land's own plot is the one that matters.
+  const line = { type: 'LineString', coordinates: [at(-10, 20), at(130, 20)] };
+  assert.deepEqual(locate(line), { survey: '201/1A', onLand: true });
+  // A point inside 203.
+  assert.deepEqual(locate({ type: 'Point', coordinates: at(110, 10) }),
+    { survey: '203', onLand: false });
+  // Off the map we read.
+  assert.equal(locate({ type: 'Point', coordinates: at(500, 500) }), null);
 });
 
 test('one source failing still gives an answer, marked incomplete', async () => {

@@ -82,6 +82,14 @@ class RedFlagItem {
   final String level;
   final String source;
 
+  /// The revenue plot it is in ("203", "275/2"): of the plots it touches,
+  /// the one nearest the land. '' when not known (off the revenue map read,
+  /// or a check from before this was recorded).
+  final String survey;
+
+  /// [survey] is one of the lead's own plots — it is on the land itself.
+  final bool surveyOnLand;
+
   const RedFlagItem({
     required this.kind,
     required this.what,
@@ -90,9 +98,19 @@ class RedFlagItem {
     required this.distanceM,
     required this.level,
     this.source = '',
+    this.survey = '',
+    this.surveyOnLand = false,
   });
 
   bool get isInfo => level == 'info';
+
+  /// "S.No. 203", "on this land (S.No. 201/1A)", or '' when not known.
+  /// Left out for revenue finds, whose name already is the survey.
+  String get surveyText {
+    final s = survey.trim();
+    if (s.isEmpty || name.trim().startsWith('Survey ')) return '';
+    return surveyOnLand ? 'on this land (S.No. $s)' : 'S.No. $s';
+  }
 
   static RedFlagItem? fromJson(Map<String, dynamic> j) {
     final kind = RedFlagKindX.parse(j['kind'] as String?);
@@ -105,6 +123,8 @@ class RedFlagItem {
       distanceM: (j['distanceM'] as num?)?.round() ?? 0,
       level: j['level'] as String? ?? 'info',
       source: j['source'] as String? ?? '',
+      survey: '${j['survey'] ?? ''}',
+      surveyOnLand: j['surveyOnLand'] as bool? ?? false,
     );
   }
 }
