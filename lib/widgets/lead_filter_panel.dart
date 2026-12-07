@@ -14,6 +14,7 @@ import 'ui/multi_select_field.dart';
 /// them itself (the Project Map's own Stage / Executive / Broker / Date /
 /// Review controls) can leave them out instead of showing them twice.
 enum FilterSection {
+  priority,
   stage,
   property,
   location,
@@ -195,6 +196,7 @@ class _LeadFilterPanelState extends State<LeadFilterPanel> {
     final result = _counting ? _base.where(_draft.matches).length : null;
 
     final sections = <Widget>[
+      if (_shows(FilterSection.priority)) _priority(),
       if (_shows(FilterSection.stage)) _stage(),
       if (_shows(FilterSection.property)) _property(),
       if (_shows(FilterSection.location)) _location(),
@@ -499,6 +501,30 @@ class _LeadFilterPanelState extends State<LeadFilterPanel> {
       );
 
   // ── Sections ──────────────────────────────────────────────────────────────
+
+  /// ★ Sites the team ticked as top priority.
+  Widget _priority() {
+    final count = _counting
+        ? _without((f) => f.topPriority = false)
+            .where((l) => l.topPriority)
+            .length
+        : null;
+    return _section(
+      'Priority',
+      active: _draft.topPriority,
+      onClear: () => _draft.topPriority = false,
+      children: [
+        Wrap(children: [
+          _chip(
+            label: '★ Top priority',
+            count: count,
+            selected: _draft.topPriority,
+            onTap: () => _draft.topPriority = !_draft.topPriority,
+          ),
+        ]),
+      ],
+    );
+  }
 
   Widget _stage() {
     final counts = _counting

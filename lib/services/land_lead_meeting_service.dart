@@ -27,6 +27,10 @@ class LandLeadMeetingService {
     bool managementPresent = false,
     List<PersonMet> peopleMet = const [],
     String? id,
+
+    /// Ticked "★ Top priority site": the database marks the lead and tells
+    /// management.
+    bool markTopPriority = false,
   }) async {
     final userId = _db.auth.currentUser?.id;
     final loggedByName = AuthService.instance.currentUser?.fullName ?? '';
@@ -47,6 +51,7 @@ class LandLeadMeetingService {
               .toList(),
           if (loggedByName.isNotEmpty) 'logged_by_name': loggedByName,
           if (userId != null) 'logged_by': userId,
+          if (markTopPriority) 'marked_top_priority': true,
         })
         .select()
         .single();

@@ -35,6 +35,30 @@ class AttentionItem {
   });
 }
 
+/// Active ★ top priority sites, most recently marked first.
+List<LandLead> topPrioritySites(Iterable<LandLead> leads) => [
+      for (final l in leads)
+        if (l.topPriority && !l.status.isTerminal) l,
+    ]..sort((a, b) => (b.topPriorityAt ?? DateTime(2000))
+        .compareTo(a.topPriorityAt ?? DateTime(2000)));
+
+/// "★ Top priority sites" in Needs attention: everyone's for management,
+/// the executive's own for them.
+AttentionItem topPriorityAttention(
+  List<LandLead> top, {
+  required VoidCallback Function(String, String, List<LandLead>) open,
+}) =>
+    AttentionItem(
+      icon: Icons.star_rounded,
+      color: const Color(0xFFB7791F),
+      title: 'Top priority sites',
+      clearLabel: 'top priority sites',
+      subtitle: 'Marked top priority at the owner meeting',
+      count: top.length,
+      onTap: open('Top priority sites',
+          '★ Marked top priority · newest first', top),
+    );
+
 /// The lines with something waiting (two columns on wide screens), then one
 /// "All clear: …" line for everything at zero, so empty items don't take a
 /// full box each.
@@ -179,6 +203,7 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
       for (final l in widget.leads)
         if (l.status == LeadStatus.prospectMeetingPending) l,
     ];
+    final top = topPrioritySites(open);
     final stuck = [
       for (final l in open)
         if (biLeadAgeDays(l, now) > 90) l,
@@ -201,12 +226,14 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
     ].length;
 
     final items = [
+      topPriorityAttention(top, open: _list),
       AttentionItem(
         icon: Icons.approval_outlined,
         color: AppColors.warning,
         title: 'Approvals waiting on you',
         clearLabel: 'approvals',
-        subtitle: 'Site visit, signed, drop, target and review requests',
+        subtitle:
+            'Site visit, signed, drop, info change, rename, target and review requests',
         count: widget.approvalCount,
         onTap: widget.onOpenApprovals,
       ),

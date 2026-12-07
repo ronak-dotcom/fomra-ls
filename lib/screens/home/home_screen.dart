@@ -921,6 +921,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (r.isWaiting) r
     ];
     return [
+      topPriorityAttention(topPrioritySites(active), open: open),
       AttentionItem(
         icon: Icons.hourglass_top_rounded,
         color: AppColors.warning,

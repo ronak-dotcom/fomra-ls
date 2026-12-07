@@ -48,8 +48,9 @@ class LeadDropReasonCatalogService extends ChangeNotifier {
         final rows = await db
             .from('lead_drop_reasons')
             .select()
-            .order('sort_order')
-            .order('created_at');
+            // Ascending: the client's default is descending.
+            .order('sort_order', ascending: true)
+            .order('created_at', ascending: true);
         final parsed = [
           for (final r in rows as List)
             LeadDropReason.fromJson(Map<String, dynamic>.from(r as Map)),

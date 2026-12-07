@@ -202,6 +202,14 @@ class LandLead {
   /// happened to them" regardless of current stage.
   final DateTime? landownerMeetingCompletedAt;
 
+  /// ★ Ticked as a top priority site — by the executive at an owner / PoA
+  /// meeting, or by management. Cleared when dropped or signed.
+  final bool topPriority;
+  final DateTime? topPriorityAt;
+
+  /// Who ticked it (name).
+  final String topPriorityBy;
+
   final String numOwners;
   /// Owner type key (see OwnerProfile.types), e.g. 'farmer'.
   final String ownerOccupation;
@@ -294,6 +302,9 @@ class LandLead {
     this.onHoldExpectedResume,
     this.onHoldPreviousStatus,
     this.landownerMeetingCompletedAt,
+    this.topPriority = false,
+    this.topPriorityAt,
+    this.topPriorityBy = '',
     this.numOwners = '',
     this.ownerOccupation = '',
     this.ownerProfession = '',
@@ -375,6 +386,9 @@ class LandLead {
     DateTime? onHoldExpectedResume,
     LeadStatus? onHoldPreviousStatus,
     DateTime? landownerMeetingCompletedAt,
+    bool? topPriority,
+    DateTime? topPriorityAt,
+    String? topPriorityBy,
     String? numOwners,
     String? ownerOccupation,
     String? ownerProfession,
@@ -458,6 +472,9 @@ class LandLead {
         onHoldPreviousStatus: onHoldPreviousStatus ?? this.onHoldPreviousStatus,
         landownerMeetingCompletedAt:
             landownerMeetingCompletedAt ?? this.landownerMeetingCompletedAt,
+        topPriority: topPriority ?? this.topPriority,
+        topPriorityAt: topPriorityAt ?? this.topPriorityAt,
+        topPriorityBy: topPriorityBy ?? this.topPriorityBy,
         numOwners: numOwners ?? this.numOwners,
         ownerOccupation: ownerOccupation ?? this.ownerOccupation,
         ownerProfession: ownerProfession ?? this.ownerProfession,

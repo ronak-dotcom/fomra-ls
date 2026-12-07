@@ -10,6 +10,7 @@ import '../../models/owner_profile.dart';
 import '../../utils/phone_validation.dart';
 import '../../widgets/owner_profile_widgets.dart';
 import '../../services/app_store.dart';
+import '../../services/auth_service.dart';
 import '../../services/land_lead_meeting_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
@@ -21,6 +22,49 @@ import '../../widgets/dictation_bar.dart';
 import '../../services/offline_queue_store.dart';
 import '../../services/offline_sync_service.dart';
 import '../../utils/uuid.dart';
+
+/// "★ Top priority site" tick in the owner meeting update.
+class TopPriorityTick extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const TopPriorityTick(
+      {super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.gold;
+    // Material (not a coloured box) so the tile's tap ripple shows.
+    return Material(
+      color: color.withValues(alpha: value ? 0.14 : 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: color.withValues(alpha: value ? 0.7 : 0.35)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: CheckboxListTile(
+        value: value,
+        onChanged: (v) => onChanged(v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        title: Row(children: [
+          Icon(Icons.star_rounded, size: 18, color: color),
+          const SizedBox(width: 4),
+          Text('Top priority site',
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: context.fomraTextPrimary)),
+        ]),
+        subtitle: Text(
+          'Shows under Needs attention and the Top priority filter; '
+          'management is told. Leave unticked to decide at a later meeting.',
+          style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
+        ),
+      ),
+    );
+  }
+}
 
 class MeetingLogDialog extends StatefulWidget {
   final String leadId;
@@ -145,6 +189,30 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
               MeetingAttendeeTypes.landOwner);
 
   bool get _asksOwnerProfile => widget.lead != null && _ownerMet;
+
+  /// The Land Owner or the Agreement Holder / PoA was met.
+  bool get _ownerOrPoaMet =>
+      _ownerMet ||
+      _attendeeTypes.contains(MeetingAttendeeTypes.agreementHolder) ||
+      _people.any((p) =>
+          (p.relation ?? '').isNotEmpty &&
+          PersonMet.attendeeTypeFor(p.relation!) ==
+              MeetingAttendeeTypes.agreementHolder);
+
+  /// Ticked "★ Top priority site" in this meeting.
+  bool _topPriority = false;
+
+  bool get _alreadyTopPriority {
+    // The stored copy first: it changes when management marks the site.
+    final stored = AppStore.instance.leads
+        .where((l) => l.leadId == widget.leadId)
+        .firstOrNull;
+    return (stored ?? widget.lead)?.topPriority ?? false;
+  }
+
+  /// Offered at an owner / PoA meeting until the site is ticked once.
+  bool get _offersTopPriority =>
+      !widget.readOnly && _ownerOrPoaMet && !_alreadyTopPriority;
 
   static bool _isOwnerRow(_PersonRow p) =>
       (p.relation ?? '').isNotEmpty &&
@@ -277,6 +345,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
         ? _profile
         : null;
     Object? ownerError;
+    final markTop = _offersTopPriority && _topPriority;
     try {
       final savedNow = await OfflineSyncService.instance.runOrQueue(
         type: OfflineOpType.meeting,
@@ -291,6 +360,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
           'attendee_types': attendeeTypes.toList(),
           'management_present': _managementPresent,
           'people_met': [for (final p in people) p.toJson()],
+          if (markTop) 'top_priority': true,
           if (owners != null)
             'owners': {
               'primary': owners.primary.toJson(),
@@ -315,6 +385,7 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
             managementPresent: _managementPresent,
             peopleMet: people,
             id: _meetingId,
+            markTopPriority: markTop,
           );
           if (base != null && (owners != null || profile != null)) {
             try {
@@ -346,6 +417,12 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
       }
       if (_managementPresent) {
         MeetingFlagsIndex.instance.markManagementMeeting(widget.leadId);
+      }
+      if (markTop) {
+        // Shown at once; the database marks it when the meeting is saved
+        // (now, or when the phone is back online).
+        AppStore.instance.setTopPriority(widget.leadId, true,
+            by: AuthService.instance.currentUser?.fullName ?? '');
       }
       widget.onMeetingSaved?.call(_managementPresent);
       if (savedNow) {
@@ -580,6 +657,13 @@ class _MeetingLogDialogState extends State<MeetingLogDialog> {
                 ),
               ],
             ),
+          ),
+        ],
+        if (_offersTopPriority) ...[
+          const SizedBox(height: 12),
+          TopPriorityTick(
+            value: _topPriority,
+            onChanged: (v) => setState(() => _topPriority = v),
           ),
         ],
         const SizedBox(height: 8),

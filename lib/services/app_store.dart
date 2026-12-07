@@ -50,6 +50,24 @@ class AppStore extends ChangeNotifier {
     final idx = leads.indexWhere((l) => l.leadId == leadId);
     if (idx == -1) return;
     leads[idx].status = status;
+    // Dropped / signed sites stop being top priority (the database does the
+    // same).
+    if ((status == LeadStatus.dropped || status == LeadStatus.signed) &&
+        leads[idx].topPriority) {
+      leads[idx] = leads[idx].copyWith(topPriority: false);
+    }
+    notifyListeners();
+  }
+
+  /// Marks / unmarks a stored lead as a top priority site.
+  void setTopPriority(String leadId, bool on, {String by = ''}) {
+    final idx = leads.indexWhere((l) => l.leadId == leadId);
+    if (idx == -1) return;
+    leads[idx] = leads[idx].copyWith(
+      topPriority: on,
+      topPriorityAt: on ? DateTime.now() : null,
+      topPriorityBy: on ? by : '',
+    );
     notifyListeners();
   }
 

@@ -29,6 +29,7 @@ import 'error_log_page.dart';
 import 'feature_controls_page.dart';
 import 'map_usage_page.dart';
 import 'monthly_targets_management_page.dart';
+import 'review_notes_page.dart';
 import '../../services/csv_saver_stub.dart'
     if (dart.library.html) '../../services/csv_saver_web.dart'
     if (dart.library.io) '../../services/csv_saver_io.dart';
@@ -179,6 +180,18 @@ class SettingsScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const _DroppedReasonsPage(),
+                    ),
+                  ),
+                ),
+              if (isManagement)
+                _SettingsTile(
+                  icon: Icons.rate_review_outlined,
+                  label: 'Review Notes',
+                  accent: AppColors.primary,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ReviewNotesPage(),
                     ),
                   ),
                 ),

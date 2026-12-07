@@ -87,8 +87,9 @@ void main() {
   testWidgets('no repeats, no owner type, no needs-attention section',
       (t) async {
     await _open(t);
-    expect(find.text('Priority'), findsNothing);
+    // The stage-based "High" priority is gone; ★ Top priority replaces it.
     expect(find.text('High'), findsNothing);
+    expect(find.text('★ Top priority'), findsOneWidget);
     expect(find.text('Needs attention'), findsNothing);
     expect(find.text('Open 14+ days'), findsNothing);
     expect(find.text('Owner type'), findsNothing);

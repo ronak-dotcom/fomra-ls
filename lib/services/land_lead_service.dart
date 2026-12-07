@@ -596,6 +596,33 @@ class LandLeadService {
     );
   }
 
+  /// Management marks / unmarks a site as ★ top priority (executives tick
+  /// it in the owner meeting update instead; the database ignores anyone
+  /// else changing it).
+  static Future<void> setTopPriority(String leadId, bool on) async {
+    final by = AuthService.instance.currentUser?.fullName ?? 'Management';
+    await _db.from('land_leads').update({
+      'top_priority': on,
+      'top_priority_at': on ? DateTime.now().toUtc().toIso8601String() : null,
+      'top_priority_by': on ? by : null,
+    }).eq('id', leadId);
+    AppStore.instance.setTopPriority(leadId, on, by: by);
+    final ctx = _auditContextFor(leadId);
+    await AuditLogService.log(
+      action: 'update',
+      entityType: 'lead',
+      entityId: leadId,
+      field: 'top_priority',
+      oldValue: on ? 'no' : 'yes',
+      newValue: on ? 'yes' : 'no',
+      module: 'Lead',
+      leadId: leadId,
+      ownerName: ctx.owner,
+      brokerName: ctx.broker,
+      executiveName: ctx.executive,
+    );
+  }
+
   static Future<void> markDropped({
     required String leadId,
     required String reasonLabel,
@@ -1272,6 +1299,9 @@ class LandLeadService {
           ? parseLeadStatus(r['on_hold_previous_status'] as String?)
           : null,
       landownerMeetingCompletedAt: parseTs(r['landowner_meeting_completed_at']),
+      topPriority: r['top_priority'] as bool? ?? false,
+      topPriorityAt: parseTs(r['top_priority_at']),
+      topPriorityBy: r['top_priority_by'] as String? ?? '',
       numOwners: r['num_owners'] as String? ?? '',
       ownerOccupation: r['owner_occupation'] as String? ?? '',
       ownerProfession: r['owner_profession'] as String? ?? '',
