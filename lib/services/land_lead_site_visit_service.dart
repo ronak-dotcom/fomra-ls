@@ -7,6 +7,7 @@ import 'approval_chain.dart';
 import 'audit_log_service.dart';
 import 'auth_service.dart';
 import 'notifications_service.dart';
+import 'my_requests_service.dart';
 
 class LandLeadSiteVisitService {
   static SupabaseClient get _db => Supabase.instance.client;
@@ -165,6 +166,7 @@ class LandLeadSiteVisitService {
       } catch (_) {
         // Visit is saved even if notification insert fails (e.g. missing reference_id column).
       }
+      MyRequestsService.bump();
     }
 
     return visit;

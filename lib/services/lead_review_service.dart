@@ -9,6 +9,7 @@ import 'auth_service.dart';
 import 'notifications_service.dart';
 import 'role_access.dart';
 import 'team_hierarchy.dart';
+import 'my_requests_service.dart';
 
 /// Property reviews on a lead. The Reporting Manager, Head or Management
 /// mark a property reviewed directly; an executive's review waits for one of
@@ -119,6 +120,7 @@ class LeadReviewService {
       LeadReviewIndex.instance.record(review);
     } else {
       await _notifyApprovers(review);
+      MyRequestsService.bump();
     }
     return review;
   }

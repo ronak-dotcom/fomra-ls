@@ -38,6 +38,7 @@ import '../../utils/lead_location_parser.dart';
 import '../../utils/note_time.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../services/voice_note_service.dart';
+import '../../widgets/my_requests_view.dart';
 import '../../widgets/lead_key_facts.dart';
 import '../../widgets/red_flags.dart';
 import '../../services/red_flag_service.dart';
@@ -1468,6 +1469,12 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
             },
           );
 
+    // The executive's own requests on this lead still waiting for a
+    // decision (Management sees them as approvals instead).
+    final myWaitingBanner = AuthService.instance.isManagement
+        ? null
+        : MyWaitingRequestsBanner(leadId: lead.leadId, topGap: 12);
+
     final changesBanner = _pendingChanges == null
         ? null
         : _PendingChangesBanner(
@@ -1680,6 +1687,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
                                             const SizedBox(height: 12),
                                             changesBanner,
                                           ],
+                                          if (myWaitingBanner != null) myWaitingBanner,
                                           if (siteVisitBanner != null) ...[
                                             const SizedBox(height: 12),
                                             siteVisitBanner,
@@ -1734,6 +1742,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
                                     const SizedBox(height: 12),
                                     changesBanner,
                                   ],
+                                  if (myWaitingBanner != null) myWaitingBanner,
                                   if (siteVisitBanner != null) ...[
                                     const SizedBox(height: 12),
                                     siteVisitBanner,

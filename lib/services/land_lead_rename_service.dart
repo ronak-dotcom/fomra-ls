@@ -4,6 +4,7 @@ import '../models/land_lead_rename_request.dart';
 import 'audit_log_service.dart';
 import 'auth_service.dart';
 import 'notifications_service.dart';
+import 'my_requests_service.dart';
 
 /// Renaming a lead is free on the same calendar day it was saved — any
 /// number of corrections — then requires management approval for every
@@ -96,6 +97,7 @@ class LandLeadRenameService {
           '"$previousName" to "$trimmed".',
       leadId: leadId,
     );
+    MyRequestsService.bump();
     return false;
   }
 
