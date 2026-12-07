@@ -53,7 +53,12 @@ abstract final class NotificationCenterService {
     final intel =
         ManagementIntelligence.build(leads: leads, activity: activity);
 
-    for (final item in intel.approvalQueue.take(8)) {
+    // A management visit request already sends its own notice ("Management
+    // site visit requested"), which shows whether it was approved — a
+    // second "Pending Approval · Management visit" would only repeat it.
+    for (final item in intel.approvalQueue
+        .where((i) => i.kind != IntelApprovalKind.managementVisit)
+        .take(8)) {
       final ok = await _emitOnce(
         key: 'approval_${item.kind.name}_${item.lead.leadId}',
         audience: audience,

@@ -177,7 +177,8 @@ class LeadDropApprovalService {
       AppStore.instance.updateLeadStatus(request.leadId, LeadStatus.dropped);
     }
 
-    await NotificationsService.resolve(request.id);
+    await NotificationsService.resolve(request.id,
+        outcome: approve ? 'approved' : 'rejected', by: reviewer);
     await _notifySubmitter(
       request,
       type: approve ? 'verification' : 'alert',

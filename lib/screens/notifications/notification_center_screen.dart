@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/app_notification.dart';
-import '../../models/land_lead.dart';
 import '../../models/notification_type_ext.dart';
 import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
@@ -13,17 +12,14 @@ import '../../theme/app_theme.dart';
 import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/notification_text.dart';
+import '../../utils/request_status.dart';
 import '../../widgets/fomra_app_shell.dart';
+import '../../widgets/request_status_chip.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_loader.dart';
-import '../land_lead/lead_detail_screen.dart';
-import '../../widgets/fomra_notification_bell.dart' show openApprovalNotification;
-import '../settings/monthly_target_approvals_page.dart';
+import '../../widgets/fomra_notification_bell.dart' show openNotificationTarget;
 
-enum _NotifFilter { all, unread, read }
-
-bool _isMonthlyTargetNotification(AppNotification n) =>
-    n.title.trim().toLowerCase().startsWith('monthly target');
+enum _NotifFilter { all, unread, approvals, read }
 
 /// Full Notification Center — Read / Unread / Mark All Read.
 class NotificationCenterScreen extends StatefulWidget {
@@ -39,10 +35,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   String? _error;
   _NotifFilter _filter = _NotifFilter.all;
   List<AppNotification> _items = const [];
-  RealtimeChannel? _channel;
-
-  String get _audience =>
-      AuthService.instance.isManagement ? 'management' : 'employee';
+  List<RealtimeChannel> _channels = const [];
 
   @override
   void initState() {
@@ -52,25 +45,25 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
 
   @override
   void dispose() {
-    _channel?.unsubscribe();
+    for (final c in _channels) {
+      c.unsubscribe();
+    }
     super.dispose();
   }
 
   Future<void> _bootstrap() async {
     await NotificationCenterService.syncAlerts();
     await _load();
-    _channel = NotificationsService.subscribe(
-      audience: _audience,
-      onChange: _load,
-    );
+    if (!mounted) return;
+    // Role notices plus the ones addressed to this person by name
+    // (approval results, requests routed to them).
+    _channels = NotificationsService.subscribeForCurrentUser(onChange: _load);
   }
 
   Future<void> _load() async {
     try {
-      final rows = await NotificationsService.getAll(
-        audience: _audience,
-        limit: 200,
-      );
+      final rows =
+          await NotificationsService.getAllForCurrentUser(limit: 200);
       if (!mounted) return;
       setState(() {
         _items = _visible(rows);
@@ -97,7 +90,14 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       // still show, since ownership can't be determined for those.
       final myLeadIds =
           AppStore.instance.visibleLeads.map((l) => l.leadId).toSet();
+      final myEmail = (AuthService.instance.currentUser?.email ?? '')
+          .trim()
+          .toLowerCase();
       return rows.where((n) {
+        // Addressed to this person by name: always theirs.
+        if (myEmail.isNotEmpty && n.audience.trim().toLowerCase() == myEmail) {
+          return true;
+        }
         if (n.type == NotificationType.lead ||
             n.type == NotificationType.assignedLead) {
           final msg = n.message.toLowerCase();
@@ -121,6 +121,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     return switch (_filter) {
       _NotifFilter.all => _items,
       _NotifFilter.unread => _items.where((n) => !n.isRead).toList(),
+      _NotifFilter.approvals =>
+        _items.where(RequestStatus.isApproval).toList(),
       _NotifFilter.read => _items.where((n) => n.isRead).toList(),
     };
   }
@@ -142,42 +144,16 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       }
     });
     try {
-      await NotificationsService.markAllRead(audience: _audience);
+      await NotificationsService.markAllReadForCurrentUser();
     } catch (_) {}
   }
 
   Future<void> _open(AppNotification n) async {
     await _markRead(n);
     if (!mounted) return;
-
-    if (_isMonthlyTargetNotification(n) &&
-        (n.type == NotificationType.siteVisit ||
-            n.type == NotificationType.pendingApproval) &&
-        AuthService.instance.isManagement) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const MonthlyTargetApprovalsPage()),
-      );
-      return;
-    }
-
-    if (await openApprovalNotification(context, n)) return;
-    if (!mounted) return;
-
-    final leadId = n.leadId?.trim() ?? '';
-    if (leadId.isEmpty) return;
-    LandLead? lead;
-    for (final l in AppStore.instance.leads) {
-      if (l.leadId == leadId) {
-        lead = l;
-        break;
-      }
-    }
-    if (lead == null) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => LeadDetailScreen(lead: lead!)),
-    );
+    // Same as tapping it under the bell: the approval it asks for, else
+    // its lead.
+    await openNotificationTarget(context, n);
   }
 
   @override
@@ -234,6 +210,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   label: Text(switch (f) {
                     _NotifFilter.all => 'All (${_items.length})',
                     _NotifFilter.unread => 'Unread ($_unreadCount)',
+                    _NotifFilter.approvals =>
+                      'Approvals (${_items.where(RequestStatus.isApproval).length})',
                     _NotifFilter.read =>
                       'Read (${_items.length - _unreadCount})',
                   }),
@@ -263,9 +241,12 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 title: _filter == _NotifFilter.unread
                     ? 'All caught up'
                     : 'No notifications',
-                message: _filter == _NotifFilter.unread
-                    ? 'You have no unread notifications.'
-                    : 'Alerts for leads, approvals, SLA, and tasks will appear here.',
+                message: switch (_filter) {
+                  _NotifFilter.unread => 'You have no unread notifications.',
+                  _NotifFilter.approvals =>
+                    'Requests and their approved / rejected results will appear here.',
+                  _ => 'Alerts for leads, approvals, SLA, and tasks will appear here.',
+                },
               ),
             )
           else
@@ -353,6 +334,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                   color: context.fomraTextSecondary,
                                 ),
                               ),
+                            ],
+                            if (RequestStatus.isRequest(n)) ...[
+                              const SizedBox(height: 6),
+                              RequestStatusChip(n),
                             ],
                             const SizedBox(height: 6),
                             Text(

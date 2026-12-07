@@ -17,6 +17,8 @@ import '../services/push_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
 import '../utils/notification_text.dart';
+import '../utils/request_status.dart';
+import 'request_status_chip.dart';
 import 'ui/app_components.dart';
 
 bool _isMonthlyTargetNotification(AppNotification n) =>
@@ -53,6 +55,9 @@ Future<bool> openApprovalNotification(
     return true;
   }
   if (!AuthService.instance.isManagement) return false;
+  // Only a site visit request opens the visit review — a lead's other
+  // requests (info change, rename…) open the lead instead.
+  if (!n.title.toLowerCase().contains('visit')) return false;
   final visitId = await LandLeadSiteVisitService.visitIdFor(
     referenceId: n.referenceId,
     leadId: n.leadId,
@@ -345,12 +350,27 @@ class _NotificationsDropdown extends StatelessWidget {
                                               ? FontWeight.normal
                                               : FontWeight.w600,
                                           fontSize: 13.5)),
-                                  subtitle: Text(
-                                      NotificationText.summary(n,
-                                          AppStore.instance.displayNameForLeadId),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12)),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                          NotificationText.summary(n,
+                                              AppStore.instance
+                                                  .displayNameForLeadId),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style:
+                                              const TextStyle(fontSize: 12)),
+                                      if (RequestStatus.isRequest(n))
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
+                                          child: RequestStatusChip(n),
+                                        ),
+                                    ],
+                                  ),
                                   trailing: n.isRead
                                       ? null
                                       : Container(

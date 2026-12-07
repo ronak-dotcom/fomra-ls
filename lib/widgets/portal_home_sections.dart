@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../models/land_lead.dart';
+import '../models/land_lead_rename_request.dart';
+import '../models/lead_change_request.dart';
 import '../models/lead_reopen_request.dart';
 import '../models/lead_review.dart';
 import '../models/land_lead_signed_request.dart';
@@ -1082,6 +1084,15 @@ class PortalApprovalsSection extends StatelessWidget {
 
   /// Executives' requests to reopen a dropped lead.
   final List<LeadReopenRequest> reopenRequests;
+
+  /// Changes to a lead's filled-in details (broker, owner, survey, map…)
+  /// and lead renames, waiting on Management.
+  final List<LeadChangeRequest> changeRequests;
+  final List<LandLeadRenameRequest> renameRequests;
+  final Future<void> Function(LeadChangeRequest request)? onApproveChange;
+  final Future<void> Function(LeadChangeRequest request)? onRejectChange;
+  final Future<void> Function(LandLeadRenameRequest request)? onApproveRename;
+  final Future<void> Function(LandLeadRenameRequest request)? onRejectRename;
   final List<LandLead> leads;
   final bool loading;
   final Future<void> Function(LandLeadSiteVisit visit) onReview;
@@ -1114,6 +1125,12 @@ class PortalApprovalsSection extends StatelessWidget {
     this.monthlyTargets = const [],
     this.reviews = const [],
     this.reopenRequests = const [],
+    this.changeRequests = const [],
+    this.renameRequests = const [],
+    this.onApproveChange,
+    this.onRejectChange,
+    this.onApproveRename,
+    this.onRejectRename,
     required this.leads,
     required this.loading,
     required this.onReview,
@@ -1151,7 +1168,15 @@ class PortalApprovalsSection extends StatelessWidget {
         dropRequests.isEmpty &&
         monthlyTargets.isEmpty &&
         reviews.isEmpty &&
-        reopenRequests.isEmpty;
+        reopenRequests.isEmpty &&
+        changeRequests.isEmpty &&
+        renameRequests.isEmpty;
+    final beforeEdits = visits.length +
+        signedRequests.length +
+        dropRequests.length +
+        reopenRequests.length +
+        reviews.length +
+        monthlyTargets.length;
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       radius: AppColors.radiusLg,
@@ -1162,7 +1187,7 @@ class PortalApprovalsSection extends StatelessWidget {
           const SectionHeader(
             title: 'Approvals',
             subtitle:
-                'Pending site visit, signed, drop, reopen, target and property review requests',
+                'Pending site visit, signed, drop, reopen, info change, rename, target and property review requests',
             icon: Icons.verified_outlined,
             padding: EdgeInsets.only(bottom: AppSpacing.sm),
           ),
@@ -1182,11 +1207,9 @@ class PortalApprovalsSection extends StatelessWidget {
               hint: 'No pending approvals — new requests will appear here.',
             )
           else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 280),
-              child: Scrollbar(
-                child: SingleChildScrollView(
-                  child: Column(
+            // Shown in the Approvals sheet, which scrolls: every request in
+            // one list, none hidden behind a short inner scroll.
+            Column(
                     children: [
                       for (var i = 0; i < visits.length; i++) ...[
                         if (i > 0) const SizedBox(height: 6),
@@ -1294,11 +1317,173 @@ class PortalApprovalsSection extends StatelessWidget {
                               : () => onEditMonthlyTarget!(monthlyTargets[i]),
                         ),
                       ],
+                      for (var i = 0; i < changeRequests.length; i++) ...[
+                        if (i > 0 || beforeEdits > 0)
+                          const SizedBox(height: 6),
+                        _ApprovalLeadEditRow(
+                          icon: Icons.edit_note_rounded,
+                          heading: 'Info change',
+                          leadId: changeRequests[i].leadId,
+                          lead: _leadFor(changeRequests[i].leadId),
+                          by: changeRequests[i].requestedByName,
+                          at: changeRequests[i].createdAt,
+                          lines: [
+                            for (final c in changeRequests[i].changes)
+                              '${c.label}: ${c.oldValue.trim().isEmpty ? '(blank)' : c.oldValue.trim()} → ${c.newValue.trim().isEmpty ? '(blank)' : c.newValue.trim()}',
+                          ],
+                          onOpenLead: _open(changeRequests[i].leadId),
+                          onApprove: onApproveChange == null
+                              ? null
+                              : () => onApproveChange!(changeRequests[i]),
+                          onReject: onRejectChange == null
+                              ? null
+                              : () => onRejectChange!(changeRequests[i]),
+                        ),
+                      ],
+                      for (var i = 0; i < renameRequests.length; i++) ...[
+                        if (i > 0 || beforeEdits + changeRequests.length > 0)
+                          const SizedBox(height: 6),
+                        _ApprovalLeadEditRow(
+                          icon: Icons.drive_file_rename_outline_rounded,
+                          heading: 'Rename',
+                          leadId: renameRequests[i].leadId,
+                          lead: _leadFor(renameRequests[i].leadId),
+                          by: renameRequests[i].requestedByName,
+                          at: renameRequests[i].createdAt,
+                          lines: [
+                            '"${renameRequests[i].previousName}" → "${renameRequests[i].requestedName}"',
+                          ],
+                          onOpenLead: _open(renameRequests[i].leadId),
+                          onApprove: onApproveRename == null
+                              ? null
+                              : () => onApproveRename!(renameRequests[i]),
+                          onReject: onRejectRename == null
+                              ? null
+                              : () => onRejectRename!(renameRequests[i]),
+                        ),
+                      ],
                     ],
                   ),
-                ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A change to a lead's details (or its name) waiting on Management.
+class _ApprovalLeadEditRow extends StatefulWidget {
+  final IconData icon;
+  final String heading;
+  final String leadId;
+  final LandLead? lead;
+  final String by;
+  final DateTime at;
+  final List<String> lines;
+  final VoidCallback? onOpenLead;
+  final Future<void> Function()? onApprove;
+  final Future<void> Function()? onReject;
+
+  const _ApprovalLeadEditRow({
+    required this.icon,
+    required this.heading,
+    required this.leadId,
+    required this.lead,
+    required this.by,
+    required this.at,
+    required this.lines,
+    this.onOpenLead,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  @override
+  State<_ApprovalLeadEditRow> createState() => _ApprovalLeadEditRowState();
+}
+
+class _ApprovalLeadEditRowState extends State<_ApprovalLeadEditRow> {
+  bool _busy = false;
+
+  Future<void> _act(Future<void> Function()? fn) async {
+    if (fn == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await fn();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final title = w.lead == null
+        ? 'Lead #${w.leadId}'
+        : '#${w.leadId} ${w.lead!.displayName}';
+    final color = AppColors.primary;
+    final days = DateTime.now().difference(w.at).inDays;
+    final when = days <= 0
+        ? 'today'
+        : days == 1
+            ? 'yesterday'
+            : '$days days ago';
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(w.icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${w.heading} · $title',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: context.fomraTextPrimary),
               ),
             ),
+          ]),
+          const SizedBox(height: 3),
+          Text(
+            '${w.by.trim().isEmpty ? 'Executive' : w.by.trim()} · $when',
+            style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary),
+          ),
+          if (w.onOpenLead != null)
+            _OpenLeadLink(leadId: w.leadId, onTap: w.onOpenLead!),
+          for (final line in w.lines) ...[
+            const SizedBox(height: 3),
+            Text(line,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12.5, color: context.fomraTextPrimary)),
+          ],
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            OutlinedButton(
+              onPressed: _busy ? null : () => _act(w.onReject),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Reject'),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              onPressed: _busy ? null : () => _act(w.onApprove),
+              style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                  visualDensity: VisualDensity.compact),
+              child: const Text('Approve'),
+            ),
+          ]),
         ],
       ),
     );

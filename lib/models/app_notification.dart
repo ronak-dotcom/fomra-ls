@@ -14,6 +14,13 @@ class AppNotification {
   /// opening the notification (is_read) does not decide it.
   final DateTime? resolvedAt;
 
+  /// Requests: 'approved' | 'rejected' | 'closed' once decided (set by the
+  /// database when the request is decided), null while waiting.
+  final String? outcome;
+
+  /// Requests: who approved / rejected it.
+  final String? resolvedBy;
+
   AppNotification({
     required this.id,
     required this.title,
@@ -25,6 +32,8 @@ class AppNotification {
     this.referenceId,
     this.isRead = false,
     this.resolvedAt,
+    this.outcome,
+    this.resolvedBy,
   });
 
   factory AppNotification.fromRow(Map<String, dynamic> r) => AppNotification(
@@ -39,6 +48,8 @@ class AppNotification {
         isRead: r['is_read'] as bool? ?? false,
         resolvedAt:
             DateTime.tryParse(r['resolved_at'] as String? ?? '')?.toLocal(),
+        outcome: r['outcome'] as String?,
+        resolvedBy: r['resolved_by'] as String?,
       );
 
   static NotificationType _typeFromName(String? name) => switch (name) {

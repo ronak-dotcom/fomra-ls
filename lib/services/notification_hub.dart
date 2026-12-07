@@ -25,7 +25,7 @@ class NotificationHub extends ChangeNotifier {
 
   int get unreadCount => _items.where((n) => !n.isRead).length;
 
-  RealtimeChannel? _channel;
+  List<RealtimeChannel> _channels = const [];
   Timer? _syncTimer;
   String? _audience;
 
@@ -45,9 +45,6 @@ class NotificationHub extends ChangeNotifier {
   void removeNewNotificationListener(ValueChanged<AppNotification> fn) =>
       _newListeners.remove(fn);
 
-  String get _audienceForCurrentUser =>
-      AuthService.instance.isManagement ? 'management' : 'employee';
-
   bool get _isManagement => AuthService.instance.isManagement;
 
   /// Safe to call from every bell on every page. Re-subscribes when the signed
@@ -58,14 +55,19 @@ class NotificationHub extends ChangeNotifier {
   /// take the whole header down: without a backend the bell just shows an
   /// empty, badge-less panel.
   void start() {
-    final audience = _audienceForCurrentUser;
-    if (_channel != null && _audience == audience) return;
+    final String audience;
+    try {
+      audience = NotificationsService.audiencesForCurrentUser().join(',');
+    } catch (_) {
+      return; // No backend yet — a later bell will retry.
+    }
+    if (_channels.isNotEmpty && _audience == audience) return;
     stop();
     try {
-      _channel = NotificationsService.subscribe(
-        audience: audience,
-        onChange: refresh,
-      );
+      // The role audience plus this person's own (approval results and
+      // requests addressed to them by name arrive live too).
+      _channels =
+          NotificationsService.subscribeForCurrentUser(onChange: refresh);
     } catch (_) {
       return; // No backend yet — a later bell will retry.
     }
@@ -89,10 +91,12 @@ class NotificationHub extends ChangeNotifier {
   /// Drops the subscription and clears state — call on sign-out so the next
   /// user never sees the previous one's notifications.
   void stop() {
-    try {
-      _channel?.unsubscribe();
-    } catch (_) {/* channel may already be gone with the client */}
-    _channel = null;
+    for (final c in _channels) {
+      try {
+        c.unsubscribe();
+      } catch (_) {/* channel may already be gone with the client */}
+    }
+    _channels = const [];
     _syncTimer?.cancel();
     _syncTimer = null;
     _audience = null;
