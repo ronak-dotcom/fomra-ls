@@ -253,12 +253,12 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
         color: AppColors.info,
         title: 'No next step planned',
         clearLabel: 'next steps',
-        subtitle: 'No owner meeting planned and none in '
+        subtitle: 'Owner / agreement holder met; nothing planned in '
             '${widget.noNextStepDays} days',
         count: widget.noNextStep.length,
         onTap: _list(
             'No next step planned',
-            'Active sites with no Land Owner Meeting scheduled and none in '
+            'Owner or agreement holder met, but no meeting scheduled and none in '
                 'the last ${widget.noNextStepDays} days',
             widget.noNextStep),
       ),

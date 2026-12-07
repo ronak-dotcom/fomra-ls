@@ -121,10 +121,12 @@ class NotificationsService {
 
   /// Marks a request notification decided (approved / rejected): it leaves
   /// the approver's queue. Reading it alone never does that.
-  static Future<void> resolve(String id) async {
+  static Future<void> resolve(String id, {String? outcome, String? by}) async {
     await _db.from('notifications').update({
       'is_read': true,
       'resolved_at': DateTime.now().toUtc().toIso8601String(),
+      if (outcome != null) 'outcome': outcome,
+      if (by != null && by.trim().isNotEmpty) 'resolved_by': by.trim(),
     }).eq('id', id);
   }
 
@@ -150,6 +152,17 @@ class NotificationsService {
         .eq('audience', audience)
         .eq('is_read', false);
   }
+
+  /// Live channels for everything addressed to the signed-in user: their
+  /// role audience and their personal one (approval results, requests
+  /// addressed to them by name).
+  static List<RealtimeChannel> subscribeForCurrentUser({
+    required void Function() onChange,
+  }) =>
+      [
+        for (final a in audiencesForCurrentUser())
+          subscribe(audience: a, onChange: onChange),
+      ];
 
   /// Live channel that fires [onChange] on any insert/update/delete for the
   /// audience. Call [RealtimeChannel.unsubscribe] to stop listening.

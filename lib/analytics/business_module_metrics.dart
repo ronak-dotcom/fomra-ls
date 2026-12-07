@@ -4,13 +4,15 @@ import '../services/broker_directory.dart';
 import '../utils/lead_location_parser.dart';
 import '../widgets/terms_deal_selector.dart';
 
-/// Active sites that have gone quiet: nothing on the calendar ahead and no Land
-/// Owner Meeting for [staleDays] days.
+/// Active sites that have gone quiet after the land owner (or the agreement
+/// holder / PoA) was met: nothing on the calendar ahead and no meeting for
+/// [staleDays] days.
 ///
-/// A lead counts as stalled when it has no Land Owner Meeting scheduled in the
-/// future AND its most recent meeting was over [staleDays] days ago — for a lead
-/// that never had one, the clock runs from when it was added. Signed and Dropped
-/// leads are excluded, since [LeadStatusX.isActive] already covers both.
+/// A lead counts only once a meeting with the Land Owner or Agreement Holder
+/// is done — before that its next step is that meeting, shown elsewhere. It
+/// is stalled when nothing is scheduled in the future AND its most recent
+/// meeting was over [staleDays] days ago. Signed and Dropped leads are
+/// excluded, since [LeadStatusX.isActive] already covers both.
 abstract final class NoFutureActivityAnalytics {
   static const staleDays = 60;
 
@@ -33,6 +35,13 @@ abstract final class NoFutureActivityAnalytics {
       final own = byLead[lead.leadId] ?? const <LandLeadMeeting>[];
       // Anything booked ahead means the site does have future activity.
       if (own.any((m) => m.metAt.toLocal().isAfter(at))) return false;
+      // Only leads where the land owner or the agreement holder / PoA has
+      // been met: before that, the next step is that meeting itself.
+      final met = LandMeetingStatusX.of(own);
+      if (met != LandMeetingStatus.ownerMet &&
+          met != LandMeetingStatus.agreementHolderMet) {
+        return false;
+      }
       final lastMeeting = own.isEmpty
           ? null
           : own

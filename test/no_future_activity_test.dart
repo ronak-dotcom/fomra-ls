@@ -32,14 +32,17 @@ LandLead _lead({
       status: status,
     );
 
-LandLeadMeeting _meeting(String leadId, Duration fromNow) => LandLeadMeeting(
-      id: '$leadId-${fromNow.inDays}',
+LandLeadMeeting _meeting(String leadId, Duration fromNow,
+        {String who = MeetingAttendeeTypes.landOwner}) =>
+    LandLeadMeeting(
+      id: '$leadId-${fromNow.inDays}-$who',
       leadId: leadId,
       metAt: _now.add(fromNow),
       duration: '30m',
       notes: '',
       loggedByName: 'exec',
       createdAt: _now,
+      attendeeTypes: [who],
     );
 
 List<String> _select(List<LandLead> leads, List<LandLeadMeeting> meetings) =>
@@ -49,8 +52,32 @@ List<String> _select(List<LandLead> leads, List<LandLeadMeeting> meetings) =>
 
 void main() {
   group('NoFutureActivityAnalytics.select', () {
-    test('flags an active lead that has never had a meeting', () {
-      expect(_select([_lead(id: 'A')], const []), ['A']);
+    test('a lead with no owner meeting yet is not listed', () {
+      // Its next step is the owner meeting itself.
+      expect(_select([_lead(id: 'A')], const []), isEmpty);
+    });
+
+    test('only relatives / others met: not listed', () {
+      final lead = _lead(id: 'A');
+      final family = _meeting('A', const Duration(days: -90), who: 'Relative');
+      expect(_select([lead], [family]), isEmpty);
+    });
+
+    test('agreement holder met long ago and nothing since: listed', () {
+      final lead = _lead(id: 'A');
+      final poa = _meeting('A', const Duration(days: -90),
+          who: MeetingAttendeeTypes.agreementHolder);
+      expect(_select([lead], [poa]), ['A']);
+    });
+
+    test('owner met long ago, a later relative meeting is recent: not listed',
+        () {
+      final lead = _lead(id: 'A');
+      final meetings = [
+        _meeting('A', const Duration(days: -120)),
+        _meeting('A', const Duration(days: -5), who: 'Relative'),
+      ];
+      expect(_select([lead], meetings), isEmpty);
     });
 
     test('does not flag a lead with a meeting scheduled ahead', () {
@@ -86,17 +113,19 @@ void main() {
         _lead(id: 'SIGNED', status: LeadStatus.signed),
         _lead(id: 'ACTIVE'),
       ];
-      expect(_select(leads, const []), ['ACTIVE']);
-    });
-
-    test('a recent lead with no meetings is not yet stale', () {
-      final fresh = _lead(id: 'A', addedAgo: const Duration(days: 5));
-      expect(_select([fresh], const []), isEmpty);
+      final meetings = [
+        for (final id in ['DROPPED', 'SIGNED', 'ACTIVE'])
+          _meeting(id, const Duration(days: -90)),
+      ];
+      expect(_select(leads, meetings), ['ACTIVE']);
     });
 
     test("another lead's meetings do not rescue this one", () {
       final leads = [_lead(id: 'A'), _lead(id: 'B')];
-      final meetings = [_meeting('B', const Duration(days: 5))];
+      final meetings = [
+        _meeting('A', const Duration(days: -90)),
+        _meeting('B', const Duration(days: 5)),
+      ];
       expect(_select(leads, meetings), ['A']);
     });
   });

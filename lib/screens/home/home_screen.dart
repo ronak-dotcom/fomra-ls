@@ -51,6 +51,10 @@ import '../../widgets/team_performance_card.dart';
 import '../../analytics/team_performance.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../services/lead_reopen_service.dart';
+import '../../services/lead_change_approval_service.dart';
+import '../../services/land_lead_rename_service.dart';
+import '../../models/lead_change_request.dart';
+import '../../models/land_lead_rename_request.dart';
 import '../../models/lead_reopen_request.dart';
 import '../land_lead/property_review_dialog.dart';
 import '../../services/lead_review_service.dart';
@@ -80,6 +84,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Executives' requests to reopen a dropped lead, waiting on me.
   List<LeadReopenRequest> _pendingReopens = [];
+
+  /// Changes to a lead's filled-in details and lead renames (Management).
+  List<LeadChangeRequest> _pendingChanges = [];
+  List<LandLeadRenameRequest> _pendingRenames = [];
 
   /// Executive: my own reviews waiting for approval.
   List<LeadReview> _myPendingReviews = [];
@@ -442,9 +450,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {/* table may not exist yet */}
     final reviews = await LeadReviewService.pendingForMe();
     final reopens = await LeadReopenService.pendingForMe();
+    // Info changes and renames are decided by Management only.
+    final changes = _isManagement
+        ? await LeadChangeApprovalService.getPending()
+        : const <LeadChangeRequest>[];
+    final renames = _isManagement
+        ? await LandLeadRenameService.getPending()
+        : const <LandLeadRenameRequest>[];
     if (mounted) {
       setState(() {
         _pendingReopens = reopens;
+        _pendingChanges = changes;
+        _pendingRenames = renames;
         _pendingApprovals = visits;
         _pendingSigned = signed;
         _pendingDropApprovals = dropRequests;
@@ -499,6 +516,74 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
       await _loadPendingApprovals();
     }
+  }
+
+  Future<void> _decideChange(LeadChangeRequest r, bool approve) async {
+    String reason = '';
+    if (!approve) {
+      final why = await askReviewRejectReason(context,
+          title: 'Reject the change to #${r.leadId}?');
+      if (why == null) return;
+      reason = why;
+    }
+    try {
+      if (approve) {
+        await LeadChangeApprovalService.approve(r);
+        await _reloadLead(r.leadId);
+      } else {
+        await LeadChangeApprovalService.reject(r, reason: reason);
+      }
+      if (!mounted) return;
+      setState(() => _pendingChanges =
+          _pendingChanges.where((x) => x.id != r.id).toList());
+      AppFeedback.success(
+          context,
+          approve
+              ? 'Lead #${r.leadId} updated; ${r.requestedByName} is told.'
+              : 'Change rejected; ${r.requestedByName} is told why.');
+    } catch (e) {
+      if (!mounted) return;
+      AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
+      await _loadPendingApprovals();
+    }
+  }
+
+  Future<void> _decideRename(LandLeadRenameRequest r, bool approve) async {
+    String reason = '';
+    if (!approve) {
+      final why = await askReviewRejectReason(context,
+          title: 'Keep the name of #${r.leadId}?');
+      if (why == null) return;
+      reason = why;
+    }
+    try {
+      if (approve) {
+        await LandLeadRenameService.approve(r);
+        await _reloadLead(r.leadId);
+      } else {
+        await LandLeadRenameService.reject(r, reason: reason);
+      }
+      if (!mounted) return;
+      setState(() => _pendingRenames =
+          _pendingRenames.where((x) => x.id != r.id).toList());
+      AppFeedback.success(
+          context,
+          approve
+              ? 'Lead #${r.leadId} renamed; ${r.requestedByName} is told.'
+              : 'Rename rejected; ${r.requestedByName} is told why.');
+    } catch (e) {
+      if (!mounted) return;
+      AppFeedback.error(context, '$e'.replaceFirst('Exception: ', ''));
+      await _loadPendingApprovals();
+    }
+  }
+
+  /// After an approved change: the lead as saved, everywhere in the app.
+  Future<void> _reloadLead(String leadId) async {
+    try {
+      final fresh = await LandLeadService.getById(leadId);
+      if (fresh != null) AppStore.instance.replaceLead(fresh);
+    } catch (_) {/* the list catches up on its next load */}
   }
 
   /// From an approval: open the lead it is about, to refer to it.
@@ -820,7 +905,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           icon: Icons.approval_outlined,
           color: AppColors.warning,
           title: 'Approvals waiting on you',
-          subtitle: 'Site visit, signed, drop, target and review requests',
+          subtitle:
+              'Site visit, signed, drop, info change, rename, target and review requests',
           count: approvalCount,
           clearLabel: 'approvals',
           onTap: _openApprovalsList,
@@ -877,13 +963,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         icon: Icons.event_busy_outlined,
         color: AppColors.warning,
         title: 'No next step planned',
-        subtitle: 'No owner meeting planned and none in '
+        subtitle: 'Owner / agreement holder met; nothing planned in '
             '${NoFutureActivityAnalytics.staleDays} days',
         count: noNextStep.length,
         clearLabel: 'next steps',
         onTap: open(
             'No next step planned',
-            'Active sites with no Land Owner Meeting scheduled and none in '
+            'Owner or agreement holder met, but no meeting scheduled and none in '
                 'the last ${NoFutureActivityAnalytics.staleDays} days',
             noNextStep),
       ),
@@ -1009,6 +1095,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onOpenReview: (r) => wrap(() => _openReview(r)),
                   onOpenLead: _openLeadById,
                   reopenRequests: _pendingReopens,
+                  changeRequests: _pendingChanges,
+                  renameRequests: _pendingRenames,
+                  onApproveChange: (r) => wrap(() => _decideChange(r, true)),
+                  onRejectChange: (r) => wrap(() => _decideChange(r, false)),
+                  onApproveRename: (r) => wrap(() => _decideRename(r, true)),
+                  onRejectRename: (r) => wrap(() => _decideRename(r, false)),
                   onApproveReopen: (r) => wrap(() => _decideReopen(r, true)),
                   onRejectReopen: (r) => wrap(() => _decideReopen(r, false)),
                   leads: AppStore.instance.leads,
@@ -1089,7 +1181,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         dropApprovalPending +
         _pendingMonthlyTargets.length +
         _pendingReviews.length +
-        _pendingReopens.length;
+        _pendingReopens.length +
+        _pendingChanges.length +
+        _pendingRenames.length;
 
 
     final designation = TeamHierarchy.currentDesignation;
