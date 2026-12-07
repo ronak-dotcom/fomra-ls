@@ -537,6 +537,7 @@ class OfflineSyncService extends ChangeNotifier {
             PersonMet.fromJson(Map<String, dynamic>.from(m as Map)),
         ],
         id: p['id'] as String?,
+        markTopPriority: p['top_priority'] as bool? ?? false,
       );
     });
     final owners = p['owners'] as Map?;

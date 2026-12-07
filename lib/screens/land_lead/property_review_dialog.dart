@@ -5,6 +5,7 @@ import '../../models/lead_review.dart';
 import '../../services/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/lead_review_service.dart';
+import '../../services/review_note_catalog_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../widgets/ui/app_components.dart';
@@ -83,6 +84,16 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
   final _notesCtrl = TextEditingController();
   DateTime? _nextDate;
 
+  /// The standard note picked (its id), [_other] to type one, or null.
+  String? _choice;
+  static const _other = '__other__';
+
+  ReviewNoteCatalogService get _notes => ReviewNoteCatalogService.instance;
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
   List<LeadReview> _history = const [];
   bool _loading = true;
   bool _saving = false;
@@ -92,13 +103,29 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
   @override
   void initState() {
     super.initState();
+    _notes.addListener(_rebuild);
+    _notes.load();
     _load();
   }
 
   @override
   void dispose() {
+    _notes.removeListener(_rebuild);
     _notesCtrl.dispose();
     super.dispose();
+  }
+
+  void _pick(String? id) {
+    setState(() {
+      _choice = id;
+      _error = null;
+      if (id == null || id == _other) {
+        _notesCtrl.clear();
+      } else {
+        _notesCtrl.text =
+            _notes.all.where((o) => o.id == id).firstOrNull?.label ?? '';
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -143,7 +170,9 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
 
   Future<void> _save() async {
     if (_notesCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Add a review note.');
+      setState(() => _error = _choice == _other
+          ? 'Type the review note.'
+          : 'Pick a review note.');
       return;
     }
     // Every review sets the next one; only dropping the lead ends the
@@ -355,28 +384,60 @@ class _PropertyReviewDialogState extends State<_PropertyReviewDialog> {
           ),
         ],
         const SizedBox(height: 10),
-        TextField(
-          controller: _notesCtrl,
-          minLines: 3,
-          maxLines: 10,
-          maxLength: kNotesMaxLength,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
+        // Pick a standard note (kept by management in Settings), or Other
+        // to type one.
+        DropdownButtonFormField<String>(
+          key: const ValueKey('review-note-choice'),
+          initialValue: _choice,
+          isExpanded: true,
+          hint: const Text('Pick a review note'),
           decoration: InputDecoration(
             labelText: 'Review note',
-            hintText: 'e.g. Checked documents and pricing; push for owner '
-                'meeting this week',
-            alignLabelWithHint: true,
             isDense: true,
             filled: true,
             fillColor: context.fomraSurfaceVar.withValues(alpha: 0.5),
             border: border,
             enabledBorder: border,
           ),
+          items: [
+            for (final o in _notes.current)
+              DropdownMenuItem(
+                value: o.id,
+                child: Text(o.label, overflow: TextOverflow.ellipsis),
+              ),
+            const DropdownMenuItem(
+              value: _other,
+              child: Text('Other — type a note'),
+            ),
+          ],
+          onChanged: _pick,
         ),
-        DictationBar(controller: _notesCtrl),
+        if (_choice == _other) ...[
+          const SizedBox(height: 10),
+          TextField(
+            controller: _notesCtrl,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 10,
+            maxLength: kNotesMaxLength,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(
+              labelText: 'Your note',
+              hintText: 'e.g. Checked documents and pricing; push for owner '
+                  'meeting this week',
+              alignLabelWithHint: true,
+              isDense: true,
+              filled: true,
+              fillColor: context.fomraSurfaceVar.withValues(alpha: 0.5),
+              border: border,
+              enabledBorder: border,
+            ),
+          ),
+          DictationBar(controller: _notesCtrl),
+        ],
         const SizedBox(height: 12),
         InkWell(
           onTap: _pickNextDate,

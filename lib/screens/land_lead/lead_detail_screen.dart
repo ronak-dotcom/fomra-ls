@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, PostgrestException;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -39,6 +40,7 @@ import '../../utils/note_time.dart';
 import '../../services/land_lead_site_visit_service.dart';
 import '../../services/voice_note_service.dart';
 import '../../widgets/my_requests_view.dart';
+import '../../widgets/top_priority_badge.dart';
 import '../../widgets/lead_key_facts.dart';
 import '../../widgets/red_flags.dart';
 import '../../services/red_flag_service.dart';
@@ -176,6 +178,43 @@ class LeadDetailScreen extends StatefulWidget {
 class _LeadDetailScreenState extends State<LeadDetailScreen>
     with SingleTickerProviderStateMixin {
   late LandLead lead = widget.lead;
+
+  /// A meeting ticked "★ Top priority" updates the stored lead; show it here.
+  void _syncTopPriorityFromStore() {
+    final stored = AppStore.instance.leads
+        .where((l) => l.leadId == lead.leadId)
+        .firstOrNull;
+    if (!mounted || stored == null || stored.topPriority == lead.topPriority) {
+      return;
+    }
+    setState(() => lead = lead.copyWith(
+          topPriority: stored.topPriority,
+          topPriorityAt: stored.topPriorityAt,
+          topPriorityBy: stored.topPriorityBy,
+        ));
+  }
+
+  /// Management marks / unmarks the site as ★ top priority.
+  Future<void> _toggleTopPriority() async {
+    final on = !lead.topPriority;
+    try {
+      await LandLeadService.setTopPriority(lead.leadId, on);
+      if (!mounted) return;
+      setState(() => lead = lead.copyWith(
+            topPriority: on,
+            topPriorityAt: on ? DateTime.now() : null,
+            topPriorityBy: on
+                ? (AuthService.instance.currentUser?.fullName ?? 'Management')
+                : '',
+          ));
+      AppFeedback.success(context,
+          on ? 'Marked ★ Top priority.' : 'Removed from Top priority.');
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, 'Could not save: $e');
+      }
+    }
+  }
   late final TabController _tabController;
   List<LandLeadSiteVisit> _siteVisits = [];
   List<LandLeadMeeting> _meetings = [];
@@ -1306,6 +1345,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
                   managementPresent: managementPresent)),
         ),
       );
+      _syncTopPriorityFromStore();
       await _loadActivityData();
       return;
     }
@@ -1456,6 +1496,10 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       onShowRedFlags: _showRedFlags,
       onEdit: _canEditSite ? _openEdit : null,
       onRename: _canEditSite ? _openRenameDialog : null,
+      onToggleTopPriority:
+          AuthService.instance.isManagement && !lead.status.isTerminal
+              ? _toggleTopPriority
+              : null,
       onNavigate:
           lead.gpsCoordinates.trim().isEmpty ? null : _navigateToProperty,
     );
@@ -2126,6 +2170,59 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
   }
 }
 
+/// ★ Top priority on the lead page: who marked it and when; management can
+/// mark or remove it.
+class _TopPriorityStrip extends StatelessWidget {
+  final LandLead lead;
+  final VoidCallback? onToggle;
+  const _TopPriorityStrip({required this.lead, this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!lead.topPriority) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: onToggle,
+          style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              foregroundColor: const Color(0xFFB7791F)),
+          icon: const Icon(Icons.star_border_rounded, size: 18),
+          label: const Text('Mark as top priority'),
+        ),
+      );
+    }
+    final by = lead.topPriorityBy.trim();
+    final at = lead.topPriorityAt;
+    final when = at == null ? '' : DateFormat('d MMM').format(at.toLocal());
+    final who = [
+      if (by.isNotEmpty) 'by $by',
+      if (when.isNotEmpty) 'on $when',
+    ].join(' ');
+    return Row(children: [
+      const TopPriorityBadge(),
+      if (who.isNotEmpty) ...[
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text('Marked $who',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  TextStyle(fontSize: 12, color: context.fomraTextSecondary)),
+        ),
+      ],
+      if (onToggle != null) ...[
+        const Spacer(),
+        TextButton(
+          onPressed: onToggle,
+          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+          child: const Text('Remove'),
+        ),
+      ],
+    ]);
+  }
+}
+
 class _LeadSummaryCard extends StatelessWidget {
   final LandLead lead;
   final String displayName;
@@ -2147,6 +2244,9 @@ class _LeadSummaryCard extends StatelessWidget {
   /// same gate as onEdit, renaming is a lead-editing action.
   final VoidCallback? onRename;
 
+  /// Mark / remove ★ Top priority (management). Null: shown, not changed.
+  final VoidCallback? onToggleTopPriority;
+
   const _LeadSummaryCard({
     required this.lead,
     required this.displayName,
@@ -2160,6 +2260,7 @@ class _LeadSummaryCard extends StatelessWidget {
     this.onShowRedFlags,
     this.onEdit,
     this.onRename,
+    this.onToggleTopPriority,
   });
 
   @override
@@ -2314,6 +2415,10 @@ class _LeadSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (lead.topPriority || onToggleTopPriority != null) ...[
+            const SizedBox(height: 10),
+            _TopPriorityStrip(lead: lead, onToggle: onToggleTopPriority),
+          ],
           const SizedBox(height: 12),
           // Key facts: rate per acre first — the number everyone asks for.
           LeadKeyFacts(lead: lead),

@@ -18,6 +18,7 @@ import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/legal_document_catalog.dart';
 import '../../services/red_flag_service.dart';
+import '../../widgets/top_priority_badge.dart';
 import '../../widgets/red_flags.dart';
 import '../../widgets/offline_status_banner.dart';
 import '../../widgets/lead_key_facts.dart';
@@ -1224,8 +1225,6 @@ class _LeadListRowState extends State<_LeadListRow> {
   Widget build(BuildContext context) {
     final lead = widget.lead;
     final statusColor = _crmStatusColor(lead.status);
-    final priorityColor = _leadPriorityColor(lead);
-    final priorityLabel = _leadPriorityLabel(lead);
     final assignee = lead.createdByName.trim();
     // An executive only ever sees their own leads, so their own name on every
     // card is noise — hide it (management and RM/Head still see other people's).
@@ -1331,11 +1330,10 @@ class _LeadListRowState extends State<_LeadListRow> {
                                     color: context.fomraTextSecondary,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                _LeadPriorityBadge(
-                                  label: priorityLabel,
-                                  color: priorityColor,
-                                ),
+                                if (lead.topPriority) ...[
+                                  const SizedBox(width: 8),
+                                  const TopPriorityBadge(compact: true),
+                                ],
                                 if (lead.isLiveGpsVerified) ...[
                                   const SizedBox(width: 8),
                                   const LiveGpsBadge(),
@@ -1440,34 +1438,6 @@ class _LeadListRowState extends State<_LeadListRow> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LeadPriorityBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _LeadPriorityBadge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-          color: color,
         ),
       ),
     );
@@ -1800,30 +1770,6 @@ String _initialsFromName(String name) {
   if (list.isEmpty) return '?';
   if (list.length == 1) return list.first[0].toUpperCase();
   return '${list.first[0]}${list.last[0]}'.toUpperCase();
-}
-
-String _leadPriorityLabel(LandLead lead) {
-  return switch (lead.status) {
-    LeadStatus.signed => 'Low',
-    LeadStatus.dropped => 'Low',
-    LeadStatus.onHold => 'Low',
-    LeadStatus.prospectMeetingCompleted => 'Medium',
-    LeadStatus.legal => 'Medium',
-    _ => 'High',
-  };
-}
-
-Color _leadPriorityColor(LandLead lead) {
-  return switch (lead.status) {
-    LeadStatus.signed => AppColors.success,
-    LeadStatus.dropped =>
-      AppColors.dark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-    LeadStatus.onHold =>
-      AppColors.dark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-    LeadStatus.prospectMeetingCompleted => AppColors.warning,
-    LeadStatus.legal => AppColors.warning,
-    _ => AppColors.error,
-  };
 }
 
 Color _crmStatusColor(LeadStatus status) {

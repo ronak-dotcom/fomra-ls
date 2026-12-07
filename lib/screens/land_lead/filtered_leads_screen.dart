@@ -8,6 +8,7 @@ import '../../services/lead_review_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/lead_location_parser.dart';
 import '../../utils/maps_navigation.dart';
+import '../../widgets/top_priority_badge.dart';
 import '../../widgets/ui/app_feedback.dart';
 import 'property_review_dialog.dart';
 import '../../widgets/land_workspace_ui.dart';
@@ -319,6 +320,7 @@ class _FilteredLeadRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (narrow) _StageChip(status: lead.status),
+                    if (lead.topPriority) const TopPriorityBadge(),
                     if (showId) _IdTag(id: lead.leadId),
                     if (location.isNotEmpty)
                       Row(

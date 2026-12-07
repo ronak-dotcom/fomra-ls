@@ -208,7 +208,8 @@ class LandWorkspaceFilters {
   final Set<LeadStatus> statuses;
   final Set<LandType> landTypes;
   final Set<InputSource> sources;
-  bool highPriority;
+  /// Only ★ top priority sites.
+  bool topPriority;
   String? assignedEmployee;
   DateTime? createdFrom;
   DateTime? createdTo;
@@ -260,7 +261,7 @@ class LandWorkspaceFilters {
     Set<LeadStatus>? statuses,
     Set<LandType>? landTypes,
     Set<InputSource>? sources,
-    this.highPriority = false,
+    this.topPriority = false,
     this.assignedEmployee,
     this.createdFrom,
     this.createdTo,
@@ -322,7 +323,7 @@ class LandWorkspaceFilters {
         statuses: {...statuses},
         landTypes: {...landTypes},
         sources: {...sources},
-        highPriority: highPriority,
+        topPriority: topPriority,
         assignedEmployee: assignedEmployee,
         createdFrom: createdFrom,
         createdTo: createdTo,
@@ -358,7 +359,7 @@ class LandWorkspaceFilters {
     sources
       ..clear()
       ..addAll(o.sources);
-    highPriority = o.highPriority;
+    topPriority = o.topPriority;
     assignedEmployee = o.assignedEmployee;
     assignedEmployees
       ..clear()
@@ -399,7 +400,7 @@ class LandWorkspaceFilters {
     statuses.clear();
     landTypes.clear();
     sources.clear();
-    highPriority = false;
+    topPriority = false;
     assignedEmployee = null;
     createdFrom = null;
     createdTo = null;
@@ -427,7 +428,7 @@ class LandWorkspaceFilters {
     n += statuses.length;
     n += landTypes.length;
     n += sources.length;
-    if (highPriority) n++;
+    if (topPriority) n++;
     if (assignedEmployee != null && assignedEmployee!.trim().isNotEmpty) n++;
     n += assignedEmployees.length;
     if (createdFrom != null || createdTo != null) n++;
@@ -480,11 +481,8 @@ class LandWorkspaceFilters {
         !MeetingFlagsIndex.instance.hadManagementMeeting(lead.leadId)) {
       return false;
     }
-    if (highPriority &&
-        lead.status != LeadStatus.negotiation &&
-        lead.status != LeadStatus.prospectMeetingPending) {
-      return false;
-    }
+    // ★ sites the team ticked as top priority.
+    if (topPriority && !lead.topPriority) return false;
     if (!matchesText(assignedEmployee, lead.createdByName)) return false;
     if (assignedEmployees.isNotEmpty) {
       final name = lead.createdByName.trim().toLowerCase();
@@ -630,11 +628,11 @@ class LandWorkspaceFilters {
         },
       ));
     }
-    if (highPriority) {
+    if (topPriority) {
       chips.add((
-        label: 'Priority: High',
+        label: '★ Top priority',
         onRemove: () {
-          highPriority = false;
+          topPriority = false;
           notify();
         },
       ));
