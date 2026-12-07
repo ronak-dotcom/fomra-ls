@@ -23,7 +23,7 @@
 // digitised is amber ("check records").
 
 // 3: each map item says which revenue plot (survey number) it is in.
-const RED_FLAG_VERSION = 3;
+const RED_FLAG_VERSION = 4;
 const RED_M = 100;
 const AMBER_M = 500;
 const INFO_M = 100;
@@ -746,11 +746,14 @@ function surveyLocator(plots, lat, lon, measure, landKeys = new Set()) {
     if (!parts.polys.length) continue;
     const p = f.properties || {};
     const key = `${String(p.village_code ?? '')}|${labelOf(p)}`;
+    const onLand = landKeys.has(key);
     prepared.push({
       label: labelOf(p),
       parts,
-      fromLand: landKeys.has(key) ? 0 : measure(f.geometry) ?? Infinity,
-      onLand: landKeys.has(key),
+      // The land's own plots come first; a neighbour sharing its boundary
+      // is also 0 m away and must not win the tie.
+      rank: onLand ? -1 : measure(f.geometry) ?? Infinity,
+      onLand,
     });
   }
   return (geometry) => {
@@ -760,7 +763,7 @@ function surveyLocator(plots, lat, lon, measure, landKeys = new Set()) {
     let best = null;
     for (const p of prepared) {
       if (!p.label) continue;
-      if (best && p.fromLand >= best.fromLand) continue;
+      if (best && p.rank >= best.rank) continue;
       const d = partsDistance(p.parts, g, 0.5);
       if (d == null || d > 0.5) continue;
       best = p;
