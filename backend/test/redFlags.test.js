@@ -103,7 +103,7 @@ test('revenue records: what Government land is', () => {
   assert.equal(readRevenue({ type_cate: null }).recorded, false);
 });
 
-test('revenue around the land: burial / water / natham red within 100 m, no record amber', () => {
+test('revenue around the land: burial / water / natham red within 100 m, no record listed', () => {
   const F = (kide, extra) => plot(kide, square(0, 0, 1), extra);
   const plots = [
     { f: F('201/1A', { type_cate: 'Wet', govt_pri: '2' }), d: 0 },
@@ -120,11 +120,12 @@ test('revenue around the land: burial / water / natham red within 100 m, no reco
   const rev = items.filter((i) => i.kind === 'revenue');
   assert.deepEqual(rev.map((i) => [i.what, i.level, i.distanceM]), [
     ['Channel (Vaikkal)', 'red', 40],
-    ['No digitised record — check', 'amber', 22],
+    ['No digitised record — check', 'info', 22],
     ['Village natham', 'info', 142],
     ['Burial ground (Mayanam)', 'info', 260],
   ]);
   assert.equal(rev[1].name, '203 (22 m)');
+  assert.equal(rev[1].check, true);
   // Survey list within 100 m: the land first, with each plot's record.
   assert.deepEqual(surveysNear.map((s) => [s.survey, s.distanceM, s.isLand]), [
     ['201/1A', 0, true], ['201/2A', 0, false], ['203', 22, false], ['204/1', 40, false],
@@ -133,7 +134,7 @@ test('revenue around the land: burial / water / natham red within 100 m, no reco
   assert.equal(surveysNear[3].what, 'Channel (Vaikkal)');
 });
 
-test('only blank plots near the land: amber, all of them in one line', () => {
+test('only blank plots near the land: clear, listed in one line to check', () => {
   const plots = [
     { f: plot('203', square(0, 0, 1), {}), d: 22 },
     // "207 4" on the revenue map is plot 207/4.
@@ -144,8 +145,10 @@ test('only blank plots near the land: amber, all of them in one line', () => {
     { f: plot('9', square(0, 0, 1), {}), d: 140 }, // too far
   ];
   const { items, kinds } = summarise(readRevenueAround(plots, new Set()).candidates);
-  assert.equal(kinds.revenue, 'amber');
-  assert.deepEqual(items.map((i) => i.name), ['185/1A1B (11 m), 207/4 (21 m), 203 (22 m)']);
+  // Not a red flag: the revenue line stays clear; the plots are listed.
+  assert.equal(kinds.revenue, 'clear');
+  assert.deepEqual(items.map((i) => [i.name, i.level, i.check]),
+    [['185/1A1B (11 m), 207/4 (21 m), 203 (22 m)', 'info', true]]);
   const { kinds: k2 } = summarise([], { revenueChecked: false });
   assert.equal(k2.revenue, 'unchecked');
 });
@@ -255,8 +258,8 @@ test('lead #38 layout: 203 is 22 m from the land and needs a records check', asy
   assert.equal(p.kinds.revenue, 'red');
   assert.equal(p.kinds.burial, 'red');
   assert.equal(p.kinds.wine, 'red');
-  assert.ok(p.items.some((i) => i.kind === 'revenue' && i.level === 'amber'
-    && /\b203 \(22 m\)/.test(i.name)), JSON.stringify(p.items));
+  assert.ok(p.items.some((i) => i.kind === 'revenue' && i.level === 'info'
+    && i.check && /\b203 \(22 m\)/.test(i.name)), JSON.stringify(p.items));
   assert.equal(p.complete, true);
 });
 

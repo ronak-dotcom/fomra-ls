@@ -776,7 +776,9 @@ function surveyLocator(plots, lat, lon, measure, landKeys = new Set()) {
 
 function levelFor(candidate) {
   const d = candidate.distanceM;
-  if (candidate.check) return d <= SURVEY_M ? 'amber' : null;
+  // Plots with no digitised record are not a red flag: listed (and shown as
+  // "check manually"), the revenue line stays clear.
+  if (candidate.check) return d <= SURVEY_M ? 'info' : null;
   if (candidate.infoOnly) {
     const limit = candidate.kind === 'revenue' ? NEARBY_RECORD_M : INFO_M;
     return d <= limit ? 'info' : null;
@@ -808,12 +810,16 @@ function summarise(candidates, { revenueChecked = true } = {}) {
       source: c.source,
       survey: c.survey || '',
       ...(c.surveyOnLand ? { surveyOnLand: true } : {}),
+      ...(c.check ? { check: true } : {}),
     });
   }
   const order = (i) => KINDS.indexOf(i.kind);
   const rank = { red: 0, amber: 1, info: 2 };
   items.sort((a, b) => order(a) - order(b)
     || rank[a.level] - rank[b.level]
+    // The "no digitised record" line first among the info ones, so it is
+    // never cut off.
+    || (b.check ? 1 : 0) - (a.check ? 1 : 0)
     || a.distanceM - b.distanceM);
   const kept = [];
   const perKind = {};

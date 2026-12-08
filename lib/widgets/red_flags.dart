@@ -797,14 +797,14 @@ class _LeadRedFlagCardState extends State<LeadRedFlagCard> {
           ],
         ),
         for (final i in found)
+          if (i.isNoRecord)
+            _NoRecordNote(plots: i.name)
+          else
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              // Plots with no record come as one list: "200 (2 m), 203 (22 m)".
-              i.level == 'amber'
-                  ? '${i.what}: ${i.name}'
-                  : '${i.what} · ${i.name} · ${i.distanceM} m'
-                      '${i.isInfo ? ' (not a red flag)' : ''}',
+              '${i.what} · ${i.name} · ${i.distanceM} m'
+                  '${i.isInfo ? ' (not a red flag)' : ''}',
               key: ValueKey('revenue-item-${i.name}'),
               style: TextStyle(
                 fontSize: 12,
@@ -1013,6 +1013,52 @@ class _OverallChip extends StatelessWidget {
         text,
         style:
             TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+      ),
+    );
+  }
+}
+
+/// Plots near the land with no digitised revenue record: not a red flag (the
+/// revenue line stays clear), highlighted so someone checks the records by
+/// hand.
+class _NoRecordNote extends StatelessWidget {
+  /// "200 (2 m), 207/4 (21 m)".
+  final String plots;
+  const _NoRecordNote({required this.plots});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.info;
+    return Container(
+      key: const ValueKey('revenue-no-record'),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 16, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                  text: 'No digitised record — check manually. ',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                ),
+                TextSpan(
+                  text: 'Not a red flag. Confirm these plots in the A-register '
+                      '/ Adangal with the VAO: $plots',
+                ),
+              ]),
+              style: TextStyle(fontSize: 12, color: context.fomraTextPrimary),
+            ),
+          ),
+        ],
       ),
     );
   }
