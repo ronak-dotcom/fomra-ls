@@ -104,6 +104,12 @@ class RedFlagItem {
 
   bool get isInfo => level == 'info';
 
+  /// "No digitised record" for plots near the land: not a red flag — listed
+  /// so someone checks the records by hand. The name lists the plots:
+  /// "200 (2 m), 207/4 (21 m)".
+  bool get isNoRecord =>
+      kind == RedFlagKind.revenue && what.startsWith('No digitised record');
+
   /// "S.No. 203", "on this land (S.No. 201/1A)", or '' when not known.
   /// Left out for revenue finds, whose name already is the survey.
   String get surveyText {

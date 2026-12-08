@@ -28,7 +28,8 @@ const _payload = {
     'wine': 'amber',
     'waste': 'clear',
     'ht': 'clear',
-    'revenue': 'amber',
+    // Only a plot with no digitised record: not a red flag.
+    'revenue': 'clear',
   },
   'items': [
     {
@@ -60,7 +61,8 @@ const _payload = {
       'what': 'No digitised record — check',
       'name': '82 (40 m)',
       'distanceM': 40,
-      'level': 'amber',
+      'level': 'info',
+      'check': true,
       'source': 'Revenue records',
     },
     {
@@ -216,7 +218,8 @@ void main() {
       expect(check.surveysNear.first.isLand, isTrue);
       expect(check.surveysNear.first.surveyNumber, '94');
       expect(check.surveysNear[2].recorded, isFalse);
-      expect(check.kinds[RedFlagKind.revenue], RedFlagLevel.amber);
+      expect(check.kinds[RedFlagKind.revenue], RedFlagLevel.clear);
+      expect(check.itemsOf(RedFlagKind.revenue).first.isNoRecord, isTrue);
       expect(check.land.label, '94/1A');
       expect(check.land.isPin, isFalse);
     });
@@ -224,7 +227,7 @@ void main() {
     test('the map decides until someone answers', () {
       final f = LeadRedFlags(check: check);
       expect(f.overall, RedFlagLevel.red);
-      expect(f.levelOf(RedFlagKind.revenue), RedFlagLevel.amber);
+      expect(f.levelOf(RedFlagKind.revenue), RedFlagLevel.clear);
       expect(const LeadRedFlags().levelOf(RedFlagKind.revenue),
           RedFlagLevel.unchecked);
     });
@@ -237,8 +240,8 @@ void main() {
       ]);
       expect(f.levelOf(RedFlagKind.burial), RedFlagLevel.clear);
       expect(f.levelOf(RedFlagKind.wine), RedFlagLevel.clear);
-      // The plots without a record still need checking.
-      expect(f.overall, RedFlagLevel.amber);
+      // Plots without a digitised record are not a flag: all clear.
+      expect(f.overall, RedFlagLevel.clear);
 
       final g = LeadRedFlags(answers: [ans(RedFlagKind.revenue, true, 3)]);
       expect(g.overall, RedFlagLevel.red);
@@ -374,9 +377,13 @@ void main() {
       expect(find.textContaining('survey 94/1A on the revenue map, 1.15 acre'),
           findsOneWidget);
       // Revenue records: plots within 100 m with what each record says.
-      expect(find.text('Check records'), findsOneWidget);
-      expect(
-          find.text('No digitised record — check: 82 (40 m)'), findsOneWidget);
+      // No digitised record: the revenue line is clear, with a highlighted
+      // "check manually" note listing the plots.
+      expect(find.text('Check records'), findsNothing);
+      expect(find.byKey(const ValueKey('revenue-no-record')), findsOneWidget);
+      expect(find.textContaining('No digitised record — check manually.'),
+          findsOneWidget);
+      expect(find.textContaining('with the VAO: 82 (40 m)'), findsOneWidget);
       expect(find.textContaining('Village natham · Survey 183/4 · 142 m'),
           findsOneWidget);
       expect(find.byKey(const ValueKey('survey-near-94/1A')), findsOneWidget);
