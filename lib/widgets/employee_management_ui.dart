@@ -190,6 +190,9 @@ class EmployeeManagementCard extends StatelessWidget {
   final VoidCallback onRemoveAccess;
   final VoidCallback onResendInvite;
 
+  /// Creates a set-password link to send on WhatsApp (no email).
+  final VoidCallback? onCopyLink;
+
   /// When set, shows an Access button so management can open the app as this
   /// user without leaving User Management.
   final VoidCallback? onAccess;
@@ -202,6 +205,7 @@ class EmployeeManagementCard extends StatelessWidget {
     required this.employee,
     required this.onRemoveAccess,
     required this.onResendInvite,
+    this.onCopyLink,
     this.onAccess,
     this.onChangeRole,
   });
@@ -315,6 +319,7 @@ class EmployeeManagementCard extends StatelessWidget {
                 if (v == 'access' && onAccess != null) onAccess!();
                 if (v == 'role' && onChangeRole != null) onChangeRole!();
                 if (v == 'resend') onResendInvite();
+                if (v == 'link' && onCopyLink != null) onCopyLink!();
                 if (v == 'remove') onRemoveAccess();
               },
               itemBuilder: (_) => [
@@ -344,6 +349,15 @@ class EmployeeManagementCard extends StatelessWidget {
                     title: Text('Resend invite'),
                   ),
                 ),
+                if (onCopyLink != null)
+                  const PopupMenuItem(
+                    value: 'link',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.link_rounded, size: 20),
+                      title: Text('Set-password link (WhatsApp)'),
+                    ),
+                  ),
                 PopupMenuItem(
                   value: 'remove',
                   child: ListTile(

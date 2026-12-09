@@ -7,11 +7,18 @@ import '../../theme/fomra_theme_context.dart';
 import '../../widgets/ui/app_components.dart';
 import '../../widgets/ui/app_feedback.dart';
 
-/// Landing screen for the "set your password" link in an invite email.
+/// Landing screen for a "set your password" link (invite or reset).
 ///
-/// The invite link redirects here with the auth tokens in the URL. We exchange
-/// them for a session ([getSessionFromUrl]), let the invited user choose a
-/// password, save it via [updateUser], then send them to the login screen.
+/// Two kinds of link land here:
+/// - `?token_hash=…&type=invite|recovery` (copied from Employee Management,
+///   or an email template that uses the token hash): nothing is used up when
+///   the page opens — the token is exchanged ([verifyOTP]) only when the
+///   person presses "Set password", so a mail app or WhatsApp preview opening
+///   the link first can't spoil it.
+/// - Supabase's default email link, which has already been verified on the
+///   way here and carries the session in the URL ([getSessionFromUrl]).
+///
+/// The password is saved via [updateUser], then the person logs in.
 class SetPasswordScreen extends StatefulWidget {
   const SetPasswordScreen({super.key});
 
@@ -30,6 +37,10 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
   String? _linkError;
   String? _email;
 
+  /// The token-hash link this page was opened with (exchanged on submit).
+  ({String tokenHash, String type})? _token;
+  bool _tokenUsed = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +56,12 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
 
   /// Turn the tokens in the invite URL into an authenticated session.
   Future<void> _consumeLink() async {
+    _token = AuthLink.setPasswordToken;
+    if (_token != null) {
+      // Kept for the "Set password" press.
+      if (mounted) setState(() => _verifying = false);
+      return;
+    }
     try {
       final res = await Supabase.instance.client.auth
           .getSessionFromUrl(AuthLink.initialUri);
@@ -73,6 +90,25 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       return;
     }
     setState(() => _saving = true);
+    final token = _token;
+    if (token != null && !_tokenUsed) {
+      try {
+        final res = await Supabase.instance.client.auth.verifyOTP(
+          type: token.type == 'recovery' ? OtpType.recovery : OtpType.invite,
+          tokenHash: token.tokenHash,
+        );
+        _tokenUsed = true;
+        _email = res.user?.email ?? res.session?.user.email;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _saving = false;
+          _linkError = 'This link has already been used or has expired. '
+              'Ask management to send a new one.';
+        });
+        return;
+      }
+    }
     try {
       await Supabase.instance.client.auth.updateUser(
         UserAttributes(password: _pwCtrl.text.trim()),

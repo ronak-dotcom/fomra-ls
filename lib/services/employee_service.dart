@@ -107,6 +107,45 @@ class EmployeeService {
     return 'invite';
   }
 
+  /// A set-password link for [email] that management sends on WhatsApp — no
+  /// email is sent, and nothing is used up until the person presses "Set
+  /// password" (so a chat preview or a second tap can't spoil it). A new
+  /// address gets an invite link, one with a login a reset link.
+  static Future<String> setPasswordLink(
+    String email, {
+    String designation = '',
+    String fullName = '',
+  }) async {
+    final token = await _adminToken();
+    if (token == null) {
+      throw Exception(
+          'Sign in as management (with your real password) to create the link.');
+    }
+    final res = await http.post(
+      Uri.parse('${ApiClient.baseUrl}/api/employee-auth'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'action': 'link',
+        'email': email.trim().toLowerCase(),
+        if (designation.trim().isNotEmpty) 'designation': designation.trim(),
+        if (fullName.trim().isNotEmpty) 'fullName': fullName.trim(),
+      }),
+    );
+    Map? body;
+    try {
+      final j = jsonDecode(res.body);
+      if (j is Map) body = j;
+    } catch (_) {}
+    if (res.statusCode >= 400 || body == null || body['link'] == null) {
+      throw Exception(body?['error']?.toString() ??
+          'Could not create the link (${res.statusCode}).');
+    }
+    return body['link'].toString();
+  }
+
   /// Reset an employee's login password (management only).
   static Future<void> resetAuthPassword(String email, String password) async {
     final token = await _adminToken();
