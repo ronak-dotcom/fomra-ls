@@ -39,6 +39,10 @@ ProfitInputs _sheet({
       ProfitField.conversionPerAcre: 0,
       ProfitField.marketingPerSqft: marketing,
       ProfitField.brokeragePct: brokeragePct,
+      ProfitField.approvalInterestPct: 100,
+      ProfitField.developmentInterestPct: 50,
+      ProfitField.marketingInterestPct: 25,
+      ProfitField.conversionInterestPct: 100,
     }, extras: extras);
 
 LandLead _lead(String terms, {String extent = '4 acre', String gps = ''}) =>
@@ -84,10 +88,15 @@ void main() {
       expect(r.totalCost, closeTo(94881179.088, 0.01));
       expect(r.saleMin, closeTo(104988312, 0.01));
       expect(r.profitMin, closeTo(10107132.912, 0.01));
-      expect(r.returnMin, closeTo(0.12528403416, 1e-9));
+      // Column G: profit ÷ (investment + interest).
+      expect(r.profitMin / r.investedWithInterest, closeTo(0.12528403416, 1e-9));
       expect(r.saleMax, closeTo(116653680, 0.01));
       expect(r.profitMax, closeTo(21772500.912, 0.01));
-      expect(r.returnMax, closeTo(0.26988333603, 1e-9));
+      expect(r.profitMax / r.investedWithInterest, closeTo(0.26988333603, 1e-9));
+      // The app's test: profit ÷ upfront investment (₹6.51 Cr) ≥ 75%.
+      expect(r.investedAmount, closeTo(65059476.2, 0.01));
+      expect(r.returnMin, closeTo(10107132.912 / 65059476.2, 1e-12));
+      expect(r.targetProfit, closeTo(65059476.2 * 0.75, 0.01));
       expect(r.verdict, ProfitVerdict.marginal);
     });
 
@@ -110,7 +119,8 @@ void main() {
       expect(r.interest, closeTo(88572833.52, 0.01));
       expect(r.totalCost, closeTo(545329779.52, 0.01));
       expect(r.profitMin, closeTo(12111896.48, 0.01));
-      expect(r.returnMin, closeTo(0.04434974569, 1e-9));
+      expect(r.profitMin / r.investedWithInterest, closeTo(0.04434974569, 1e-9));
+      expect(r.investedAmount, closeTo(184526736.5, 0.01));
       expect(r.profitMax, closeTo(74049860.48, 0.01));
     });
 
@@ -131,8 +141,10 @@ void main() {
       expect(r.costs.last.amount, closeTo(42500000.74, 0.01));
       expect(r.totalCost, closeTo(126229326.109752, 0.01));
       expect(r.profitMin, closeTo(19766369.890248, 0.01));
-      expect(r.returnMin, closeTo(0.26731164489, 1e-9));
-      expect(r.verdict, ProfitVerdict.viable);
+      expect(r.profitMin / r.investedWithInterest, closeTo(0.26731164489, 1e-9));
+      expect(r.investedAmount, closeTo(59633095.6148, 0.01));
+      // 33% of the upfront investment: short of 75%.
+      expect(r.verdict, ProfitVerdict.marginal);
     });
   });
 
@@ -159,16 +171,40 @@ void main() {
             label: 'EB line',
             basis: ExtraCostBasis.perAcre,
             value: 500000,
-            withInterest: true),
+            interestPct: 50),
       ],
     ));
-    // 10 L + 2 acres × 5 L, plus 24% interest for a year on the EB line.
-    expect(after.totalCost - before.totalCost, closeTo(2000000 + 240000, 0.01));
+    // 10 L + 2 acres × 5 L, plus 24% for a year on half the EB line.
+    expect(after.totalCost - before.totalCost, closeTo(2000000 + 120000, 0.01));
+    // Half the EB line is upfront investment; the wall (0%) isn't.
+    expect(after.investedAmount - before.investedAmount, closeTo(500000, 0.01));
+    expect(after.investment.map((x) => x.$1), contains('On EB line @ 50%'));
     expect(after.costs.map((c) => c.label), contains('Compound wall'));
   });
 
-  test('verdict: 20% return at the low price is viable, a loss is not', () {
-    ProfitVerdict at(double price) => Profitability.compute(_sheet(
+  test('the upfront shares of the standard costs can be changed', () {
+    final base = _sheet(
+      acres: 2,
+      fsi: 0.6,
+      min: 3000,
+      max: 3500,
+      landCost: 60000000,
+      freeMoney: 60000000,
+      regPct: 9,
+      approval: 2500000,
+      development: 4000000,
+      marketing: 220,
+    );
+    final before = Profitability.compute(base);
+    // Development paid fully up front instead of half.
+    final after = Profitability.compute(
+        base.withValues({ProfitField.developmentInterestPct: 100}));
+    expect(after.investedAmount - before.investedAmount, closeTo(4000000, 0.01));
+    expect(after.interest - before.interest, closeTo(4000000 * 0.24, 0.01));
+  });
+
+  test('verdict: profit of 75% of the upfront investment at the low price', () {
+    ProfitInputs at(double price) => _sheet(
           acres: 2,
           fsi: 0.6,
           min: price,
@@ -179,14 +215,18 @@ void main() {
           approval: 2500000,
           development: 4000000,
           marketing: 220,
-        )).verdict;
-    expect(at(0), ProfitVerdict.needsPrice);
-    expect(at(1500), ProfitVerdict.notViable);
-    expect(at(2400), ProfitVerdict.marginal);
-    expect(at(4000), ProfitVerdict.viable);
+        );
+    ProfitVerdict v(double price) => Profitability.compute(at(price)).verdict;
+    final p75 = Profitability.minPriceFor(at(3000))!;
+    expect(v(0), ProfitVerdict.needsPrice);
+    expect(v(1500), ProfitVerdict.notViable);
+    expect(v(p75 - 300), ProfitVerdict.marginal);
+    expect(v(p75 + 10), ProfitVerdict.viable);
+    final r = Profitability.compute(at(p75 + 10));
+    expect(r.profitMin, greaterThanOrEqualTo(r.investedAmount * 0.75));
   });
 
-  test('suggests the highest land rate and the price that give 20%', () {
+  test('suggests the highest land rate and the price that give 75%', () {
     final i = _sheet(
       acres: 2.06,
       fsi: 0.65,
@@ -205,18 +245,19 @@ void main() {
       ProfitField.landRatePerAcre: rate,
       ProfitField.freeMoney: rate * 2.06,
     }));
-    expect(at.returnMin, closeTo(0.20, 0.001));
+    expect(at.returnMin, closeTo(0.75, 0.001));
 
     final price = Profitability.minPriceFor(i)!;
     expect(price, greaterThan(1800));
     expect(
         Profitability.compute(i.withValues({ProfitField.minPrice: price}))
             .returnMin,
-        closeTo(0.20, 0.001));
+        closeTo(0.75, 0.001));
 
     final text = Profitability.suggestion(Profitability.compute(i),
         term: 'Outright Purchase');
-    expect(text, startsWith('Marginal: 13% return at ₹1,800/sq ft'));
+    expect(text, startsWith('Marginal: at ₹1,800/sq ft the profit is ₹1.01 Cr'));
+    expect(text, contains('16% of the ₹6.51 Cr put in up front'));
     expect(text, contains('/acre'));
   });
 
@@ -277,11 +318,16 @@ void main() {
         label: 'Compound wall',
         basis: ExtraCostBasis.perAcre,
         value: 300000,
-        withInterest: true);
+        interestPct: 50);
     final back = ExtraCost.fromJson(e.toJson());
     expect(back.label, 'Compound wall');
     expect(back.basis, ExtraCostBasis.perAcre);
     expect(back.value, 300000);
-    expect(back.withInterest, isTrue);
+    expect(back.interestPct, 50);
+    // Older saves: a yes/no "interest" meant all of it.
+    expect(
+        ExtraCost.fromJson({'id': 'o', 'label': 'Old', 'interest': true})
+            .interestPct,
+        100);
   });
 }

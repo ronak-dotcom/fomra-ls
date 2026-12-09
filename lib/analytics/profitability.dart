@@ -18,9 +18,11 @@ import '../widgets/terms_deal_selector.dart';
 ///   (paid from sales) + any extra cost lines.
 /// - Interest (24% a year) is charged on what is paid before sales come in:
 ///   approval in full, half the development, a quarter of the marketing and
-///   any extra line marked so, over the interest time frame; free money +
+///   each extra line's own share, over the interest time frame; free money +
 ///   registration and any refundable advance, over the advance duration.
-/// - Return = profit ÷ (money put in + its interest), as column G.
+///   Those shares are the upfront investment.
+/// - Viable when the profit at the minimum price is at least 75% of the
+///   upfront investment (₹4 Cr put in → ₹3 Cr profit).
 
 /// Every figure on the sheet the team can change. Percentages are stored as
 /// percentages (60 = 60%).
@@ -43,6 +45,10 @@ enum ProfitField {
   conversionPerAcre,
   marketingPerSqft,
   brokeragePct,
+  approvalInterestPct,
+  developmentInterestPct,
+  marketingInterestPct,
+  conversionInterestPct,
 }
 
 enum ProfitUnit { acres, sqft, percent, rupeesPerSqft, rupeesPerAcre, rupees, years }
@@ -67,6 +73,10 @@ extension ProfitFieldX on ProfitField {
         ProfitField.conversionPerAcre => 'Conversion cost',
         ProfitField.marketingPerSqft => 'Sales & marketing',
         ProfitField.brokeragePct => 'Brokerage',
+        ProfitField.approvalInterestPct => 'Approval paid up front',
+        ProfitField.developmentInterestPct => 'Development paid up front',
+        ProfitField.marketingInterestPct => 'Marketing paid up front',
+        ProfitField.conversionInterestPct => 'Conversion paid up front',
       };
 
   ProfitUnit get unit => switch (this) {
@@ -76,7 +86,11 @@ extension ProfitFieldX on ProfitField {
         ProfitField.builderSharePct ||
         ProfitField.interestPct ||
         ProfitField.registrationPct ||
-        ProfitField.brokeragePct =>
+        ProfitField.brokeragePct ||
+        ProfitField.approvalInterestPct ||
+        ProfitField.developmentInterestPct ||
+        ProfitField.marketingInterestPct ||
+        ProfitField.conversionInterestPct =>
           ProfitUnit.percent,
         ProfitField.minPrice ||
         ProfitField.maxPrice ||
@@ -120,29 +134,31 @@ class ExtraCost {
   final ExtraCostBasis basis;
   final double value;
 
-  /// Paid before sales come in, so it carries interest (in full).
-  final bool withInterest;
+  /// How much of it is paid before sales come in (0–100%): that part is
+  /// upfront investment and carries interest, like approval (100%),
+  /// development (50%) and marketing (25%).
+  final double interestPct;
 
   const ExtraCost({
     required this.id,
     required this.label,
     this.basis = ExtraCostBasis.total,
     this.value = 0,
-    this.withInterest = false,
+    this.interestPct = 0,
   });
 
   ExtraCost copyWith({
     String? label,
     ExtraCostBasis? basis,
     double? value,
-    bool? withInterest,
+    double? interestPct,
   }) =>
       ExtraCost(
         id: id,
         label: label ?? this.label,
         basis: basis ?? this.basis,
         value: value ?? this.value,
-        withInterest: withInterest ?? this.withInterest,
+        interestPct: interestPct ?? this.interestPct,
       );
 
   double amountFor({required double acres, required double saleableSqft}) =>
@@ -157,7 +173,7 @@ class ExtraCost {
         'label': label,
         'basis': basis.name,
         'value': value,
-        'interest': withInterest,
+        'interest_pct': interestPct,
       };
 
   factory ExtraCost.fromJson(Map<String, dynamic> j) => ExtraCost(
@@ -168,18 +184,15 @@ class ExtraCost {
                 .firstOrNull ??
             ExtraCostBasis.total,
         value: (j['value'] as num?)?.toDouble() ?? 0,
-        withInterest: j['interest'] == true,
+        // Older saves had a yes/no "interest" (meaning all of it).
+        interestPct: (j['interest_pct'] as num?)?.toDouble() ??
+            (j['interest'] == true ? 100 : 0),
       );
 }
 
-/// Share of each cost that is paid before sales and so carries interest,
-/// as on the site sheets.
-const approvalInterestShare = 1.0;
-const developmentInterestShare = 0.5;
-const marketingInterestShare = 0.25;
-
-/// The return the terms must give at the minimum price to be viable.
-const viableReturn = 0.20;
+/// The profit the terms must give at the minimum price, as a share of the
+/// upfront investment, to be viable (₹4 Cr put in → ₹3 Cr profit).
+const viableReturn = 0.75;
 
 /// The sheet's figures, with where each automatic one came from.
 class ProfitInputs {
@@ -239,7 +252,8 @@ class ProfitResult {
   final double totalCost;
   final double interest;
 
-  /// Investment calculation: what is put in before sales, and its interest.
+  /// Investment calculation: what is put in up front (before sales), and
+  /// its interest.
   final List<(String, double, double)> investment;
   final double investedAmount;
   final double investedWithInterest;
@@ -249,9 +263,12 @@ class ProfitResult {
   final double profitMin;
   final double profitMax;
 
-  /// Profit ÷ (money put in + interest), as column G.
+  /// Profit ÷ upfront investment, at the minimum / maximum price.
   final double? returnMin;
   final double? returnMax;
+
+  /// The profit needed for a viable verdict (75% of the upfront investment).
+  double get targetProfit => investedAmount * viableReturn;
 
   const ProfitResult({
     required this.inputs,
@@ -309,21 +326,27 @@ abstract final class Profitability {
         (e, e.amountFor(acres: acres, saleableSqft: saleable)),
     ];
 
+    double upfront(ProfitField f) => i[f] / 100;
+    String pctOf(double v) => _pct(v, digits: 0);
     final investment = <(String, double, double)>[
       if (refundable > 0) ('Refundable advance', refundable, refundable * r * tf),
-      ('On approval @ 100%', approval * approvalInterestShare,
-          approval * approvalInterestShare * r * t),
-      ('On development cost @ 50%', development * developmentInterestShare,
-          development * developmentInterestShare * r * t),
-      ('On sales & marketing @ 25%', marketing * marketingInterestShare,
-          marketing * marketingInterestShare * r * t),
-      if (conversion > 0) ('On conversion @ 100%', conversion, conversion * r * t),
+      for (final (label, amount, f) in [
+        ('approval', approval, ProfitField.approvalInterestPct),
+        ('development cost', development, ProfitField.developmentInterestPct),
+        ('sales & marketing', marketing, ProfitField.marketingInterestPct),
+        ('conversion', conversion, ProfitField.conversionInterestPct),
+      ])
+        if (amount != 0 && upfront(f) > 0)
+          ('On $label @ ${pctOf(i[f])}', amount * upfront(f),
+              amount * upfront(f) * r * t),
       ('Free money + registration', freeMoney + registration,
           (freeMoney + registration) * r * tf),
       for (final (e, amount) in extras)
-        if (e.withInterest && amount != 0)
-          ('On ${e.label.trim().isEmpty ? 'extra cost' : e.label.trim()}',
-              amount, amount * r * t),
+        if (e.interestPct > 0 && amount != 0)
+          ('On ${e.label.trim().isEmpty ? 'extra cost' : e.label.trim()} @ '
+                  '${pctOf(e.interestPct)}',
+              amount * e.interestPct / 100,
+              amount * e.interestPct / 100 * r * t),
     ];
     final invested = investment.fold(0.0, (s, x) => s + x.$2);
     final interest = investment.fold(0.0, (s, x) => s + x.$3);
@@ -381,8 +404,8 @@ abstract final class Profitability {
       saleMax: saleMax,
       profitMin: profitMin,
       profitMax: profitMax,
-      returnMin: withInterest > 0 ? profitMin / withInterest : null,
-      returnMax: withInterest > 0 ? profitMax / withInterest : null,
+      returnMin: invested > 0 ? profitMin / invested : null,
+      returnMax: invested > 0 ? profitMax / invested : null,
     );
   }
 
@@ -472,9 +495,9 @@ abstract final class Profitability {
           'work.';
     }
     final low = formatRupees(i[ProfitField.minPrice]);
-    final high = formatRupees(i[ProfitField.maxPrice]);
-    final retMin = _pct((r.returnMin ?? 0) * 100, digits: 0);
-    final retMax = _pct((r.returnMax ?? 0) * 100, digits: 0);
+    final up = formatRupees(r.investedAmount);
+    final need = formatRupees(r.targetProfit);
+    final pctMin = _pct((r.returnMin ?? 0) * 100, digits: 0);
     final target = _pct(viableReturn * 100, digits: 0);
     final jv = term == 'Joint Venture' || r.landCost <= 0;
 
@@ -491,7 +514,7 @@ abstract final class Profitability {
       final now = i[ProfitField.landRatePerAcre];
       if (rate != null) {
         fix.add(rate >= now
-            ? 'land up to ${formatRupees(rate)}/acre still gives $target'
+            ? 'land up to ${formatRupees(rate)}/acre still meets $target'
             : 'land at most ${formatRupees(rate)}/acre '
                 '(now ${formatRupees(now)})');
       }
@@ -503,18 +526,19 @@ abstract final class Profitability {
 
     switch (r.verdict) {
       case ProfitVerdict.viable:
-        return 'These terms are viable: a $retMin return even at the low '
-            'price ($low/sq ft), $retMax at $high/sq ft. '
+        return 'Viable: at $low/sq ft the profit is '
+            '${formatRupees(r.profitMin)}, $pctMin of the $up put in up front '
+            '(needs $target, $need). '
             '${fix.isEmpty ? '' : '${_cap(fix.first)}.'}';
       case ProfitVerdict.marginal:
-        return 'Marginal: $retMin return at $low/sq ft, $retMax at '
-            '$high/sq ft. For $target at the low price we need '
+        return 'Marginal: at $low/sq ft the profit is '
+            '${formatRupees(r.profitMin)}, only $pctMin of the $up put in up '
+            'front (needs $target, $need). For that we need '
             '${fix.isEmpty ? 'better terms' : fix.join(', or ')}.';
       case ProfitVerdict.notViable:
-        return 'Not viable at these terms: a loss of '
-            '${formatRupees(-r.profitMin)} at $low/sq ft'
-            '${r.profitMax >= 0 ? ' (${formatRupees(r.profitMax)} profit at $high)' : ''}. '
-            'For $target we need ${fix.isEmpty ? 'much better terms' : fix.join(', or ')}.';
+        return 'Not viable: a loss of ${formatRupees(-r.profitMin)} at '
+            '$low/sq ft on $up put in up front. For a $target profit ($need) '
+            'we need ${fix.isEmpty ? 'much better terms' : fix.join(', or ')}.';
       case ProfitVerdict.needsPrice:
         return '';
     }
@@ -535,6 +559,10 @@ abstract final class Profitability {
     ProfitField.conversionPerAcre: 0,
     ProfitField.marketingPerSqft: 220,
     ProfitField.brokeragePct: 1,
+    ProfitField.approvalInterestPct: 100,
+    ProfitField.developmentInterestPct: 50,
+    ProfitField.marketingInterestPct: 25,
+    ProfitField.conversionInterestPct: 100,
   };
 
   /// The sheet's figures from the lead's terms (as typed at the site visit,
