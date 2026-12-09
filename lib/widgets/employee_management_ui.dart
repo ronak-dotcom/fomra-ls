@@ -193,6 +193,12 @@ class EmployeeManagementCard extends StatelessWidget {
   /// Creates a set-password link to send on WhatsApp (no email).
   final VoidCallback? onCopyLink;
 
+  /// Management: pick who this person reports to (Role Hierarchy on).
+  final VoidCallback? onReportsTo;
+
+  /// The manager's name, shown as "Reports to …" ('' when none).
+  final String reportsToName;
+
   /// When set, shows an Access button so management can open the app as this
   /// user without leaving User Management.
   final VoidCallback? onAccess;
@@ -206,6 +212,8 @@ class EmployeeManagementCard extends StatelessWidget {
     required this.onRemoveAccess,
     required this.onResendInvite,
     this.onCopyLink,
+    this.onReportsTo,
+    this.reportsToName = '',
     this.onAccess,
     this.onChangeRole,
   });
@@ -287,6 +295,25 @@ class EmployeeManagementCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (reportsToName.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      Icon(Icons.subdirectory_arrow_right_rounded,
+                          size: 14, color: context.fomraTextTertiary),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Reports to $reportsToName',
+                          key: const ValueKey('reports-to-line'),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.fomraTextSecondary,
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ],
                   if (canAccess) ...[
                     const SizedBox(height: 12),
                     Align(
@@ -320,6 +347,7 @@ class EmployeeManagementCard extends StatelessWidget {
                 if (v == 'role' && onChangeRole != null) onChangeRole!();
                 if (v == 'resend') onResendInvite();
                 if (v == 'link' && onCopyLink != null) onCopyLink!();
+                if (v == 'reports' && onReportsTo != null) onReportsTo!();
                 if (v == 'remove') onRemoveAccess();
               },
               itemBuilder: (_) => [
@@ -330,6 +358,15 @@ class EmployeeManagementCard extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.visibility_outlined, size: 20),
                       title: Text('Access as user'),
+                    ),
+                  ),
+                if (onReportsTo != null)
+                  const PopupMenuItem(
+                    value: 'reports',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.account_tree_outlined, size: 20),
+                      title: Text('Reports to…'),
                     ),
                   ),
                 if (onChangeRole != null)

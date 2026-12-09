@@ -69,9 +69,9 @@ void main() {
 
   setUp(() => ProfitabilityService.debugSheets = {});
 
-  testWidgets('works the sheet out from the terms and nearby prices, '
-      'recalculates on edit, saves stage 1 and starts stage 2', (t) async {
-    t.view.physicalSize = const Size(1200, 2600);
+  testWidgets('summary first: verdict, chips and min/max table; edits in the '
+      'panel recalculate live; saves stage 1 and starts stage 2', (t) async {
+    t.view.physicalSize = const Size(1200, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(
@@ -83,37 +83,55 @@ void main() {
     await t.pump();
 
     // Low (25%) / high (75%) of 2,400 · 2,600 · 3,000 · 3,200.
-    expect(find.text('₹2,550'), findsWidgets);
-    expect(find.text('₹3,050'), findsWidgets);
-    expect(find.textContaining('Low (25%) of 4 nearby layouts'), findsOneWidget);
-    expect(find.byKey(const ValueKey('profit-verdict')), findsOneWidget);
-    final before = t
+    expect(find.text('Price ₹2,550–3,050/sq ft'), findsOneWidget);
+    expect(find.byKey(const ValueKey('profit-summary')), findsOneWidget);
+    expect(find.text('Profit ÷ upfront'), findsOneWidget);
+    String suggestion() => t
         .widget<Text>(find.byKey(const ValueKey('profit-suggestion')))
         .data!;
-    expect(before, startsWith('These terms are viable'));
+    final before = suggestion();
+    expect(before, startsWith('Viable'));
+    // The breakdowns are folded away.
+    expect(find.text('Land cost (excluding free money)'), findsNothing);
 
-    // Land at ₹6 Cr/acre instead: no longer viable.
+    // Land at ₹6 Cr/acre instead, in the edit panel: the live bar follows.
+    await t.tap(find.byKey(const ValueKey('profit-edit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profit-live')), findsOneWidget);
     await t.enterText(
         find.descendant(
             of: find.byKey(const ValueKey('profit-landRatePerAcre-1')),
             matching: find.byType(TextField)),
         '60000000');
     await t.pump();
-    final after = t
-        .widget<Text>(find.byKey(const ValueKey('profit-suggestion')))
-        .data!;
-    expect(after, isNot(before));
-    expect(after, startsWith('Not viable'));
-    expect(find.text('Changed by hand'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('profit-live')),
+            matching: find.textContaining('Not viable')),
+        findsOneWidget);
 
-    // Add a cost line, then save.
+    // An extra cost with half paid up front.
+    await t.scrollUntilVisible(
+        find.byKey(const ValueKey('profit-add-cost')), 400,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const ValueKey('profit-editor-list')),
+                matching: find.byType(Scrollable))
+            .first);
     await t.tap(find.byKey(const ValueKey('profit-add-cost')));
     await t.pump();
+    await t.tap(find.text('50%'));
+    await t.pump();
+    await t.tap(find.byTooltip('Done'));
+    await t.pumpAndSettle();
+
+    expect(suggestion(), startsWith('Not viable'));
+    expect(find.text('1 extra cost'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('profit-save')));
     await t.pump();
     final saved = ProfitabilityService.debugSheets![1]!;
     expect(saved.overrides[ProfitField.landRatePerAcre], 60000000);
-    expect(saved.extras, hasLength(1));
+    expect(saved.extras.single.interestPct, 50);
     expect(find.textContaining('Saved by'), findsOneWidget);
 
     // Stage 2 starts as a copy of stage 1.

@@ -15,10 +15,14 @@ import '../../widgets/ui/app_feedback.dart';
 
 /// Management's profitability sheet for a lead, in the site-sheet format.
 ///
+/// Summary first: the verdict, the key figures and a minimum / maximum
+/// summary fit on one screen; the cost lines and the upfront investment fold
+/// away; every figure is changed in the "Edit figures" panel, which keeps
+/// the live result at its top.
+///
 /// Stage 1 works on the terms typed at the site visit; stage 2 is the
 /// revision after the land owner confirms. Figures follow the lead's terms
-/// and the nearby competitor prices on their own; management can change any
-/// of them (or add cost lines) and the sheet recalculates as they type.
+/// and the nearby competitor prices on their own until changed by hand.
 class ProfitabilityTab extends StatefulWidget {
   final LandLead lead;
   const ProfitabilityTab({super.key, required this.lead});
@@ -82,9 +86,9 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
         _saved = saved;
         _drafts
           ..clear()
-          ..[1] = saved[1] == null ? _StageDraft() : _StageDraft.from(saved[1]!);
+          ..[1] =
+              saved[1] == null ? _StageDraft() : _StageDraft.from(saved[1]!);
         if (saved[2] != null) _drafts[2] = _StageDraft.from(saved[2]!);
-        // Open on the latest stage.
         _stage = saved[2] != null ? 2 : 1;
         _loading = false;
       });
@@ -131,14 +135,20 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
     });
   }
 
+  void _setNote(String note) {
+    final d = _draft;
+    if (d == null) return;
+    setState(() {
+      d.note = note;
+      d.dirty = true;
+    });
+  }
+
   void _startStage2() {
     final s1 = _drafts[1] ?? _StageDraft();
     setState(() {
-      _drafts[2] = _StageDraft(
-        overrides: s1.overrides,
-        extras: s1.extras,
-        note: '',
-      )..dirty = true;
+      _drafts[2] = _StageDraft(overrides: s1.overrides, extras: s1.extras)
+        ..dirty = true;
       _stage = 2;
     });
   }
@@ -184,6 +194,57 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
     });
   }
 
+  /// All the figures, in a side panel (bottom sheet on phones) with the
+  /// live result at its top.
+  Future<void> _openEditor() async {
+    final term = LeadRate.of(widget.lead).term;
+    final panel = _EditorPanel(
+      stage: _stage,
+      term: term,
+      draft: () => _draft!,
+      inputs: () => _inputsFor(_stage),
+      onSet: _set,
+      onExtras: _setExtras,
+      onNote: _setNote,
+      newExtraId: () =>
+          'x${DateTime.now().microsecondsSinceEpoch}${_extraSeq++}',
+    );
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    if (wide) {
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Close',
+        barrierColor: Colors.black26,
+        pageBuilder: (ctx, _, __) => Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: ctx.fomraPageBg,
+            elevation: 12,
+            child: SizedBox(
+              width: 600,
+              height: double.infinity,
+              child: SafeArea(child: panel),
+            ),
+          ),
+        ),
+      );
+    } else {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: context.fomraPageBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        ),
+        builder: (ctx) =>
+            FractionallySizedBox(heightFactor: 0.94, child: panel),
+      );
+    }
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -200,31 +261,13 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
           icon: Icons.cloud_off_outlined,
           title: 'Could not load the profitability sheet',
           message: _error,
-          action: FilledButton(onPressed: _load, child: const Text('Try again')),
+          action:
+              FilledButton(onPressed: _load, child: const Text('Try again')),
         ),
       );
     }
 
-    final term = LeadRate.of(widget.lead).term;
     final narrow = MediaQuery.sizeOf(context).width < 560;
-    final stageTabs = SizedBox(
-      width: narrow ? double.infinity : null,
-      child: SegmentedButton<int>(
-        key: const ValueKey('profit-stage'),
-        segments: [
-          ButtonSegment(
-              value: 1,
-              label: Text(narrow ? 'Site visit terms' : 'Stage 1 · Site visit terms')),
-          ButtonSegment(
-              value: 2,
-              label: Text(narrow ? 'Owner confirmed' : 'Stage 2 · Owner confirmed')),
-        ],
-        selected: {_stage},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _stage = s.first),
-      ),
-    );
-
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -239,71 +282,87 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
                     color: context.fomraTextPrimary)),
           ),
           Text('Management only',
-              style: TextStyle(fontSize: 11.5, color: context.fomraTextTertiary)),
+              style:
+                  TextStyle(fontSize: 11.5, color: context.fomraTextTertiary)),
         ]),
         const SizedBox(height: 10),
-        stageTabs,
+        SizedBox(
+          width: narrow ? double.infinity : null,
+          child: SegmentedButton<int>(
+            key: const ValueKey('profit-stage'),
+            segments: [
+              ButtonSegment(
+                  value: 1,
+                  label: Text(narrow
+                      ? 'Site visit terms'
+                      : 'Stage 1 · Site visit terms')),
+              ButtonSegment(
+                  value: 2,
+                  label: Text(narrow
+                      ? 'Owner confirmed'
+                      : 'Stage 2 · Owner confirmed')),
+            ],
+            selected: {_stage},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => _stage = s.first),
+          ),
+        ),
       ],
     );
 
     if (_stage == 2 && _drafts[2] == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppCard(child: header),
-          const SizedBox(height: 12),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Has the land owner confirmed the terms?',
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: context.fomraTextPrimary)),
-                const SizedBox(height: 6),
-                Text(
-                  'Stage 2 starts as a copy of stage 1. Change what the owner '
-                  'agreed to (land cost, advance, share…) and the sheet '
-                  'recalculates. Terms the team updates on the lead flow in '
-                  'too.',
-                  style: TextStyle(
-                      fontSize: 13, color: context.fomraTextSecondary, height: 1.4),
-                ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  key: const ValueKey('profit-start-stage2'),
-                  onPressed: _startStage2,
-                  icon: const Icon(Icons.verified_outlined, size: 18),
-                  label: const Text('Start stage 2'),
-                ),
-              ],
+      return AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            header,
+            const SizedBox(height: 16),
+            Text('Has the land owner confirmed the terms?',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: context.fomraTextPrimary)),
+            const SizedBox(height: 6),
+            Text(
+              'Stage 2 starts as a copy of stage 1. Change what the owner '
+              'agreed to (land cost, advance, share…) and the sheet '
+              'recalculates. Terms the team updates on the lead flow in too.',
+              style: TextStyle(
+                  fontSize: 13, color: context.fomraTextSecondary, height: 1.4),
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              key: const ValueKey('profit-start-stage2'),
+              onPressed: _startStage2,
+              icon: const Icon(Icons.verified_outlined, size: 18),
+              label: const Text('Start stage 2'),
+            ),
+          ],
+        ),
       );
     }
 
+    final term = LeadRate.of(widget.lead).term;
     final inputs = _inputsFor(_stage);
     final result = Profitability.compute(inputs);
     final suggestion = Profitability.suggestion(result, term: term);
-    final other = _stage == 2 && _drafts[1] != null
+    final stage1 = _stage == 2 && _drafts[1] != null
         ? Profitability.compute(_inputsFor(1))
         : null;
     final d = _draft!;
     final saved = _saved[_stage];
 
-    final verdict = _VerdictCard(
-      result: result,
-      suggestion: suggestion,
-      stage1: other,
-    );
-
-    final saveBar = Wrap(
+    final actions = Wrap(
       spacing: 10,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        FilledButton.tonalIcon(
+          key: const ValueKey('profit-edit'),
+          onPressed: () => _openEditor(),
+          icon: const Icon(Icons.tune_rounded, size: 18),
+          label: const Text('Edit figures'),
+        ),
         FilledButton.icon(
           key: const ValueKey('profit-save'),
           onPressed: _saving || !d.dirty ? null : _save,
@@ -316,14 +375,14 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
           label: Text('Save stage $_stage'),
         ),
         if (d.dirty)
-          TextButton(onPressed: _discard, child: const Text('Discard changes')),
+          TextButton(onPressed: _discard, child: const Text('Discard')),
         Text(
           d.dirty
               ? 'Not saved yet'
               : saved == null
                   ? 'Automatic — nothing changed by hand'
                   : 'Saved by ${saved.updatedBy}'
-                      '${saved.updatedAt == null ? '' : ' · ${DateFormat('d MMM yyyy, h:mm a').format(saved.updatedAt!)}'}',
+                      '${saved.updatedAt == null ? '' : ' · ${DateFormat('d MMM, h:mm a').format(saved.updatedAt!)}'}',
           style: TextStyle(
               fontSize: 12,
               color: d.dirty ? AppColors.warning : context.fomraTextTertiary,
@@ -332,151 +391,46 @@ class _ProfitabilityTabState extends State<ProfitabilityTab> {
       ],
     );
 
-    final inputCards = <Widget>[
-      _Section(
-        title: 'Project snapshot',
-        children: [
-          _row(inputs, ProfitField.acres),
-          _row(inputs, ProfitField.landSqft),
-          _row(inputs, ProfitField.plottablePct,
-              note: 'Saleable area ${_sqft(result.saleableSqft)}'),
-          _row(inputs, ProfitField.builderSharePct),
-        ],
-      ),
-      _Section(
-        title: 'Selling price (from competitors)',
-        children: [
-          _row(inputs, ProfitField.minPrice),
-          _row(inputs, ProfitField.maxPrice),
-        ],
-      ),
-      _Section(
-        title: 'Land & terms${term.isEmpty ? '' : ' · $term'}',
-        children: [
-          _row(inputs, ProfitField.landRatePerAcre,
-              note: 'Total land cost ${_money(result.landCost)}'),
-          _row(inputs, ProfitField.freeMoney),
-          _row(inputs, ProfitField.refundableAdvance),
-          _row(inputs, ProfitField.advanceYears),
-        ],
-      ),
-      _Section(
-        title: 'Costs',
-        children: [
-          _row(inputs, ProfitField.registrationPct),
-          _row(inputs, ProfitField.approvalPerAcre),
-          _row(inputs, ProfitField.developmentPerAcre),
-          _row(inputs, ProfitField.conversionPerAcre),
-          _row(inputs, ProfitField.marketingPerSqft),
-          _row(inputs, ProfitField.brokeragePct),
-          _row(inputs, ProfitField.interestPct),
-          _row(inputs, ProfitField.interestYears),
-        ],
-      ),
-      _Section(
-        title: 'Extra costs for this site',
-        children: [
-          _ExtraCostsEditor(
-            key: ValueKey('extras-$_stage'),
-            extras: d.extras,
-            onChanged: _setExtras,
-            newId: () => 'x${DateTime.now().microsecondsSinceEpoch}${_extraSeq++}',
-          ),
-        ],
-      ),
-      _Section(
-        title: 'Notes',
-        children: [
-          TextFormField(
-            key: ValueKey('profit-note-$_stage'),
-            initialValue: d.note,
-            maxLines: 3,
-            minLines: 2,
-            decoration: const InputDecoration(
-              hintText: 'What the owner agreed, why a cost changed…',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            onChanged: (v) => setState(() {
-              d.note = v;
-              d.dirty = true;
-            }),
-          ),
-        ],
-      ),
-    ];
-
-    final resultCards = <Widget>[
-      _ResultTables(result: result),
-    ];
-
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth >= 980;
-      final body = wide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _gap(inputCards),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _gap(resultCards),
-                  ),
-                ),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _gap([...inputCards, ...resultCards]),
-            );
-      return Column(
+    return AppCard(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                const SizedBox(height: 14),
-                verdict,
-                const SizedBox(height: 12),
-                saveBar,
-              ],
+          header,
+          const SizedBox(height: 14),
+          _Verdict(result: result, suggestion: suggestion, stage1: stage1),
+          if (d.note.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Note: ${d.note.trim()}',
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontStyle: FontStyle.italic,
+                    color: context.fomraTextSecondary)),
+          ],
+          const SizedBox(height: 12),
+          _KeyFigures(
+            inputs: inputs,
+            result: result,
+            edited: d.overrides.keys.toSet(),
+            extras: d.extras.length,
+            onTap: () => _openEditor(),
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: _Summary(result: result),
             ),
           ),
-          const SizedBox(height: 12),
-          body,
+          const SizedBox(height: 6),
+          _CostBreakdown(result: result),
+          _InvestmentBreakdown(result: result),
+          const SizedBox(height: 10),
+          actions,
         ],
-      );
-    });
+      ),
+    );
   }
-
-  List<Widget> _gap(List<Widget> ws) => [
-        for (var i = 0; i < ws.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          ws[i],
-        ],
-      ];
-
-  Widget _row(ProfitInputs inputs, ProfitField f, {String? note}) =>
-      _FieldRow(
-        key: ValueKey('profit-${f.key}-$_stage'),
-        field: f,
-        value: inputs[f],
-        source: inputs.sources[f] ?? '',
-        edited: _draft?.overrides.containsKey(f) ?? false,
-        note: note,
-        onChanged: (v) => _set(f, v),
-        onReset: () => _set(f, null),
-      );
 }
 
 // ── Formatting ───────────────────────────────────────────────────────────
@@ -490,20 +444,625 @@ String _sqft(double v) => '${_inr.format(v.round())} sq ft';
 
 String _plain(double v) {
   if (v == v.roundToDouble()) return _inr.format(v.round());
-  final s = v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-  return s;
+  return v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
-// ── Pieces ───────────────────────────────────────────────────────────────
+/// "₹1.2 Cr" or "−₹45 L".
+String formatRupeesSigned(double v) =>
+    v < 0 ? '−${formatRupees(-v)}' : formatRupees(v);
+
+Color _verdictColor(ProfitVerdict v) => switch (v) {
+      ProfitVerdict.viable => AppColors.success,
+      ProfitVerdict.marginal => AppColors.warning,
+      ProfitVerdict.notViable => AppColors.error,
+      ProfitVerdict.needsPrice => AppColors.info,
+    };
+
+IconData _verdictIcon(ProfitVerdict v) => switch (v) {
+      ProfitVerdict.viable => Icons.check_circle_rounded,
+      ProfitVerdict.marginal => Icons.error_outline_rounded,
+      ProfitVerdict.notViable => Icons.cancel_rounded,
+      ProfitVerdict.needsPrice => Icons.help_outline_rounded,
+    };
+
+String _ret(double? r) => r == null ? '—' : profitPct(r * 100, digits: 0);
+
+// ── Summary pieces ───────────────────────────────────────────────────────
+
+/// The verdict and what would make the terms work.
+class _Verdict extends StatelessWidget {
+  final ProfitResult result;
+  final String suggestion;
+  final ProfitResult? stage1;
+  const _Verdict({required this.result, required this.suggestion, this.stage1});
+
+  @override
+  Widget build(BuildContext context) {
+    final v = result.verdict;
+    final c = _verdictColor(v);
+    final s1 = stage1;
+    return Container(
+      key: const ValueKey('profit-verdict'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: c.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(_verdictIcon(v), color: c, size: 22),
+              Text(v.label,
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800, color: c)),
+              if (result.hasPrice)
+                Text(
+                  '${_ret(result.returnMin)} of upfront at the min price · '
+                  'needs ${profitPct(viableReturn * 100, digits: 0)}',
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.fomraTextSecondary),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(suggestion,
+              key: const ValueKey('profit-suggestion'),
+              style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.4,
+                  color: context.fomraTextPrimary)),
+          if (s1 != null && s1.hasPrice) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Stage 1 (site visit terms): ${s1.verdict.label} · '
+              '${_ret(s1.returnMin)} of upfront → now ${_ret(result.returnMin)}',
+              style: TextStyle(fontSize: 12, color: context.fomraTextSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The figures that drive the result, as chips; tap one to edit.
+class _KeyFigures extends StatelessWidget {
+  final ProfitInputs inputs;
+  final ProfitResult result;
+  final Set<ProfitField> edited;
+  final int extras;
+  final VoidCallback onTap;
+
+  const _KeyFigures({
+    required this.inputs,
+    required this.result,
+    required this.edited,
+    required this.extras,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final i = inputs;
+    bool any(List<ProfitField> fs) => fs.any(edited.contains);
+    final min = i[ProfitField.minPrice], max = i[ProfitField.maxPrice];
+    final chips = <(IconData, String, bool)>[
+      (
+        Icons.landscape_outlined,
+        '${_plain(i[ProfitField.acres])} acres',
+        any([ProfitField.acres, ProfitField.landSqft])
+      ),
+      if (result.landCost > 0)
+        (
+          Icons.currency_rupee_rounded,
+          'Land ${formatRupees(i[ProfitField.landRatePerAcre])}/acre',
+          any([ProfitField.landRatePerAcre])
+        ),
+      if (i[ProfitField.freeMoney] > 0)
+        (
+          Icons.account_balance_wallet_outlined,
+          'Free money ${formatRupees(i[ProfitField.freeMoney])}',
+          any([ProfitField.freeMoney])
+        ),
+      if (i[ProfitField.refundableAdvance] > 0)
+        (
+          Icons.savings_outlined,
+          'Refundable ${formatRupees(i[ProfitField.refundableAdvance])}',
+          any([ProfitField.refundableAdvance])
+        ),
+      (
+        Icons.sell_outlined,
+        min <= 0
+            ? 'Selling price needed'
+            : 'Price ₹${_inr.format(min.round())}–${_inr.format(max.round())}/sq ft',
+        any([ProfitField.minPrice, ProfitField.maxPrice])
+      ),
+      (
+        Icons.grid_on_rounded,
+        '${_plain(i[ProfitField.plottablePct])}% plottable · ${_sqft(result.saleableSqft)}',
+        any([ProfitField.plottablePct])
+      ),
+      if (i[ProfitField.builderSharePct] < 100)
+        (
+          Icons.handshake_outlined,
+          'Builder ${_plain(i[ProfitField.builderSharePct])}%',
+          any([ProfitField.builderSharePct])
+        ),
+      (
+        Icons.percent_rounded,
+        '${_plain(i[ProfitField.interestPct])}% · ${_plain(i[ProfitField.interestYears])} yr',
+        any([ProfitField.interestPct, ProfitField.interestYears])
+      ),
+      if (extras > 0)
+        (
+          Icons.add_circle_outline_rounded,
+          '$extras extra cost${extras == 1 ? '' : 's'}',
+          true
+        ),
+    ];
+    return Wrap(
+      key: const ValueKey('profit-key-figures'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (icon, label, isEdited) in chips)
+          ActionChip(
+            avatar: Icon(icon,
+                size: 16,
+                color: isEdited ? AppColors.warning : AppColors.primary),
+            label: Text(label),
+            labelStyle: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: context.fomraTextPrimary),
+            side: BorderSide(
+                color: isEdited
+                    ? AppColors.warning.withValues(alpha: 0.6)
+                    : context.fomraBorder),
+            backgroundColor:
+                isEdited ? AppColors.warning.withValues(alpha: 0.08) : null,
+            visualDensity: VisualDensity.compact,
+            onPressed: onTap,
+          ),
+      ],
+    );
+  }
+}
+
+/// Sale value, cost, profit and the share of the upfront investment, at
+/// the minimum and maximum price.
+class _Summary extends StatelessWidget {
+  final ProfitResult result;
+  const _Summary({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = result;
+    final i = r.inputs;
+    final target = profitPct(viableReturn * 100, digits: 0);
+    TextStyle num0({FontWeight w = FontWeight.w600, Color? c}) => TextStyle(
+        fontSize: 13.5,
+        fontWeight: w,
+        color: c ?? context.fomraTextPrimary,
+        fontFeatures: const [FontFeature.tabularFigures()]);
+    Color? sign(double v) => v < 0 ? AppColors.error : null;
+    Color? meets(double? ret) => ret == null
+        ? null
+        : ret >= viableReturn
+            ? AppColors.success
+            : ret < 0
+                ? AppColors.error
+                : AppColors.warning;
+    TableRow row(String label, String a, String b,
+            {bool bold = false, Color? ca, Color? cb, String? hint}) =>
+        TableRow(children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                        color: context.fomraTextPrimary)),
+                if (hint != null)
+                  Text(hint,
+                      style: TextStyle(
+                          fontSize: 11, color: context.fomraTextTertiary)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(a,
+                textAlign: TextAlign.right,
+                style:
+                    num0(w: bold ? FontWeight.w800 : FontWeight.w600, c: ca)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(b,
+                textAlign: TextAlign.right,
+                style:
+                    num0(w: bold ? FontWeight.w800 : FontWeight.w600, c: cb)),
+          ),
+        ]);
+    String price(double v) => v <= 0 ? '—' : '₹${_inr.format(v.round())}';
+    return Container(
+      key: const ValueKey('profit-summary'),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: context.fomraBorder),
+      ),
+      child: Table(
+        columnWidths: const {
+          0: FlexColumnWidth(1.5),
+          1: FlexColumnWidth(1),
+          2: FlexColumnWidth(1),
+        },
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(children: [
+            const SizedBox(),
+            for (final h in ['Minimum', 'Maximum'])
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                child: Text(h,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.fomraTextTertiary)),
+              ),
+          ]),
+          row('Selling price / sq ft', price(i[ProfitField.minPrice]),
+              price(i[ProfitField.maxPrice])),
+          row('Sale value', formatRupees(r.saleMin), formatRupees(r.saleMax)),
+          row('Total cost', formatRupees(r.totalCost),
+              formatRupees(r.totalCost),
+              hint: 'incl. interest ${formatRupees(r.interest)}'),
+          row('Profit', formatRupeesSigned(r.profitMin),
+              formatRupeesSigned(r.profitMax),
+              bold: true, ca: sign(r.profitMin), cb: sign(r.profitMax)),
+          row('Profit ÷ upfront', _ret(r.returnMin), _ret(r.returnMax),
+              bold: true,
+              ca: meets(r.returnMin),
+              cb: meets(r.returnMax),
+              hint: 'Upfront ${formatRupees(r.investedAmount)} · '
+                  'needs $target = ${formatRupees(r.targetProfit)}'),
+        ],
+      ),
+    );
+  }
+}
+
+/// A line that folds a table away.
+class _Fold extends StatelessWidget {
+  final String title;
+  final String trailing;
+  final List<Widget> children;
+  final Key? tileKey;
+  const _Fold({
+    required this.title,
+    required this.trailing,
+    required this.children,
+    this.tileKey,
+  });
+
+  @override
+  Widget build(BuildContext context) => Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        // Its own material: the card around it is coloured.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            key: tileKey,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            dense: true,
+            title: Text(title,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.fomraTextPrimary)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(trailing,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.fomraTextSecondary)),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded,
+                  size: 20, color: context.fomraTextTertiary),
+            ]),
+            children: children,
+          ),
+        ),
+      );
+}
+
+Widget _line(BuildContext context, String label, String value,
+        {bool bold = false, String? third}) =>
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        Expanded(
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+                  color: context.fomraTextPrimary)),
+        ),
+        if (third != null)
+          SizedBox(
+            width: 104,
+            child: Text(third,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    color: context.fomraTextSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ),
+        SizedBox(
+          width: 112,
+          child: Text(value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                  color: context.fomraTextPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()])),
+        ),
+      ]),
+    );
+
+class _CostBreakdown extends StatelessWidget {
+  final ProfitResult result;
+  const _CostBreakdown({required this.result});
+
+  @override
+  Widget build(BuildContext context) => _Fold(
+        tileKey: const ValueKey('profit-costs'),
+        title: 'Cost breakdown · ${result.costs.length} lines',
+        trailing: formatRupees(result.totalCost),
+        children: [
+          for (final c in result.costs)
+            _line(context, c.label, _money(c.amount)),
+          Divider(height: 10, color: context.fomraBorder),
+          _line(context, 'Total cost', _money(result.totalCost), bold: true),
+        ],
+      );
+}
+
+class _InvestmentBreakdown extends StatelessWidget {
+  final ProfitResult result;
+  const _InvestmentBreakdown({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = result;
+    return _Fold(
+      tileKey: const ValueKey('profit-investment'),
+      title: 'Upfront investment & interest',
+      trailing: formatRupees(r.investedAmount),
+      children: [
+        Row(children: [
+          const Expanded(child: SizedBox()),
+          for (final (h, w) in [('Put in', 104.0), ('Interest', 112.0)])
+            SizedBox(
+              width: w,
+              child: Text(h,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                      fontSize: 11.5, color: context.fomraTextTertiary)),
+            ),
+        ]),
+        for (final (label, amount, interest) in r.investment)
+          _line(context, label, _money(interest), third: _money(amount)),
+        Divider(height: 10, color: context.fomraBorder),
+        _line(context, 'Total', _money(r.interest),
+            bold: true, third: _money(r.investedAmount)),
+        _line(context, 'Upfront with interest', _money(r.investedWithInterest),
+            bold: true),
+      ],
+    );
+  }
+}
+
+// ── Edit panel ───────────────────────────────────────────────────────────
+
+class _EditorPanel extends StatefulWidget {
+  final int stage;
+  final String term;
+  final _StageDraft Function() draft;
+  final ProfitInputs Function() inputs;
+  final void Function(ProfitField, double?) onSet;
+  final ValueChanged<List<ExtraCost>> onExtras;
+  final ValueChanged<String> onNote;
+  final String Function() newExtraId;
+
+  const _EditorPanel({
+    required this.stage,
+    required this.term,
+    required this.draft,
+    required this.inputs,
+    required this.onSet,
+    required this.onExtras,
+    required this.onNote,
+    required this.newExtraId,
+  });
+
+  @override
+  State<_EditorPanel> createState() => _EditorPanelState();
+}
+
+class _EditorPanelState extends State<_EditorPanel> {
+  void _set(ProfitField f, double? v) {
+    widget.onSet(f, v);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.draft();
+    final inputs = widget.inputs();
+    final r = Profitability.compute(inputs);
+    final c = _verdictColor(r.verdict);
+    Widget row(ProfitField f, {String? note}) => _FieldRow(
+          key: ValueKey('profit-${f.key}-${widget.stage}'),
+          field: f,
+          value: inputs[f],
+          source: inputs.sources[f] ?? '',
+          edited: d.overrides.containsKey(f),
+          note: note,
+          onChanged: (v) => _set(f, v),
+          onReset: () => _set(f, null),
+        );
+
+    final live = Container(
+      key: const ValueKey('profit-live'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.10),
+        border: Border(bottom: BorderSide(color: c.withValues(alpha: 0.4))),
+      ),
+      child: Row(children: [
+        Icon(_verdictIcon(r.verdict), color: c, size: 22),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${r.verdict.label} · stage ${widget.stage}',
+                  style: TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w800, color: c)),
+              Text(
+                r.hasPrice
+                    ? 'Profit ${formatRupeesSigned(r.profitMin)} at the min price = '
+                        '${_ret(r.returnMin)} of ${formatRupees(r.investedAmount)} '
+                        'upfront (needs ${profitPct(viableReturn * 100, digits: 0)})'
+                    : 'Type a selling price to see the result',
+                style:
+                    TextStyle(fontSize: 12.5, color: context.fomraTextPrimary),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Done',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ]),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        live,
+        Expanded(
+          child: ListView(
+            key: const ValueKey('profit-editor-list'),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              _Section(title: 'Land & selling price', children: [
+                row(ProfitField.acres),
+                row(ProfitField.landSqft),
+                row(ProfitField.plottablePct,
+                    note: 'Saleable ${_sqft(r.saleableSqft)}'),
+                row(ProfitField.minPrice),
+                row(ProfitField.maxPrice),
+                row(ProfitField.builderSharePct),
+              ]),
+              const SizedBox(height: 12),
+              _Section(
+                  title:
+                      'Terms${widget.term.isEmpty ? '' : ' · ${widget.term}'}',
+                  children: [
+                    row(ProfitField.landRatePerAcre,
+                        note: 'Total land cost ${_money(r.landCost)}'),
+                    row(ProfitField.freeMoney),
+                    row(ProfitField.refundableAdvance),
+                    row(ProfitField.advanceYears),
+                  ]),
+              const SizedBox(height: 12),
+              _Section(title: 'Costs', children: [
+                row(ProfitField.registrationPct),
+                row(ProfitField.approvalPerAcre),
+                row(ProfitField.developmentPerAcre),
+                row(ProfitField.conversionPerAcre),
+                row(ProfitField.marketingPerSqft),
+                row(ProfitField.brokeragePct),
+              ]),
+              const SizedBox(height: 12),
+              _Section(
+                title: 'Interest & what is paid up front',
+                subtitle: 'Interest runs on the share of each cost paid '
+                    'before sales come in — that share is the upfront '
+                    'investment.',
+                children: [
+                  row(ProfitField.interestPct),
+                  row(ProfitField.interestYears),
+                  row(ProfitField.approvalInterestPct),
+                  row(ProfitField.developmentInterestPct),
+                  row(ProfitField.marketingInterestPct),
+                  row(ProfitField.conversionInterestPct),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _Section(title: 'Extra costs for this site', children: [
+                _ExtraCostsEditor(
+                  key: ValueKey('extras-${widget.stage}'),
+                  extras: d.extras,
+                  onChanged: (list) {
+                    widget.onExtras(list);
+                    setState(() {});
+                  },
+                  newId: widget.newExtraId,
+                ),
+              ]),
+              const SizedBox(height: 12),
+              _Section(title: 'Notes', children: [
+                TextFormField(
+                  key: ValueKey('profit-note-${widget.stage}'),
+                  initialValue: d.note,
+                  maxLines: 3,
+                  minLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'What the owner agreed, why a cost changed…',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: widget.onNote,
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class _Section extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final List<Widget> children;
-  const _Section({required this.title, required this.children});
+  const _Section({required this.title, required this.children, this.subtitle});
 
   @override
   Widget build(BuildContext context) => AppCard(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -512,7 +1071,13 @@ class _Section extends StatelessWidget {
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: context.fomraTextPrimary)),
-            const SizedBox(height: 8),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(subtitle!,
+                  style: TextStyle(
+                      fontSize: 11.5, color: context.fomraTextTertiary)),
+            ],
+            const SizedBox(height: 6),
             ...children,
           ],
         ),
@@ -605,9 +1170,8 @@ class _FieldRowState extends State<_FieldRow> {
   @override
   Widget build(BuildContext context) {
     final f = widget.field;
-    final short = _isMoney && widget.value >= 100000
-        ? formatRupees(widget.value)
-        : '';
+    final short =
+        _isMoney && widget.value >= 100000 ? formatRupees(widget.value) : '';
     final label = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -623,7 +1187,9 @@ class _FieldRowState extends State<_FieldRow> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
               fontSize: 11.5,
-              color: widget.edited ? AppColors.warning : context.fomraTextTertiary),
+              color: widget.edited
+                  ? AppColors.warning
+                  : context.fomraTextTertiary),
         ),
         if (widget.note != null && widget.note!.isNotEmpty) ...[
           const SizedBox(height: 2),
@@ -761,7 +1327,7 @@ class _ExtraCostsEditor extends StatelessWidget {
   }
 }
 
-class _ExtraCostRow extends StatelessWidget {
+class _ExtraCostRow extends StatefulWidget {
   final ExtraCost cost;
   final ValueChanged<ExtraCost> onChanged;
   final VoidCallback onRemove;
@@ -774,7 +1340,28 @@ class _ExtraCostRow extends StatelessWidget {
   });
 
   @override
+  State<_ExtraCostRow> createState() => _ExtraCostRowState();
+}
+
+class _ExtraCostRowState extends State<_ExtraCostRow> {
+  late final _pct =
+      TextEditingController(text: _plain(widget.cost.interestPct));
+
+  @override
+  void dispose() {
+    _pct.dispose();
+    super.dispose();
+  }
+
+  void _setPct(double v) {
+    final clamped = v.clamp(0, 100).toDouble();
+    _pct.text = _plain(clamped);
+    widget.onChanged(widget.cost.copyWith(interestPct: clamped));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final cost = widget.cost;
     final perSqft = cost.basis == ExtraCostBasis.perSqft;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -795,12 +1382,12 @@ class _ExtraCostRow extends StatelessWidget {
                   hintText: 'What is it? e.g. Compound wall',
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (v) => onChanged(cost.copyWith(label: v)),
+                onChanged: (v) => widget.onChanged(cost.copyWith(label: v)),
               ),
             ),
             IconButton(
               tooltip: 'Remove',
-              onPressed: onRemove,
+              onPressed: widget.onRemove,
               icon: Icon(Icons.delete_outline_rounded,
                   color: AppColors.error, size: 20),
             ),
@@ -818,8 +1405,9 @@ class _ExtraCostRow extends StatelessWidget {
                   for (final b in ExtraCostBasis.values)
                     DropdownMenuItem(value: b, child: Text(b.label)),
                 ],
-                onChanged: (b) =>
-                    b == null ? null : onChanged(cost.copyWith(basis: b)),
+                onChanged: (b) => b == null
+                    ? null
+                    : widget.onChanged(cost.copyWith(basis: b)),
               ),
               SizedBox(
                 width: 150,
@@ -840,250 +1428,62 @@ class _ExtraCostRow extends StatelessWidget {
                     hintText: 'Amount',
                     border: OutlineInputBorder(),
                   ),
-                  onChanged: (t) => onChanged(cost.copyWith(
+                  onChanged: (t) => widget.onChanged(cost.copyWith(
                       value: double.tryParse(
                               t.replaceAll(RegExp(r'[^0-9.]'), '')) ??
                           0)),
                 ),
               ),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Checkbox(
-                  value: cost.withInterest,
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text('Paid up front (interest is charged on this share)',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: context.fomraTextSecondary)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final p in const [0.0, 25.0, 50.0, 100.0])
+                ChoiceChip(
+                  label: Text(p == 0 ? 'None' : '${p.round()}%'),
+                  selected: cost.interestPct == p,
                   visualDensity: VisualDensity.compact,
-                  onChanged: (v) =>
-                      onChanged(cost.copyWith(withInterest: v ?? false)),
+                  onSelected: (_) => _setPct(p),
                 ),
-                const Text('Paid before sales (add interest)',
-                    style: TextStyle(fontSize: 12.5)),
-              ]),
+              SizedBox(
+                width: 84,
+                child: TextField(
+                  key: ValueKey('extra-pct-${cost.id}'),
+                  controller: _pct,
+                  textAlign: TextAlign.right,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                  ],
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    suffixText: '%',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (t) {
+                    final v = double.tryParse(t);
+                    if (v != null) {
+                      widget.onChanged(cost.copyWith(
+                          interestPct: v.clamp(0, 100).toDouble()));
+                    }
+                  },
+                ),
+              ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The verdict for management, with the return at both prices and what
-/// would make the terms work.
-class _VerdictCard extends StatelessWidget {
-  final ProfitResult result;
-  final String suggestion;
-
-  /// Stage 2 only: stage 1's result, to show the change.
-  final ProfitResult? stage1;
-
-  const _VerdictCard({
-    required this.result,
-    required this.suggestion,
-    this.stage1,
-  });
-
-  static Color colorOf(ProfitVerdict v) => switch (v) {
-        ProfitVerdict.viable => AppColors.success,
-        ProfitVerdict.marginal => AppColors.warning,
-        ProfitVerdict.notViable => AppColors.error,
-        ProfitVerdict.needsPrice => AppColors.info,
-      };
-
-  static IconData iconOf(ProfitVerdict v) => switch (v) {
-        ProfitVerdict.viable => Icons.check_circle_rounded,
-        ProfitVerdict.marginal => Icons.error_outline_rounded,
-        ProfitVerdict.notViable => Icons.cancel_rounded,
-        ProfitVerdict.needsPrice => Icons.help_outline_rounded,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final v = result.verdict;
-    final c = colorOf(v);
-    String ret(double? r) => r == null ? '—' : profitPct(r * 100, digits: 0);
-    Widget stat(String label, String value, {Color? color}) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: TextStyle(fontSize: 11.5, color: context.fomraTextSecondary)),
-            Text(value,
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: color ?? context.fomraTextPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-          ],
-        );
-    final s1 = stage1;
-    return Container(
-      key: const ValueKey('profit-verdict'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.withValues(alpha: 0.4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            Icon(iconOf(v), color: c, size: 22),
-            const SizedBox(width: 8),
-            Text(v.label,
-                style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, color: c)),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                'Viable means a ${profitPct(viableReturn * 100, digits: 0)}+ return at the minimum price',
-                style: TextStyle(fontSize: 11.5, color: context.fomraTextTertiary),
-              ),
-            ),
-          ]),
-          if (result.hasPrice) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 22,
-              runSpacing: 10,
-              children: [
-                stat('Return · min price', ret(result.returnMin),
-                    color: (result.returnMin ?? 0) < 0 ? AppColors.error : null),
-                stat('Return · max price', ret(result.returnMax)),
-                stat('Profit · min price', formatRupeesSigned(result.profitMin),
-                    color: result.profitMin < 0 ? AppColors.error : null),
-                stat('Profit · max price', formatRupeesSigned(result.profitMax)),
-                stat('Money put in (with interest)',
-                    formatRupees(result.investedWithInterest)),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          Text(suggestion,
-              key: const ValueKey('profit-suggestion'),
-              style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.4,
-                  fontWeight: FontWeight.w500,
-                  color: context.fomraTextPrimary)),
-          if (s1 != null && s1.hasPrice) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Stage 1 (site visit terms): ${s1.verdict.label} · '
-              '${ret(s1.returnMin)} at the min price → now ${ret(result.returnMin)}',
-              style: TextStyle(fontSize: 12, color: context.fomraTextSecondary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// "₹1.2 Cr" or "−₹45 L".
-String formatRupeesSigned(double v) =>
-    v < 0 ? '−${formatRupees(-v)}' : formatRupees(v);
-
-/// The sheet's tables: costing details, selling details and the investment
-/// calculation, as in the Excel.
-class _ResultTables extends StatelessWidget {
-  final ProfitResult result;
-  const _ResultTables({required this.result});
-
-  @override
-  Widget build(BuildContext context) {
-    final r = result;
-    final i = r.inputs;
-    TextStyle num0([FontWeight w = FontWeight.w500, Color? c]) => TextStyle(
-        fontSize: 12.5,
-        fontWeight: w,
-        color: c ?? context.fomraTextPrimary,
-        fontFeatures: const [FontFeature.tabularFigures()]);
-    Widget line(String label, String value,
-            {bool bold = false, Color? color, String? third}) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            Expanded(
-              child: Text(label,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-                      color: context.fomraTextPrimary)),
-            ),
-            if (third != null)
-              SizedBox(
-                width: 110,
-                child: Text(third,
-                    textAlign: TextAlign.right,
-                    style: num0(FontWeight.w400, context.fomraTextSecondary)),
-              ),
-            SizedBox(
-              width: 130,
-              child: Text(value,
-                  textAlign: TextAlign.right,
-                  style: num0(bold ? FontWeight.w700 : FontWeight.w500, color)),
-            ),
-          ]),
-        );
-    Widget divider() => Divider(height: 10, color: context.fomraBorder);
-    final share = i[ProfitField.builderSharePct];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Section(title: 'Costing details', children: [
-          for (final c in r.costs) line(c.label, _money(c.amount)),
-          divider(),
-          line('Total cost', _money(r.totalCost), bold: true),
-        ]),
-        const SizedBox(height: 12),
-        _Section(title: 'Selling details', children: [
-          line('Saleable area', _sqft(r.saleableSqft)),
-          line('Builder share', profitPct(share, digits: 1)),
-          divider(),
-          line('Minimum · ${_money(i[ProfitField.minPrice])}/sq ft',
-              _money(r.saleMin)),
-          line('Approx. profit (minimum)', _money(r.profitMin),
-              bold: true,
-              color: r.profitMin < 0 ? AppColors.error : AppColors.success,
-              third: r.returnMin == null
-                  ? null
-                  : profitPct(r.returnMin! * 100, digits: 1)),
-          divider(),
-          line('Maximum · ${_money(i[ProfitField.maxPrice])}/sq ft',
-              _money(r.saleMax)),
-          line('Approx. profit (maximum)', _money(r.profitMax),
-              bold: true,
-              color: r.profitMax < 0 ? AppColors.error : AppColors.success,
-              third: r.returnMax == null
-                  ? null
-                  : profitPct(r.returnMax! * 100, digits: 1)),
-        ]),
-        const SizedBox(height: 12),
-        _Section(title: 'Investment calculation', children: [
-          Row(children: [
-            const Expanded(child: SizedBox()),
-            SizedBox(
-              width: 110,
-              child: Text('Investment',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                      fontSize: 11.5, color: context.fomraTextTertiary)),
-            ),
-            SizedBox(
-              width: 130,
-              child: Text('Interest',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                      fontSize: 11.5, color: context.fomraTextTertiary)),
-            ),
-          ]),
-          for (final (label, amount, interest) in r.investment)
-            line(label, _money(interest), third: _money(amount)),
-          divider(),
-          line('Total', _money(r.interest),
-              bold: true, third: _money(r.investedAmount)),
-          line('Money put in with interest', _money(r.investedWithInterest),
-              bold: true),
-        ]),
-      ],
     );
   }
 }

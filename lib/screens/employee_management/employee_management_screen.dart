@@ -159,6 +159,112 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     }
   }
 
+  /// The name of whoever [e] reports to ('' when nobody / not found).
+  String _managerName(EmployeeProfile e) {
+    final m = e.reportsTo.trim().toLowerCase();
+    if (m.isEmpty) return '';
+    for (final p in AppStore.instance.employees) {
+      if (p.email.trim().toLowerCase() == m) return p.fullName;
+    }
+    return '';
+  }
+
+  /// Management sets who [employee] reports to: a Reporting Manager (for an
+  /// Executive) or a Head (for a Reporting Manager), or nobody.
+  Future<void> _pickReportsTo(EmployeeProfile employee) async {
+    final wanted = employee.designation == EmployeeDesignations.reportingManager
+        ? const [EmployeeDesignations.head]
+        : const [
+            EmployeeDesignations.reportingManager,
+            EmployeeDesignations.head,
+          ];
+    final me = employee.email.trim().toLowerCase();
+    final managers = [
+      for (final p in AppStore.instance.employees)
+        if (wanted.contains(p.designation) &&
+            p.status == EmployeeStatus.active &&
+            p.email.trim().toLowerCase() != me)
+          p,
+    ]..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final current = employee.reportsTo.trim().toLowerCase();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.fomraSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('${employee.fullName} reports to',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: context.fomraTextPrimary)),
+              const SizedBox(height: 4),
+              Text(
+                managers.isEmpty
+                    ? 'No active ${wanted.join(' or ')} yet — make someone '
+                        'one with Change role first.'
+                    : 'Their manager sees their leads and approves their '
+                        'requests.',
+                style:
+                    TextStyle(fontSize: 13, color: context.fomraTextSecondary),
+              ),
+              const SizedBox(height: 8),
+              for (final m in managers)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    m.email.trim().toLowerCase() == current
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(m.fullName),
+                  subtitle: Text(m.designation),
+                  onTap: () => Navigator.pop(ctx, m.email),
+                ),
+              if (current.isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.link_off_rounded, color: AppColors.error),
+                  title: const Text('Nobody'),
+                  onTap: () => Navigator.pop(ctx, ''),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    try {
+      await EmployeeService.assignReportsTo(employee.email, picked);
+      if (!mounted) return;
+      final list = AppStore.instance.employees
+          .map((p) => p.email.trim().toLowerCase() == me
+              ? p.copyWith(reportsTo: picked.trim().toLowerCase())
+              : p)
+          .toList();
+      AppStore.instance.setEmployees(list);
+      setState(() {});
+      AppFeedback.success(
+          context,
+          picked.isEmpty
+              ? '${employee.fullName} no longer reports to anyone.'
+              : '${employee.fullName} now reports to ${_managerName(employee.copyWith(reportsTo: picked))}.');
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(
+            context, e.toString().replaceFirst('Exception: ', ''));
+      }
+    }
+  }
+
   /// A set-password link to send on WhatsApp instead of email: it isn't
   /// used up until the person presses "Set password", and no email limit
   /// applies.
@@ -632,6 +738,13 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                         _resendInvite(_filtered[i]),
                                     onCopyLink: () =>
                                         _setPasswordLink(_filtered[i]),
+                                    reportsToName:
+                                        _managerName(_filtered[i]),
+                                    onReportsTo: _hierarchyOn &&
+                                            _filtered[i].designation !=
+                                                EmployeeDesignations.head
+                                        ? () => _pickReportsTo(_filtered[i])
+                                        : null,
                                     onAccess: () => _accessAsUser(_filtered[i]),
                                     onChangeRole: () =>
                                         _changeRole(_filtered[i]),
