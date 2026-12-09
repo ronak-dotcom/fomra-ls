@@ -6,8 +6,9 @@ import '../theme/fomra_theme_context.dart';
 import '../utils/lead_rate.dart';
 
 /// The lead's key numbers in one strip under its name: Rate per acre,
-/// Extent, Total value and Term. Joint Venture and Marketing leads show
-/// their own key terms (sharing ratio / plots, advance) instead of a rate.
+/// Extent, Total value and Term. Joint Venture leads show their sharing
+/// ratio and advance instead; Marketing leads the plot rate per sq ft
+/// (with the number of plots) and advance.
 /// Four tiles in a row when there is room, two by two on a phone.
 class LeadKeyFacts extends StatelessWidget {
   final LandLead lead;
@@ -49,11 +50,21 @@ class LeadKeyFacts extends StatelessWidget {
       ];
     }
     if (r.isMarketing) {
+      // The plot sale rate leads; the number of plots sits under it.
+      final plots = r.plots.isEmpty
+          ? ''
+          : int.tryParse(r.plots) != null
+              ? '${r.plots} plots'
+              : r.plots;
       return [
         (
-          label: 'Plots',
-          value: r.plots.isEmpty ? '—' : r.plots,
-          note: '',
+          label: 'Rate / sq ft',
+          value: r.plotRatePerSqft != null
+              ? formatRupees(r.plotRatePerSqft!)
+              : r.plotRateTyped.isEmpty
+                  ? 'Not given'
+                  : r.plotRateTyped,
+          note: plots,
           strong: true,
         ),
         extentFact,
@@ -201,9 +212,13 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// "₹3.75 Cr/acre · ≈ ₹15.75 Cr" for list cards ('' when no rate).
+/// "₹3.75 Cr/acre · ≈ ₹15.75 Cr" for list cards; Marketing: "Plots at
+/// ₹2,000/sq ft" ('' when no rate).
 String leadRateLine(LandLead lead) {
   final r = LeadRate.of(lead);
+  if (r.isMarketing && r.plotRatePerSqft != null) {
+    return 'Plots at ${formatRupees(r.plotRatePerSqft!)}/sq ft';
+  }
   if (!r.isRated || r.perAcre == null) return '';
   final rate = '${formatRupees(r.perAcre!)}/acre';
   return r.total == null ? rate : '$rate · ≈ ${formatRupees(r.total!)}';

@@ -1,6 +1,27 @@
 import 'package:flutter/material.dart';
 
+import '../models/land_lead.dart';
+import '../models/land_lead_meeting.dart';
 import '../theme/app_theme.dart';
+
+/// Whether the lead page offers "Mark as top priority" / "Remove".
+/// Management: on any active site, either way. An executive who can edit
+/// the lead: only to mark it, once the Land Owner or the Agreement Holder /
+/// PoA has been met (as the meeting update's tick). Never on a dropped or
+/// signed site.
+bool canToggleTopPriority({
+  required LandLead lead,
+  required bool management,
+  required bool canEdit,
+  required Iterable<LandLeadMeeting> meetings,
+}) {
+  if (lead.status.isTerminal) return false;
+  if (management) return true;
+  if (!canEdit || lead.topPriority) return false;
+  final met = LandMeetingStatusX.of(meetings);
+  return met == LandMeetingStatus.ownerMet ||
+      met == LandMeetingStatus.agreementHolderMet;
+}
 
 /// "★ Top priority" on a site the team ticked as a top priority.
 class TopPriorityBadge extends StatelessWidget {
