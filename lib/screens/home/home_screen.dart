@@ -1,13 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../analytics/business_module_metrics.dart';
 import '../../models/land_lead.dart';
 import '../../analytics/monthly_target_progress.dart';
-import '../../models/land_lead_meeting.dart';
 import '../../models/lead_follow_up.dart';
 import '../../models/monthly_target_submission.dart';
 import '../../services/lead_follow_up_service.dart';
-import '../../services/management_bi_activity_service.dart';
 import '../land_lead/add_lead_screen.dart';
 import '../../models/lead_list_filter.dart';
 import '../land_lead/filtered_leads_screen.dart';
@@ -109,9 +106,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
   bool _loadingApprovals = false;
 
-  /// Meeting history behind the management "No Future Activity" quick action.
-  List<LandLeadMeeting> _meetings = const [];
-
   /// True once this employee's monthly target has been looked up (management
   /// never loads it).
   bool _targetsLoaded = false;
@@ -128,16 +122,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// approval (so My month can explain why no target is active yet).
   bool _monthlyTargetPendingApproval = false;
 
-  List<LandLeadMeeting> _targetMeetings = const [];
   List<LeadFollowUp> _overdueFollowUps = const [];
   /// Target lines My month adds under the site visit / meeting lines: broker
   /// targets when set, or a management-set "sites added" target.
   List<(String, MonthlyTargetProgress)> _extraTargets = const [];
-
-  List<LandLead> get _noFutureActivityLeads => NoFutureActivityAnalytics.select(
-        AppStore.instance.visibleLeads,
-        _isManagement ? _meetings : _targetMeetings,
-      );
 
   int get _activeLeads =>
       _homeSummaryLeads.where((l) => l.status.isActive).length;
@@ -166,10 +154,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     NotificationHub.instance.addListener(_onNotificationsChanged);
     _loadPerformanceData();
     if (_canApprove) _loadPendingApprovals();
-    if (_isManagement) _loadMeetings();
     if (!_isManagement) {
       _loadMonthlyTarget();
-      _loadTargetActivity();
       _loadOverdueFollowUps();
       if (!_canApprove) _loadMyPendingReviews();
       _loadMyRequests();
@@ -214,10 +200,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         CompetitorService.instance.ensureLoaded(force: true),
         LeadReviewIndex.instance.ensureLoaded(force: true),
         if (_canApprove) _loadPendingApprovals(),
-        if (_isManagement) _loadMeetings(),
         if (!_isManagement) ...[
           _loadMonthlyTarget(),
-          _loadTargetActivity(),
           _loadOverdueFollowUps(),
           if (!_canApprove) _loadMyPendingReviews(),
           _loadMyRequests(),
@@ -231,12 +215,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Only management gets the "No Future Activity" quick action, so only
-  /// management pays for the meeting history it needs.
-  Future<void> _loadMeetings() async {
-    final meetings = await ManagementBiActivityService.loadMeetings();
-    if (mounted) setState(() => _meetings = meetings);
-  }
 
   Future<void> _loadOverdueFollowUps() async {
     final email = AuthService.instance.currentUser?.email ?? '';
@@ -324,16 +302,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _monthlyTargetCount = pendingApproval ? 0 : targetCount;
     _monthlyTargetFromEmployee = fromEmployee && !pendingApproval;
     _monthlyTargetPendingApproval = pendingApproval;
-    _recomputeMonthlyProgress();
-  }
-
-  /// Loads the meeting history that feeds the per-category
-  /// progress boxes/lines. Bulk reads, scoped to the executive's visible leads
-  /// at compute time. Best-effort — an empty result just shows zero achieved.
-  Future<void> _loadTargetActivity() async {
-    final meetings = await ManagementBiActivityService.loadMeetings();
-    if (!mounted) return;
-    _targetMeetings = meetings;
     _recomputeMonthlyProgress();
   }
 
@@ -909,7 +877,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final visitToPlan = at(LeadStatus.prospectMeetingCompleted);
     final negotiation = at(LeadStatus.negotiation);
     final legal = at(LeadStatus.legal);
-    final noNextStep = _noFutureActivityLeads;
     final recheck = recheckDueFor(
       all: CompetitorService.instance.all,
       myEmail: AuthService.instance.currentUser?.email ?? '',
@@ -993,20 +960,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         count: legal.length,
         clearLabel: 'legal',
         onTap: open('In legal', 'Waiting on legal clearance', legal),
-      ),
-      AttentionItem(
-        icon: Icons.event_busy_outlined,
-        color: AppColors.warning,
-        title: 'No next step planned',
-        subtitle: 'Owner / agreement holder met; nothing planned in '
-            '${NoFutureActivityAnalytics.staleDays} days',
-        count: noNextStep.length,
-        clearLabel: 'next steps',
-        onTap: open(
-            'No next step planned',
-            'Owner or agreement holder met, but no meeting scheduled and none in '
-                'the last ${NoFutureActivityAnalytics.staleDays} days',
-            noNextStep),
       ),
       AttentionItem(
         icon: Icons.apartment_outlined,
@@ -1362,8 +1315,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       leads: _homeSummaryLeads,
                       approvalCount: approvalCount,
                       onOpenApprovals: _openApprovalsList,
-                      noNextStep: _noFutureActivityLeads,
-                      noNextStepDays: NoFutureActivityAnalytics.staleDays,
                     ),
                   ),
                 ),

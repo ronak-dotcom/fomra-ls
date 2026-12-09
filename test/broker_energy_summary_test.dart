@@ -47,8 +47,8 @@ void main() {
     expect(find.text('Energisers'), findsOneWidget);
     expect(find.text('Low Yield'), findsOneWidget);
     expect(find.text('Kalaiselvakumar'), findsOneWidget);
-    expect(find.text('met 2/2 · 100%'), findsOneWidget);
+    expect(find.text('live 2/2 · 100%'), findsOneWidget);
     expect(find.text('Selvam'), findsOneWidget);
-    expect(find.text('met 1/4 · 25%'), findsOneWidget);
+    expect(find.text('live 1/4 · 25%'), findsOneWidget);
   });
 }

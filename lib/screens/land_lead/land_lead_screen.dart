@@ -19,6 +19,7 @@ import '../../theme/fomra_layout.dart';
 import '../../theme/fomra_theme_context.dart';
 import '../../utils/legal_document_catalog.dart';
 import '../../services/red_flag_service.dart';
+import '../../widgets/drop_reason_line.dart';
 import '../../widgets/top_priority_badge.dart';
 import '../../widgets/red_flags.dart';
 import '../../widgets/offline_status_banner.dart';
@@ -1354,6 +1355,11 @@ class _LeadListRowState extends State<_LeadListRow> {
                               landExtent: lead.landExtent.trim(),
                               landType: lead.landType.label,
                             ),
+                            if (lead.dropReasonShown.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              DropReasonLine(
+                                  reason: lead.dropReasonShown, compact: true),
+                            ],
                             if (rateLine.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(

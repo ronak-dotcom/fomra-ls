@@ -1,56 +1,7 @@
 import '../models/land_lead.dart';
-import '../models/land_lead_meeting.dart';
 import '../services/broker_directory.dart';
 import '../utils/lead_location_parser.dart';
 import '../widgets/terms_deal_selector.dart';
-
-/// Active sites that have gone quiet after the land owner (or the agreement
-/// holder / PoA) was met: nothing on the calendar ahead and no meeting for
-/// [staleDays] days.
-///
-/// A lead counts only once a meeting with the Land Owner or Agreement Holder
-/// is done — before that its next step is that meeting, shown elsewhere. It
-/// is stalled when nothing is scheduled in the future AND its most recent
-/// meeting was over [staleDays] days ago. Signed and Dropped leads are
-/// excluded, since [LeadStatusX.isActive] already covers both.
-abstract final class NoFutureActivityAnalytics {
-  static const staleDays = 60;
-
-  static List<LandLead> select(
-    List<LandLead> leads,
-    List<LandLeadMeeting> meetings, {
-    int days = staleDays,
-    DateTime? now,
-  }) {
-    final at = now ?? DateTime.now();
-    final cutoff = at.subtract(Duration(days: days));
-
-    final byLead = <String, List<LandLeadMeeting>>{};
-    for (final m in meetings) {
-      (byLead[m.leadId] ??= []).add(m);
-    }
-
-    return leads.where((lead) {
-      if (!lead.status.isActive) return false;
-      final own = byLead[lead.leadId] ?? const <LandLeadMeeting>[];
-      // Anything booked ahead means the site does have future activity.
-      if (own.any((m) => m.metAt.toLocal().isAfter(at))) return false;
-      // Only leads where the land owner or the agreement holder / PoA has
-      // been met: before that, the next step is that meeting itself.
-      final met = LandMeetingStatusX.of(own);
-      if (met != LandMeetingStatus.ownerMet &&
-          met != LandMeetingStatus.agreementHolderMet) {
-        return false;
-      }
-      final lastMeeting = own.isEmpty
-          ? null
-          : own
-              .map((m) => m.metAt.toLocal())
-              .reduce((a, b) => a.isAfter(b) ? a : b);
-      return (lastMeeting ?? lead.addedOn.toLocal()).isBefore(cutoff);
-    }).toList();
-  }
-}
 
 class BrokerPerformanceRow {
   /// What the broker is grouped by — their mobile number (see

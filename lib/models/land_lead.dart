@@ -616,6 +616,16 @@ extension LandLeadDisplayName on LandLead {
           ? 'Lead #$leadId'
           : ownerName.trim();
 
+  /// Why a dropped lead was dropped ('' when not dropped or not given).
+  String get dropReasonShown =>
+      status == LeadStatus.dropped ? dropReason.trim() : '';
+
+  /// The stage as lists show it: a dropped lead carries its reason
+  /// ("Dropped · Price / Budget Mismatch").
+  String get stageWithReason => dropReasonShown.isEmpty
+      ? status.label
+      : '${status.label} · $dropReasonShown';
+
   /// Whether this lead's location came from a verified live GPS capture
   /// (GpsVerificationService.captureLive — rejects mock locations and
   /// readings below its accuracy threshold) rather than a typed/manually

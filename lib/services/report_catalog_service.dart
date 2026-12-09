@@ -593,7 +593,7 @@ class ReportCatalogService {
                 _or(l.village),
                 l.landType.label,
                 l.inputSource.label,
-                l.status.label,
+                l.stageWithReason,
                 _or(l.createdByName),
                 _date.format(l.addedOn),
               ],
@@ -863,6 +863,7 @@ class ReportCatalogService {
         key.startsWith('name:') ? '-' : BrokerDirectory.formatPhone(key);
     final lands = rows.fold<int>(0, (s, r) => s + r.lands);
     final met = rows.fold<int>(0, (s, r) => s + r.ownerMeetings);
+    final live = rows.fold<int>(0, (s, r) => s + r.liveOwnerMeetings);
     int count(BrokerEnergy e) => rows.where((r) => r.energy == e).length;
     // Broker chain: of the lands where it was recorded, how many came from
     // a broker who knows the owner directly.
@@ -884,6 +885,10 @@ class ReportCatalogService {
           label: 'Owner met',
           value: lands == 0 ? '0' : '$met (${(met / lands * 100).round()}%)',
         ),
+        (
+          label: 'Owner met, still live',
+          value: lands == 0 ? '0' : '$live (${(live / lands * 100).round()}%)',
+        ),
         (label: 'Energisers', value: '${count(BrokerEnergy.giver)}'),
         (label: 'Average', value: '${count(BrokerEnergy.average)}'),
         (label: 'Low Yield', value: '${count(BrokerEnergy.drainer)}'),
@@ -900,7 +905,8 @@ class ReportCatalogService {
             'Mobile',
             'Lands',
             'Owner met',
-            'Owner met %',
+            'Still live',
+            'Live %',
             'Rating',
             'Signed',
             'Dropped',
@@ -916,6 +922,7 @@ class ReportCatalogService {
                 phoneOf(r.key),
                 '${r.lands}',
                 '${r.ownerMeetings}',
+                '${r.liveOwnerMeetings}',
                 '${r.meetingRate.round()}%',
                 r.energy.label,
                 '${r.converted}',
@@ -933,7 +940,7 @@ class ReportCatalogService {
           ], cap),
           rowLeads: _maybeCapLeads(
               [for (final r in rows) byKey[r.key] ?? const <LandLead>[]], cap),
-          screenColumns: const [0, 2, 3, 11, 6],
+          screenColumns: const [0, 2, 4, 12, 7],
           emptyMessage: 'No broker lands.',
         ),
       ],

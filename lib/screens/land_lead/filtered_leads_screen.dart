@@ -8,6 +8,7 @@ import '../../services/lead_review_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/lead_location_parser.dart';
 import '../../utils/maps_navigation.dart';
+import '../../widgets/drop_reason_line.dart';
 import '../../widgets/top_priority_badge.dart';
 import '../../widgets/ui/app_feedback.dart';
 import 'property_review_dialog.dart';
@@ -347,6 +348,10 @@ class _FilteredLeadRow extends StatelessWidget {
                     if (_executive.isNotEmpty) _ExecutiveTag(name: _executive),
                   ],
                 ),
+                if (lead.dropReasonShown.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  DropReasonLine(reason: lead.dropReasonShown),
+                ],
                 if (showReview) ...[
                   const SizedBox(height: 12),
                   _ReviewSummary(review: review),

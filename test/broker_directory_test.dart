@@ -109,7 +109,9 @@ void main() {
     expect(sec.rows.length, 2);
     final mani = sec.rows.firstWhere((r) => r.first == 'K. Mani');
     // The 400-day-old land counts: the report is lifetime.
-    expect(mani.sublist(1, 6), ['95148 13669', '2', '2', '100%', 'Energiser']);
+    // Mobile, lands, owner met, still live, live %, rating.
+    expect(mani.sublist(1, 7),
+        ['95148 13669', '2', '2', '2', '100%', 'Energiser']);
     expect(sec.rowLeads[sec.rows.indexOf(mani)].length, 2);
   });
 }
