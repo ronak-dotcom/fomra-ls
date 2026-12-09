@@ -1409,27 +1409,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              // Reporting Manager / Head (their team) and executives (their
-              // own leads, plus their reviews waiting for approval) see review
-              // status; each tile opens that list.
-              if (!_isManagement) ...[
-                PortalFadeSection(
-                  index: 1,
-                  child: PortalSectionCard(
-                    title: _canApprove
-                        ? 'Property Reviews'
-                        : 'Property Reviews · my leads',
-                    subtitle: 'Active properties by review status · '
-                        'tap a box to open the list',
-                    icon: Icons.fact_check_outlined,
-                    child: PropertyReviewSummary(
-                      leads: _homeSummaryLeads,
-                      waiting: _canApprove ? null : _myPendingReviews,
-                    ),
+              // Review status: executives for their own leads (plus their
+              // reviews waiting for approval); management, RM and Head for
+              // their team, with each executive's overdue / today / next 7
+              // days. Every box and number opens that list.
+              PortalFadeSection(
+                index: 1,
+                child: PortalSectionCard(
+                  title: _canApprove
+                      ? 'Property Reviews'
+                      : 'Property Reviews · my leads',
+                  subtitle: _canApprove
+                      ? 'Active properties by review status, then each '
+                          'executive · tap a number to open the list'
+                      : 'Active properties by review status · '
+                          'tap a box to open the list',
+                  icon: Icons.fact_check_outlined,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PropertyReviewSummary(
+                        leads: _homeSummaryLeads,
+                        waiting: _canApprove ? null : _myPendingReviews,
+                      ),
+                      if (_canApprove) ...[
+                        const SizedBox(height: 16),
+                        ReviewsByExecutive(leads: _homeSummaryLeads),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
               if (_isManagement) ...[
                 PortalFadeSection(
                   index: 2,
