@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../models/land_lead.dart';
 import '../../services/broker_directory.dart';
 import '../../models/lead_list_filter.dart';
@@ -1233,8 +1234,9 @@ class _LeadListRowState extends State<_LeadListRow> {
     final showAssignee = assignee.isNotEmpty &&
         !(!AuthService.instance.isManagement &&
             assignee.toLowerCase() == me);
-    final dateText =
-        '${lead.addedOn.day}/${lead.addedOn.month}/${lead.addedOn.year}';
+    // When the lead was added: top right, under its stage, where it is
+    // seen at a glance (it used to trail the small details line).
+    final dateText = DateFormat('d MMM yyyy').format(lead.addedOn);
     final rateLine = leadRateLine(lead);
     final statusLabel = lead.status.isProspect
         ? lead.status.shortLabel
@@ -1351,7 +1353,6 @@ class _LeadListRowState extends State<_LeadListRow> {
                               surveyNumber: lead.surveyNumber.trim(),
                               landExtent: lead.landExtent.trim(),
                               landType: lead.landType.label,
-                              dateText: dateText,
                             ),
                             if (rateLine.isNotEmpty) ...[
                               const SizedBox(height: 4),
@@ -1407,9 +1408,35 @@ class _LeadListRowState extends State<_LeadListRow> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      _CrmStatusChip(
-                        label: statusLabel,
-                        color: statusColor,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _CrmStatusChip(
+                            label: statusLabel,
+                            color: statusColor,
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            key: const ValueKey('lead-card-date'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.calendar_today_outlined,
+                                  size: 12, color: context.fomraTextSecondary),
+                              const SizedBox(width: 4),
+                              Text(
+                                dateText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.fomraTextPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1488,7 +1515,6 @@ class _LeadCompactMetaRow extends StatelessWidget {
   final String surveyNumber;
   final String landExtent;
   final String landType;
-  final String dateText;
 
   const _LeadCompactMetaRow({
     required this.location,
@@ -1496,7 +1522,6 @@ class _LeadCompactMetaRow extends StatelessWidget {
     required this.surveyNumber,
     required this.landExtent,
     required this.landType,
-    required this.dateText,
   });
 
   @override
@@ -1566,11 +1591,6 @@ class _LeadCompactMetaRow extends StatelessWidget {
             Text(landType,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: metaStyle),
           ],
-          bullet(),
-          Icon(Icons.calendar_today_outlined,
-              size: 11, color: context.fomraTextTertiary),
-          const SizedBox(width: 3),
-          Text(dateText, style: metaStyle),
         ],
       );
     }
@@ -1611,8 +1631,6 @@ class _LeadCompactMetaRow extends StatelessWidget {
           segment(Text(landType,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: metaStyle)),
         ],
-        bullet(),
-        segment(Text(dateText, style: metaStyle)),
       ],
     );
   }
