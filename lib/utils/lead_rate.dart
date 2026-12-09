@@ -149,6 +149,16 @@ double? _amount(String t, {bool bareAsCrore = false}) {
   return n;
 }
 
+/// An amount as typed in the terms ("₹15 Cr", "2.5 cr", "60000000", "5"):
+/// rupees, with a bare small number read as crores (how advances were typed
+/// before the Crores / Lakhs boxes). Null when it holds no figure.
+double? parseRupeeAmount(String raw) {
+  final t = raw.trim();
+  if (t.isEmpty || t.contains('%')) return null;
+  final v = _amount(t, bareAsCrore: true);
+  return v == null || v <= 0 ? null : v;
+}
+
 /// Reads a "Rate per Acre" as typed. Null when it holds no figure
 /// ("Discuss with director").
 RateReading? readRatePerAcre(String raw) {

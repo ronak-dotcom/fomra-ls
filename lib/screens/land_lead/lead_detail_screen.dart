@@ -73,6 +73,7 @@ import 'property_review_dialog.dart';
 import 'legal_documents_dialog.dart';
 import 'merge_lead_dialog.dart';
 import 'meeting_log_dialog.dart';
+import 'profitability_tab.dart';
 import 'notes_log_dialog.dart';
 import 'signed_project_dialog.dart';
 import 'site_visit_dialog.dart';
@@ -271,12 +272,14 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
 
   /// Competitors is for everyone (nearby projects the team tracks); inside
   /// it, the price analysis and portal listings are management only.
-  static List<String> get _tabs => const [
+  /// Profitability (after Competitors) is management only.
+  static List<String> get _tabs => [
         'Activity',
         'Photos',
         'Infrastructure',
         'Land Records',
         'Competitors',
+        if (AuthService.instance.isManagement) 'Profitability',
       ];
 
   static const _miTabStart = 2;
@@ -2870,6 +2873,11 @@ class _WorkspacePanel extends StatelessWidget {
                         lead: lead,
                         section: MarketIntelLeadSection.landRecords,
                         scrollable: false,
+                      );
+                    case 5:
+                      return ProfitabilityTab(
+                        key: ValueKey('profit-${lead.leadId}'),
+                        lead: lead,
                       );
                     default:
                       return LeadCompetitorsTab(
