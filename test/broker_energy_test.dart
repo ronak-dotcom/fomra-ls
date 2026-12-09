@@ -68,4 +68,58 @@ void main() {
     expect(byName['Selvam']!.energy, BrokerEnergy.drainer);
     expect(byName['Selvam']!.withoutMeeting, 3);
   });
+
+  test('a land dropped after the owner meeting does not count', () {
+    final leads = [
+      // Daniel: owner met on both, both dropped → 0%, Low Yield.
+      _lead('1', 'Daniel', status: LeadStatus.dropped),
+      _lead('2', 'Daniel', status: LeadStatus.dropped),
+      // Sri: owner met, still active → 100%, Energiser.
+      _lead('3', 'Sri'),
+      // Ravi: 2 of 3 met; one of those dropped → 1 of 3 live = 33%.
+      _lead('4', 'Ravi'),
+      _lead('5', 'Ravi', status: LeadStatus.dropped),
+      _lead('6', 'Ravi'),
+    ];
+    final rows = BrokerEnergyAnalytics.compute(leads, {'1', '2', '3', '4', '5'});
+    final byName = {for (final r in rows) r.name: r};
+
+    final daniel = byName['Daniel']!;
+    expect(daniel.ownerMeetings, 2);
+    expect(daniel.liveOwnerMeetings, 0);
+    expect(daniel.droppedAfterMeeting, 2);
+    expect(daniel.active, 0);
+    expect(daniel.energy, BrokerEnergy.drainer);
+
+    expect(byName['Sri']!.energy, BrokerEnergy.giver);
+    expect(byName['Ravi']!.liveOwnerMeetings, 1);
+    expect(byName['Ravi']!.meetingRate.round(), 33);
+    expect(byName['Ravi']!.energy, BrokerEnergy.drainer);
+    expect(rows.first.name, 'Sri');
+  });
+
+  test('a dropped lead shows its reason in lists', () {
+    final dropped = LandLead(
+      leadId: '9', inputSource: InputSource.broker, location: '', gpsCoordinates: '',
+      village: '', taluk: '', district: '', pincode: '', surveyNumber: '',
+      landExtent: '', ownerName: '', contactDetails: '', landType: LandType.other,
+      roadWidth: '', accessDetails: '', notes: '', addedOn: DateTime(2026, 10, 1),
+      status: LeadStatus.dropped, dropReason: ' Price / Budget Mismatch ',
+    );
+    expect(dropped.stageWithReason, 'Dropped · Price / Budget Mismatch');
+    expect(dropped.dropReasonShown, 'Price / Budget Mismatch');
+    // No reason given: just "Dropped".
+    expect(_lead('8', 'X', status: LeadStatus.dropped).stageWithReason,
+        'Dropped');
+    // A reopened lead keeps the old reason in the record, but it isn't shown.
+    final reopened = LandLead(
+      leadId: '10', inputSource: InputSource.broker, location: '', gpsCoordinates: '',
+      village: '', taluk: '', district: '', pincode: '', surveyNumber: '',
+      landExtent: '', ownerName: '', contactDetails: '', landType: LandType.other,
+      roadWidth: '', accessDetails: '', notes: '', addedOn: DateTime(2026, 10, 1),
+      status: LeadStatus.prospectMeetingPending, dropReason: 'Price',
+    );
+    expect(reopened.dropReasonShown, '');
+    expect(reopened.stageWithReason, reopened.status.label);
+  });
 }

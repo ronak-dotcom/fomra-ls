@@ -755,7 +755,8 @@ class BrokerEnergyBadge extends StatelessWidget {
   }
 }
 
-/// "Owner met on 3 of 5 lands · 60% · 2 without meeting · last land 9 Nov".
+/// "Owner met, still live: 3 of 5 lands · 60% · 1 dropped after owner
+/// meeting · 1 without meeting · last land 9 Nov".
 class _OwnerMeetingLine extends StatelessWidget {
   final BrokerEnergyRow row;
   const _OwnerMeetingLine({required this.row});
@@ -774,7 +775,7 @@ class _OwnerMeetingLine extends StatelessWidget {
           Icon(Icons.handshake_outlined, size: 15, color: c),
           const SizedBox(width: 4),
           Text(
-            'Owner met on ${row.ownerMeetings} of ${row.lands} '
+            'Owner met, still live: ${row.liveOwnerMeetings} of ${row.lands} '
             '${row.lands == 1 ? 'land' : 'lands'} · '
             '${row.meetingRate.round()}%',
             style: TextStyle(
@@ -784,6 +785,11 @@ class _OwnerMeetingLine extends StatelessWidget {
             ),
           ),
         ]),
+        if (row.droppedAfterMeeting > 0)
+          Text(
+            '${row.droppedAfterMeeting} dropped after owner meeting',
+            style: TextStyle(fontSize: 12, color: AppColors.error),
+          ),
         if (row.withoutMeeting > 0)
           Text(
             '${row.withoutMeeting} without owner meeting',

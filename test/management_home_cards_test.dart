@@ -41,7 +41,6 @@ void main() {
         body: NeedsAttentionCard(
           leads: _leads,
           approvalCount: 0,
-          noNextStep: [_leads.first],
           now: DateTime(2026, 11, 12),
         ),
       ),
@@ -50,7 +49,7 @@ void main() {
     expect(find.text('Approvals waiting on you'), findsNothing);
     expect(
         find.text(
-            'All clear: top priority sites · approvals · reviews · competitor checks'),
+            'All clear: top priority sites · approvals · competitor checks'),
         findsOneWidget);
     Text countOf(String title) => t.widget<Text>(find.descendant(
         of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first,
@@ -60,7 +59,9 @@ void main() {
     // Open (not closed / dropped) and added over 90 days ago: 2 and 3.
     expect(countOf('Open over 90 days').data, '2');
     expect(countOf('In legal').data, '1');
-    expect(countOf('No next step planned').data, '1');
+    // Removed: reviews have their own card; "no next step" was unreliable.
+    expect(find.text('Reviews overdue'), findsNothing);
+    expect(find.text('No next step planned'), findsNothing);
   });
 
   testWidgets('All clear when nothing is waiting', (t) async {

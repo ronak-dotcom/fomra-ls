@@ -86,9 +86,9 @@ void main() {
     );
     final sec = data.sections.single;
     expect([for (final c in sec.shownColumns) sec.headers[c]],
-        ['Broker', 'Lands', 'Owner met', 'Direct share', 'Signed']);
+        ['Broker', 'Lands', 'Still live', 'Direct share', 'Signed']);
     final mani = sec.rows.firstWhere((r) => r.first == 'Mani');
-    expect(mani.sublist(9), ['1', '2', '50%']);
+    expect(mani.sublist(10), ['1', '2', '50%']);
     final ravi = sec.rows.firstWhere((r) => r.first == 'Ravi');
     expect(ravi.last, '-');
     expect(data.summary.last.value, '1 of 2 recorded');

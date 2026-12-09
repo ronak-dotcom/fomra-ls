@@ -237,7 +237,18 @@ class LeadPortfolioBreakdown extends StatelessWidget {
                       DataCell(_MeetingPill(status: statusOf(l))),
                     DataCell(Text(_value(l.surveyNumber))),
                     DataCell(Text(leadPortfolioAcres(l).toStringAsFixed(2))),
-                    DataCell(Text(l.status.label)),
+                    // A dropped land shows why it was dropped.
+                    DataCell(ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 240),
+                      child: Text(
+                        l.stageWithReason,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: l.dropReasonShown.isEmpty
+                            ? null
+                            : TextStyle(color: AppColors.error),
+                      ),
+                    )),
                     DataCell(Text(_value(l.createdByName))),
                     DataCell(Text(df.format(l.addedOn))),
                     DataCell(useLeadAgeColumn

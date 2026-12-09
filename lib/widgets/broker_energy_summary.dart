@@ -132,10 +132,12 @@ class _BrokerEnergySummaryState extends State<BrokerEnergySummary> {
             Expanded(
               child: Text(
                 average == 0
-                    ? 'Rated on owner meetings: Energiser above 60%, '
+                    ? 'Rated on lands with the owner met and still live '
+                        '(dropped lands don\'t count): Energiser above 60%, '
                         'Low Yield under 40%.'
                     : '$average average broker${average == 1 ? '' : 's'} '
-                        '(40–60% owner meetings).',
+                        '(40–60% owner met and still live). Dropped lands '
+                        'don\'t count.',
                 style: TextStyle(
                   fontSize: 12,
                   color: context.fomraTextSecondary,
@@ -243,7 +245,7 @@ class _GroupColumn extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'met ${r.ownerMeetings}/${r.lands} · '
+                      'live ${r.liveOwnerMeetings}/${r.lands} · '
                       '${r.meetingRate.round()}%',
                       style: TextStyle(
                         fontSize: 12,

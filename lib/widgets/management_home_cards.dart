@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import '../analytics/management_bi_metrics.dart';
 import '../models/competitor_project.dart';
 import '../models/land_lead.dart';
-import '../models/lead_review.dart';
 import '../screens/competitors/competitors_screen.dart';
 import '../screens/land_lead/filtered_leads_screen.dart';
 import '../services/competitor_service.dart';
-import '../services/lead_review_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/fomra_theme_context.dart';
 import 'terms_deal_selector.dart';
@@ -146,10 +144,6 @@ class NeedsAttentionCard extends StatefulWidget {
   final int approvalCount;
   final VoidCallback? onOpenApprovals;
 
-  /// Active sites with no land owner meeting planned and none lately.
-  final List<LandLead> noNextStep;
-  final int noNextStepDays;
-
   /// Tests: the "current" time.
   final DateTime? now;
 
@@ -158,8 +152,6 @@ class NeedsAttentionCard extends StatefulWidget {
     required this.leads,
     required this.approvalCount,
     this.onOpenApprovals,
-    this.noNextStep = const [],
-    this.noNextStepDays = 30,
     this.now,
   });
 
@@ -171,15 +163,12 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
   @override
   void initState() {
     super.initState();
-    LeadReviewIndex.instance.addListener(_rebuild);
-    LeadReviewIndex.instance.ensureLoaded(force: true);
     CompetitorService.instance.addListener(_rebuild);
     CompetitorService.instance.ensureLoaded();
   }
 
   @override
   void dispose() {
-    LeadReviewIndex.instance.removeListener(_rebuild);
     CompetitorService.instance.removeListener(_rebuild);
     super.dispose();
   }
@@ -212,14 +201,6 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
       for (final l in widget.leads)
         if (l.status == LeadStatus.legal) l,
     ];
-    final index = LeadReviewIndex.instance;
-    final overdue = index.isLoaded
-        ? [
-            for (final l in open)
-              if (ReviewFilter.overdue.matches(index.latestFor(l.leadId))) l,
-          ]
-        : const <LandLead>[];
-
     final recheckDue = [
       for (final p in CompetitorService.instance.all)
         if (p.recheckIsDue(now)) p,
@@ -265,29 +246,6 @@ class _NeedsAttentionCardState extends State<NeedsAttentionCard> {
         subtitle: 'Waiting on title / legal clearance',
         count: legal.length,
         onTap: _list('In legal', 'Waiting on legal clearance', legal),
-      ),
-      AttentionItem(
-        icon: Icons.event_note_outlined,
-        color: AppColors.warning,
-        title: 'Reviews overdue',
-        clearLabel: 'reviews',
-        subtitle: 'The next review date has passed',
-        count: overdue.length,
-        onTap: _list('Reviews overdue', 'Next review date has passed', overdue),
-      ),
-      AttentionItem(
-        icon: Icons.event_busy_outlined,
-        color: AppColors.info,
-        title: 'No next step planned',
-        clearLabel: 'next steps',
-        subtitle: 'Owner / agreement holder met; nothing planned in '
-            '${widget.noNextStepDays} days',
-        count: widget.noNextStep.length,
-        onTap: _list(
-            'No next step planned',
-            'Owner or agreement holder met, but no meeting scheduled and none in '
-                'the last ${widget.noNextStepDays} days',
-            widget.noNextStep),
       ),
       AttentionItem(
         icon: Icons.apartment_outlined,
