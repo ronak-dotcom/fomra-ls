@@ -60,10 +60,14 @@ Set<String>? _names({
 void main() {
   setUp(() {
     _seedRoster();
-    ViewScope.instance.reset(); // back to the Team default
+    ViewScope.instance.reset(); // back to the Individual default
   });
 
   group('Team view', () {
+    setUp(() async {
+      await ViewScope.instance.set(TeamViewScope.team);
+    });
+
     test('a Reporting Manager sees only their assigned Executives', () {
       expect(_names(me: 'RM One', email: _rm), {'exec one', 'exec two'});
     });
@@ -137,8 +141,9 @@ void main() {
   });
 
   group('ViewScope', () {
-    test('defaults to Team', () {
-      expect(ViewScope.instance.isTeam, isTrue);
+    test('starts on Individual; Team only when switched', () {
+      expect(ViewScope.instance.isTeam, isFalse);
+      expect(ViewScope.instance.scope, TeamViewScope.individual);
     });
 
     test('set() notifies listeners so scoped screens rebuild', () async {
@@ -147,11 +152,11 @@ void main() {
       ViewScope.instance.addListener(listener);
       addTearDown(() => ViewScope.instance.removeListener(listener));
 
-      await ViewScope.instance.set(TeamViewScope.individual);
+      await ViewScope.instance.set(TeamViewScope.team);
       expect(notified, 1);
 
       // Setting the same value again shouldn't churn the whole app.
-      await ViewScope.instance.set(TeamViewScope.individual);
+      await ViewScope.instance.set(TeamViewScope.team);
       expect(notified, 1);
     });
   });
