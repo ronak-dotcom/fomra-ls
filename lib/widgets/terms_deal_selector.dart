@@ -123,6 +123,15 @@ const kDealTypeConfigs = <DealTypeConfig>[
         hint: 'e.g. 12,000 sq ft',
         icon: Icons.straighten_rounded,
       ),
+      // The plot sale rate, always per sq ft whatever the land's unit. Its
+      // own id, so it is never read as the land's purchase rate.
+      DealFieldConfig(
+        id: 'plot_rate_per_sqft',
+        label: 'Rate per Sq. Ft.',
+        hint: 'e.g. ₹2,000',
+        icon: Icons.payments_outlined,
+        keyboardType: TextInputType.number,
+      ),
       DealFieldConfig(
         id: 'advance_amount',
         label: 'Advance Amount',
@@ -572,6 +581,9 @@ class _DealField extends StatelessWidget {
   /// Amounts typed as Crores + Lakhs rather than one long number.
   static const _moneyFields = {'rate_per_acre', 'advance_amount'};
 
+  /// Rupees per sq ft: the land rate, and Marketing's plot sale rate.
+  static const _sqftRateFields = {'rate_per_sqft', 'plot_rate_per_sqft'};
+
   @override
   Widget build(BuildContext context) {
     if (_moneyFields.contains(field.id)) {
@@ -582,10 +594,10 @@ class _DealField extends StatelessWidget {
         suffix: field.id == 'rate_per_acre' ? 'per acre' : '',
       );
     }
-    if (field.id == 'rate_per_sqft') {
+    if (_sqftRateFields.contains(field.id)) {
       // A plain rupee amount: "₹3,500" per sq ft.
       return TextFormField(
-        key: const ValueKey('rate-per-sqft'),
+        key: ValueKey(field.id.replaceAll('_', '-')),
         controller: controller,
         keyboardType: TextInputType.number,
         inputFormatters: const [RupeeAmountFormatter()],

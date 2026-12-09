@@ -596,16 +596,29 @@ class LandLeadService {
     );
   }
 
-  /// Management marks / unmarks a site as ★ top priority (executives tick
-  /// it in the owner meeting update instead; the database ignores anyone
-  /// else changing it).
+  /// Marks / unmarks a site as ★ top priority. Management can do either;
+  /// an executive can only mark it, once the owner / PoA has been met (or
+  /// tick it in the owner meeting update). Throws [StateError] when the
+  /// database did not take the change.
   static Future<void> setTopPriority(String leadId, bool on) async {
     final by = AuthService.instance.currentUser?.fullName ?? 'Management';
-    await _db.from('land_leads').update({
-      'top_priority': on,
-      'top_priority_at': on ? DateTime.now().toUtc().toIso8601String() : null,
-      'top_priority_by': on ? by : null,
-    }).eq('id', leadId);
+    final rows = await _db
+        .from('land_leads')
+        .update({
+          'top_priority': on,
+          'top_priority_at':
+              on ? DateTime.now().toUtc().toIso8601String() : null,
+          'top_priority_by': on ? by : null,
+        })
+        .eq('id', leadId)
+        .select('top_priority');
+    // The database only lets management remove it, and executives mark it
+    // once the owner / PoA is met; anything else is quietly ignored there.
+    if (rows.isEmpty || rows.first['top_priority'] != on) {
+      throw StateError(on
+          ? 'Top priority can be marked once the land owner or PoA is met.'
+          : 'Only management can remove Top priority.');
+    }
     AppStore.instance.setTopPriority(leadId, on, by: by);
     final ctx = _auditContextFor(leadId);
     await AuditLogService.log(

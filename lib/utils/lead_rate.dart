@@ -37,6 +37,13 @@ class LeadRate {
   /// Joint Venture / Marketing advance as typed.
   final String advance;
 
+  /// Marketing: the plot sale rate in rupees per sq ft (not the land's
+  /// purchase rate, so it never feeds [perAcre] or [total]).
+  final double? plotRatePerSqft;
+
+  /// Marketing: the plot sale rate exactly as typed ('' when none).
+  final String plotRateTyped;
+
   const LeadRate({
     this.term = '',
     this.perAcre,
@@ -47,6 +54,8 @@ class LeadRate {
     this.sharingRatio = '',
     this.plots = '',
     this.advance = '',
+    this.plotRatePerSqft,
+    this.plotRateTyped = '',
   });
 
   bool get isJointVenture => term == 'Joint Venture';
@@ -86,6 +95,9 @@ class LeadRate {
       }
     }
 
+    final plotRateTyped = (values['plot_rate_per_sqft'] ?? '').trim();
+    final plotRate = _number(plotRateTyped);
+
     double? perAcre = reading?.perAcre;
     double? total = reading?.total;
     if (perAcre == null && total != null && acres > 0) perAcre = total / acres;
@@ -101,6 +113,8 @@ class LeadRate {
       sharingRatio: (values['sharing_ratio'] ?? '').trim(),
       plots: (values['number_of_plots'] ?? '').trim(),
       advance: (values['advance_amount'] ?? '').trim(),
+      plotRatePerSqft: plotRate != null && plotRate > 0 ? plotRate : null,
+      plotRateTyped: plotRateTyped,
     );
   }
 }

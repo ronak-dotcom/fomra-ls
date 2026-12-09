@@ -194,7 +194,18 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
         ));
   }
 
-  /// Management marks / unmarks the site as ★ top priority.
+  /// Management marks or removes ★ Top priority on any active site. An
+  /// executive can mark it (not remove it) once the Land Owner or the
+  /// Agreement Holder / PoA has been met — the same rule as the tick in
+  /// the meeting update, for sites whose owner meeting came before it.
+  bool get _canToggleTopPriority => canToggleTopPriority(
+        lead: lead,
+        management: AuthService.instance.isManagement,
+        canEdit: _canEditSite,
+        meetings: _meetings,
+      );
+
+  /// Marks / removes the site as ★ top priority.
   Future<void> _toggleTopPriority() async {
     final on = !lead.topPriority;
     try {
@@ -207,8 +218,15 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
                 ? (AuthService.instance.currentUser?.fullName ?? 'Management')
                 : '',
           ));
-      AppFeedback.success(context,
-          on ? 'Marked ★ Top priority.' : 'Removed from Top priority.');
+      AppFeedback.success(
+          context,
+          !on
+              ? 'Removed from Top priority.'
+              : AuthService.instance.isManagement
+                  ? 'Marked ★ Top priority.'
+                  : 'Marked ★ Top priority. Management has been told.');
+    } on StateError catch (e) {
+      if (mounted) AppFeedback.error(context, e.message);
     } catch (e) {
       if (mounted) {
         AppFeedback.error(context, 'Could not save: $e');
@@ -1496,10 +1514,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
       onShowRedFlags: _showRedFlags,
       onEdit: _canEditSite ? _openEdit : null,
       onRename: _canEditSite ? _openRenameDialog : null,
-      onToggleTopPriority:
-          AuthService.instance.isManagement && !lead.status.isTerminal
-              ? _toggleTopPriority
-              : null,
+      onToggleTopPriority: _canToggleTopPriority ? _toggleTopPriority : null,
       onNavigate:
           lead.gpsCoordinates.trim().isEmpty ? null : _navigateToProperty,
     );
@@ -2171,7 +2186,7 @@ class _PendingRenameBannerState extends State<_PendingRenameBanner> {
 }
 
 /// ★ Top priority on the lead page: who marked it and when; management can
-/// mark or remove it.
+/// mark or remove it, the executive can mark it once the owner / PoA is met.
 class _TopPriorityStrip extends StatelessWidget {
   final LandLead lead;
   final VoidCallback? onToggle;

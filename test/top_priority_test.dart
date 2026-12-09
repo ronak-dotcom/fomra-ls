@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fomra_ls/models/land_lead.dart';
+import 'package:fomra_ls/models/land_lead_meeting.dart';
 import 'package:fomra_ls/screens/land_lead/meeting_log_dialog.dart';
 import 'package:fomra_ls/widgets/land_workspace_ui.dart';
 import 'package:fomra_ls/widgets/management_home_cards.dart';
+import 'package:fomra_ls/widgets/top_priority_badge.dart';
 
 LandLead _lead(String id,
         {bool top = false,
@@ -70,5 +72,41 @@ void main() {
     await t.tap(find.byType(Checkbox));
     await t.pump();
     expect(value, isTrue);
+  });
+
+  test('who can mark / remove Top priority on the lead page', () {
+    LandLeadMeeting met(List<String> types) => LandLeadMeeting(
+          id: 'm',
+          leadId: '1',
+          metAt: DateTime(2026, 11, 2),
+          duration: '',
+          notes: '',
+          loggedByName: '',
+          createdAt: DateTime(2026, 11, 2),
+          attendeeTypes: types,
+        );
+    final owner = [met([MeetingAttendeeTypes.landOwner])];
+    final poa = [met([MeetingAttendeeTypes.agreementHolder])];
+    final broker = [met([MeetingAttendeeTypes.broker])];
+    bool can(LandLead l, List<LandLeadMeeting> m,
+            {bool mgmt = false, bool edit = true}) =>
+        canToggleTopPriority(
+            lead: l, management: mgmt, canEdit: edit, meetings: m);
+
+    // Executive: mark once the owner or PoA is met …
+    expect(can(_lead('1'), owner), isTrue);
+    expect(can(_lead('1'), poa), isTrue);
+    expect(can(_lead('1'), broker), isFalse);
+    expect(can(_lead('1'), const []), isFalse);
+    expect(can(_lead('1'), owner, edit: false), isFalse);
+    // … but never remove it.
+    expect(can(_lead('1', top: true), owner), isFalse);
+    // Management: either way, met or not.
+    expect(can(_lead('1'), const [], mgmt: true), isTrue);
+    expect(can(_lead('1', top: true), const [], mgmt: true), isTrue);
+    // Nobody on a dropped / signed site.
+    expect(can(_lead('1', status: LeadStatus.dropped), owner, mgmt: true),
+        isFalse);
+    expect(can(_lead('1', status: LeadStatus.signed), owner), isFalse);
   });
 }
