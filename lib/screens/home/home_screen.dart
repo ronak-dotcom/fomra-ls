@@ -17,7 +17,6 @@ import '../../services/app_store.dart';
 import '../../models/employee_profile.dart';
 import '../../services/employee_service.dart';
 import '../../services/team_hierarchy.dart';
-import '../employee_management/team_management_screen.dart';
 import '../../services/land_lead_service.dart';
 import '../../services/monthly_target_service.dart';
 import '../../services/monthly_target_submission_service.dart';
@@ -1174,11 +1173,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _pendingRenames.length;
 
 
-    final designation = TeamHierarchy.currentDesignation;
-    final canManageTeam = !_isManagement &&
-        (designation == EmployeeDesignations.reportingManager ||
-            designation == EmployeeDesignations.head);
-
     final quickActions = [
       if (!_isManagement)
         PortalQuickAction(
@@ -1186,16 +1180,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           icon: Icons.add_location_alt_outlined,
           accent: AppColors.primary,
           onTap: _openAddLead,
-        ),
-      if (canManageTeam)
-        PortalQuickAction(
-          label: 'Manage Team',
-          icon: Icons.groups_2_outlined,
-          accent: AppColors.purple,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const TeamManagementScreen()),
-          ),
         ),
       PortalQuickAction(
         label: 'Show All Projects',

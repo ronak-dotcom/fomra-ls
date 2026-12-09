@@ -22,15 +22,17 @@ extension TeamViewScopeX on TeamViewScope {
 /// only their own.
 ///
 /// Read by [LeadVisibility], which every lead list, count, chart and map goes
-/// through — so flipping this re-scopes the whole app at once. Persisted, and
-/// defaults to Team.
+/// through — so flipping this re-scopes the whole app at once. Every session
+/// starts on Individual (your own sites); Team is a switch away when needed
+/// and lasts until the app is closed.
 class ViewScope extends ChangeNotifier {
   static final ViewScope instance = ViewScope._();
   ViewScope._();
 
-  static const _key = 'team_view_scope_v1';
+  /// The old stored choice (Team was the default then); cleared on load.
+  static const _legacyKey = 'team_view_scope_v1';
 
-  TeamViewScope _scope = TeamViewScope.team;
+  TeamViewScope _scope = TeamViewScope.individual;
   TeamViewScope get scope => _scope;
 
   bool get isTeam => _scope == TeamViewScope.team;
@@ -56,47 +58,27 @@ class ViewScope extends ChangeNotifier {
     }
   }
 
-  bool _loaded = false;
-
-  /// Restores the persisted selection. Safe to call more than once; a no-op
-  /// after the first success.
+  /// Starts every session on Individual: drops the choice older versions
+  /// stored (which opened managers on Team). Safe to call more than once.
   Future<void> load() async {
-    if (_loaded) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
-      _loaded = true;
-      if (raw == null) return;
-      final restored = TeamViewScope.values
-          .where((s) => s.storageValue == raw)
-          .firstOrNull;
-      if (restored == null || restored == _scope) return;
-      _scope = restored;
-      notifyListeners();
-    } catch (_) {
-      // No stored preference available — stay on the Team default.
-      _loaded = true;
-    }
+      await prefs.remove(_legacyKey);
+    } catch (_) {/* nothing stored */}
   }
 
+  /// Switches the view for this session.
   Future<void> set(TeamViewScope next) async {
     if (_scope == next) return;
     _scope = next;
     notifyListeners();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, next.storageValue);
-    } catch (_) {
-      // Selection still applies for this session even if it can't be stored.
-    }
   }
 
   /// Drops back to the default — call on sign-out so the next user doesn't
   /// inherit the previous one's view.
   void reset() {
-    _loaded = false;
-    if (_scope == TeamViewScope.team) return;
-    _scope = TeamViewScope.team;
+    if (_scope == TeamViewScope.individual) return;
+    _scope = TeamViewScope.individual;
     notifyListeners();
   }
 }
