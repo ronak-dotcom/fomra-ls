@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/employee_profile.dart';
 import '../../services/access_as_user.dart';
@@ -155,6 +157,74 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
             '${e.toString().replaceFirst('Exception: ', '')}',
       );
     }
+  }
+
+  /// A set-password link to send on WhatsApp instead of email: it isn't
+  /// used up until the person presses "Set password", and no email limit
+  /// applies.
+  Future<void> _setPasswordLink(EmployeeProfile employee) async {
+    String link;
+    try {
+      link = await EmployeeService.setPasswordLink(
+        employee.email,
+        designation: employee.designation,
+        fullName: employee.fullName,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppFeedback.errorDetails(
+        context,
+        title: 'Could not create the link',
+        message: e.toString().replaceFirst('Exception: ', ''),
+      );
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    final name = employee.fullName.trim().isEmpty
+        ? employee.email
+        : employee.fullName.trim();
+    final message = 'Hi $name, set your Fomra LandIQ password here: $link';
+    final digits = employee.phone.replaceAll(RegExp(r'\D'), '');
+    final phone = digits.length == 10 ? '91$digits' : digits;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Set-password link'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Copied. Send it to $name on WhatsApp. It works once, when '
+              'they press "Set password" (opening or previewing it does not '
+              'use it up).',
+              style: TextStyle(fontSize: 13, color: context.fomraTextSecondary),
+            ),
+            const SizedBox(height: 12),
+            SelectableText(link, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              launchUrl(
+                Uri.parse('https://wa.me/${phone.length >= 12 ? phone : ''}'
+                    '?text=${Uri.encodeComponent(message)}'),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: const Text('Send on WhatsApp'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _confirmRemoveAccess(EmployeeProfile employee) async {
@@ -560,6 +630,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                         _confirmRemoveAccess(_filtered[i]),
                                     onResendInvite: () =>
                                         _resendInvite(_filtered[i]),
+                                    onCopyLink: () =>
+                                        _setPasswordLink(_filtered[i]),
                                     onAccess: () => _accessAsUser(_filtered[i]),
                                     onChangeRole: () =>
                                         _changeRole(_filtered[i]),

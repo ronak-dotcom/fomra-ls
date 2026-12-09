@@ -1,9 +1,13 @@
 // Admin endpoint: invite / provision / reset / delete Supabase Auth users.
 //
-// Two onboarding paths, both driven from Add Employee:
+// Onboarding paths, driven from Add Employee / Employee Management:
 //   • invite    — email the employee a link to set their OWN password (needs
 //                 Supabase SMTP configured; falls back to a recovery email for
 //                 an address that already has a login).
+//   • link      — no email: return a set-password link management sends on
+//                 WhatsApp. It carries a token hash the app exchanges only when
+//                 the person presses "Set password", so a mail app or chat
+//                 preview opening it first can't use it up.
 //   • provision — create the login here with a known password and hand it over
 //                 directly (no email, no SMTP dependency).
 // Creating an auth user requires the service_role key, which must never live in
@@ -100,6 +104,19 @@ async function findUserIdByEmail(base, headers, email) {
   return null;
 }
 
+// The token hash in GoTrue's generate_link reply (top level on the REST API,
+// under `properties` in some clients).
+function setPasswordTokenHash(data) {
+  if (!data || typeof data !== 'object') return '';
+  return data.hashed_token || (data.properties && data.properties.hashed_token) || '';
+}
+
+// "https://land.fomrahousing.in/set-password?token_hash=…&type=invite"
+function setPasswordLink(base, hashed, type) {
+  const root = String(base || '').replace(/\/$/, '');
+  return `${root}/set-password?token_hash=${encodeURIComponent(hashed)}&type=${type === 'recovery' ? 'recovery' : 'invite'}`;
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -170,6 +187,10 @@ module.exports = async (req, res) => {
   // user. Must be listed in Supabase → Authentication → URL Configuration.
   const APP_URL = (process.env.APP_URL || 'https://fomra-ls.vercel.app').replace(/\/$/, '');
   const REDIRECT_TO = `${APP_URL}/set-password`;
+  // A copied link opens on the address management is using, when it is one
+  // of ours.
+  const origin = (req.headers.origin || '').replace(/\/$/, '');
+  const LINK_BASE = origin && ALLOWED_ORIGINS.includes(origin) ? origin : APP_URL;
 
   try {
     if (action === 'invite') {
@@ -216,6 +237,44 @@ module.exports = async (req, res) => {
         });
       }
       return res.status(r.status).json({ error: rawMsg || 'invite failed' });
+    }
+
+    if (action === 'link') {
+      const generate = (type) =>
+        fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            type,
+            email,
+            redirect_to: REDIRECT_TO,
+            ...(type === 'invite' && Object.keys(userMetadata).length
+              ? { data: userMetadata }
+              : {}),
+          }),
+        });
+      // A new address gets an invite; one that already has a login a
+      // password-reset (recovery) token.
+      let type = 'invite';
+      let r = await generate('invite');
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        const msg = `${err.msg || err.error_description || err.message || ''}`.toLowerCase();
+        if (r.status === 422 || msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
+          type = 'recovery';
+          r = await generate('recovery');
+        } else {
+          return res.status(r.status).json({ error: err.msg || err.message || 'could not create the link' });
+        }
+      }
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        return res.status(r.status).json({ error: err.msg || err.message || 'could not create the link' });
+      }
+      const data = await r.json().catch(() => ({}));
+      const hashed = setPasswordTokenHash(data);
+      if (!hashed) return res.status(500).json({ error: 'Supabase returned no token for the link' });
+      return res.status(200).json({ ok: true, type, link: setPasswordLink(LINK_BASE, hashed, type) });
     }
 
     if (action === 'provision') {
@@ -275,8 +334,11 @@ module.exports = async (req, res) => {
       return res.status(r.status).json({ error: err.msg || err.message || 'reset failed' });
     }
 
-    return res.status(400).json({ error: 'unknown action (use "invite", "provision", "reset" or "delete")' });
+    return res.status(400).json({ error: 'unknown action (use "invite", "link", "provision", "reset" or "delete")' });
   } catch (e) {
     return res.status(500).json({ error: String(e && e.message ? e.message : e) });
   }
 };
+
+module.exports.setPasswordTokenHash = setPasswordTokenHash;
+module.exports.setPasswordLink = setPasswordLink;
